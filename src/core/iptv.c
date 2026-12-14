@@ -113,8 +113,8 @@ void iptv_forget(void) {
 }
 
 /* ---- the commentary list ---- */
-static struct { char *text; char **name, **url, **group; int n; } LST;
-static void list_free(void) { free(LST.text); free(LST.name); free(LST.url); free(LST.group); memset(&LST, 0, sizeof LST); }
+static struct { char *text; char **name, **url, **group; int *lst; int n; } LST;
+static void list_free(void) { free(LST.text); free(LST.name); free(LST.url); free(LST.group); free(LST.lst); memset(&LST, 0, sizeof LST); }
 /* ---- the commentary lists' sources: kept as "commLists" (one per line); "commList" keeps the first (older builds, and the player's check that there is one) ---- */
 static char SRC[IPTV_MAX_LISTS][300]; static int nsrc; static char srcKey[IPTV_MAX_LISTS * 301 + 1]; static int srcInit;
 static void srcs_sync(void) {   /* what the store holds now (a profile switch changes it under us); an older build's single list is taken as the first */
@@ -166,12 +166,12 @@ int iptv_list_state(char *why, size_t cap) {
   if (why && cap) why[0] = 0; char w[200] = ""; int s = iptv_plat_list_state(w, sizeof w);
   if (s == 2 && !LST.n) {   /* (the lines taken once, split in place) */
     char *t = iptv_plat_list_lines(); if (!t) { if (why) snprintf(why, cap, "%s", "No streams found in this list"); return -1; }
-    int cap2 = 64, n = 0; LST.name = malloc(sizeof(char *) * (size_t)cap2); LST.url = malloc(sizeof(char *) * (size_t)cap2); LST.group = malloc(sizeof(char *) * (size_t)cap2);
-    for (char *ln = t; ln && *ln && LST.name && LST.url && LST.group; ) {
+    int cap2 = 64, n = 0; LST.name = malloc(sizeof(char *) * (size_t)cap2); LST.url = malloc(sizeof(char *) * (size_t)cap2); LST.group = malloc(sizeof(char *) * (size_t)cap2); LST.lst = malloc(sizeof(int) * (size_t)cap2);
+    for (char *ln = t; ln && *ln && LST.name && LST.url && LST.group && LST.lst; ) {
       char *nl = strchr(ln, '\n'); if (nl) *nl = 0; char *f1 = strchr(ln, '\t'), *f2 = f1 ? strchr(f1 + 1, '\t') : NULL;
-      if (f1 && f2) { *f1 = 0; *f2 = 0;
-        if (n == cap2) { cap2 *= 2; char **a = realloc(LST.name, sizeof(char *) * (size_t)cap2), **b = realloc(LST.url, sizeof(char *) * (size_t)cap2), **c = realloc(LST.group, sizeof(char *) * (size_t)cap2); if (!a || !b || !c) break; LST.name = a; LST.url = b; LST.group = c; }
-        LST.name[n] = ln; LST.url[n] = f1 + 1; LST.group[n] = f2 + 1; n++; }
+      if (f1 && f2) { *f1 = 0; *f2 = 0; int li = 0; { char *f3 = strchr(f2 + 1, '\t'); if (f3) { *f3 = 0; li = atoi(f3 + 1); } }
+        if (n == cap2) { cap2 *= 2; char **a = realloc(LST.name, sizeof(char *) * (size_t)cap2), **b = realloc(LST.url, sizeof(char *) * (size_t)cap2), **c = realloc(LST.group, sizeof(char *) * (size_t)cap2); if (!a || !b || !c) break; LST.name = a; LST.url = b; LST.group = c; { int *d = realloc(LST.lst, sizeof(int) * (size_t)cap2); if (!d) break; LST.lst = d; } }
+        LST.name[n] = ln; LST.url[n] = f1 + 1; LST.group[n] = f2 + 1; LST.lst[n] = li; n++; }
       ln = nl ? nl + 1 : NULL; }
     LST.text = t; LST.n = n; }
   if (s < 0 && why) snprintf(why, cap, "%s", w[0] ? w : "No connection");
@@ -183,6 +183,7 @@ int iptv_list_n(void) { return LST.n; }
 const char *iptv_list_name(int i) { return i >= 0 && i < LST.n ? LST.name[i] : ""; }
 const char *iptv_list_url(int i) { return i >= 0 && i < LST.n ? LST.url[i] : ""; }
 const char *iptv_list_group(int i) { return i >= 0 && i < LST.n ? LST.group[i] : ""; }
+int iptv_list_of(int i) { return i >= 0 && i < LST.n && LST.lst ? LST.lst[i] : 0; }   /* (which kept list entry i came from) */
 static int has_ci(const char *h, const char *n) { if (!*n) return 1; size_t ln = strlen(n); for (; *h; h++) { size_t k = 0; while (k < ln && h[k] && tolower((unsigned char)h[k]) == tolower((unsigned char)n[k])) k++; if (k == ln) return 1; } return 0; }
 int iptv_list_find(const char *needle, int from, int dir) {
   if (LST.n <= 0) return -1; if (dir >= 0) dir = 1; else dir = -1;

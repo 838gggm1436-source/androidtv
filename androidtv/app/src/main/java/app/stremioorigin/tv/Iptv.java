@@ -75,29 +75,39 @@ final class Iptv {
     /* the commentary list: fetched or read from a file, and parsed; listState(): "busy", "ok" or "err:<reason>"; listLines(): "name \t address \t group" per line.
        src: a link (http / https), a file's path on the device ("/sdcard/Download/list.m3u" or "file:///..."), a "content://" address, or
        a path under the app's own folder (the file the picker copied in) */
-    static void loadList(final String src) {
+    static void loadList(final String srcs) {
         listState = "busy"; listText = "";
         Thread t = new Thread(() -> {
-            try {
-                String s = src == null ? "" : src.trim(); InputStream in; HttpURLConnection c = null;
-                if (s.startsWith("content://")) { MainActivity a = MainActivity.self; if (a == null) { listState = "err:The app is not ready"; return; } in = a.getContentResolver().openInputStream(Uri.parse(s)); }
-                else if (s.startsWith("file://") || s.startsWith("/")) { String path = s.startsWith("file://") ? Uri.parse(s).getPath() : s; File f = path == null ? null : new File(path);
-                    if (f == null || !f.isFile()) { listState = "err:File not found"; return; } if (!f.canRead()) { listState = "err:The file cannot be read: pick it with Choose a file"; return; } in = new FileInputStream(f); }
-                else { c = (HttpURLConnection) new URL(s).openConnection(); c.setConnectTimeout(15000); c.setReadTimeout(30000); c.setInstanceFollowRedirects(true);
-                    c.setRequestProperty("User-Agent", "StremioOrigin/1.1 (Android TV)");
-                    if (c.getResponseCode() != 200) { listState = "err:HTTP " + c.getResponseCode(); return; } in = c.getInputStream(); }
-                if (in == null) { listState = "err:File not found"; return; }
-                ByteArrayOutputStream o = new ByteArrayOutputStream(); byte[] b = new byte[16384]; int n;
-                while ((n = in.read(b)) > 0 && o.size() < 8 * 1024 * 1024) o.write(b, 0, n); in.close(); if (c != null) c.disconnect();
-                StringBuilder sb = new StringBuilder(); int k = 0;
-                for (M3u.Entry e : M3u.parse(o.toString("UTF-8"))) { sb.append(e.name.replace('\t', ' ').replace('\n', ' ')).append('\t').append(e.url).append('\t').append(e.group.replace('\t', ' ')).append('\n'); k++; }
-                if (k == 0) { listState = "err:No streams found in this list"; return; }
-                listText = sb.toString(); listState = "ok";
-            } catch (SecurityException e) { listState = "err:The file cannot be read: pick it with Choose a file";
-            } catch (java.io.FileNotFoundException e) { listState = "err:File not found";
-            } catch (Exception e) { listState = "err:No connection"; }
+            /* the sources come one per line (the app keeps up to 8 lists): each is read in turn; every entry carries the number of its list as a 4th field */
+            StringBuilder sb = new StringBuilder(); int k = 0, li = 0; String firstErr = "";
+            for (String part : (srcs == null ? "" : srcs).split("\n")) {
+                String s = part.trim(); if (s.isEmpty()) continue;
+                int idx = li++;
+                try {
+                    for (M3u.Entry e : M3u.parse(readSource(s))) { sb.append(e.name.replace('\t', ' ').replace('\n', ' ')).append('\t').append(e.url).append('\t').append(e.group.replace('\t', ' ')).append('\t').append(idx).append('\n'); k++; }
+                } catch (SecurityException e) { if (firstErr.isEmpty()) firstErr = "err:The file cannot be read: pick it with Choose a file";
+                } catch (IllegalStateException e) { if (firstErr.isEmpty()) firstErr = String.valueOf(e.getMessage());
+                } catch (java.io.FileNotFoundException e) { if (firstErr.isEmpty()) firstErr = "err:File not found";
+                } catch (Exception e) { if (firstErr.isEmpty()) firstErr = "err:No connection"; }
+            }
+            if (k == 0) { listState = firstErr.isEmpty() ? "err:No streams found in this list" : firstErr; return; }
+            listText = sb.toString(); listState = "ok";
         }, "iptv-list");
         t.setDaemon(true); t.start();
+    }
+    /* one source's text: a link, a file's path or a content:// address; a refusal is an IllegalStateException whose message is the "err:..." text */
+    private static String readSource(String s) throws Exception {
+        InputStream in; HttpURLConnection c = null;
+        if (s.startsWith("content://")) { MainActivity a = MainActivity.self; if (a == null) throw new IllegalStateException("err:The app is not ready"); in = a.getContentResolver().openInputStream(Uri.parse(s)); }
+        else if (s.startsWith("file://") || s.startsWith("/")) { String path = s.startsWith("file://") ? Uri.parse(s).getPath() : s; File f = path == null ? null : new File(path);
+            if (f == null || !f.isFile()) throw new IllegalStateException("err:File not found"); if (!f.canRead()) throw new IllegalStateException("err:The file cannot be read: pick it with Choose a file"); in = new FileInputStream(f); }
+        else { c = (HttpURLConnection) new URL(s).openConnection(); c.setConnectTimeout(15000); c.setReadTimeout(30000); c.setInstanceFollowRedirects(true);
+            c.setRequestProperty("User-Agent", "StremioOrigin/1.1 (Android TV)");
+            if (c.getResponseCode() != 200) throw new IllegalStateException("err:HTTP " + c.getResponseCode()); in = c.getInputStream(); }
+        if (in == null) throw new IllegalStateException("err:File not found");
+        ByteArrayOutputStream o = new ByteArrayOutputStream(); byte[] b = new byte[16384]; int n;
+        while ((n = in.read(b)) > 0 && o.size() < 8 * 1024 * 1024) o.write(b, 0, n); in.close(); if (c != null) c.disconnect();
+        return o.toString("UTF-8");
     }
     static String listState() { return listState; }
     static String listLines() { return listText; }
@@ -105,6 +115,14 @@ final class Iptv {
     /* ---- the M3U file picked on the device: the system's picker (MainActivity.pickM3u) hands its answer here; the file is copied
        into the app's own folder (data/commentary.m3u) so it can be read again at the next start without any permission ---- */
     private static volatile String pickedPath = "";   /* "" waiting or nothing asked, "busy" the picker is open, a path once copied, "err:<why>" */
+    /* the picked file's own name (cleaned): each file is kept under a name of its own, so a second one never replaces the first */
+    private static String pickedName(MainActivity a, Uri uri) {
+        String n = "";
+        try (android.database.Cursor q = a.getContentResolver().query(uri, new String[] { "_display_name" }, null, null, null)) { if (q != null && q.moveToFirst()) n = q.getString(0); } catch (Exception ignore) { }
+        if (n == null || n.isEmpty()) n = String.valueOf(uri.getLastPathSegment());
+        n = n.replaceAll("[^\\p{L}\\p{N}._-]", "_"); if (n.length() > 40) n = n.substring(0, 40);
+        return n.isEmpty() ? "list" : n;
+    }
     static void pickBegin() { pickedPath = "busy"; }
     static void pickFailed(String why) { pickedPath = "err:" + why; }
     static void pickDone(final MainActivity a, final Uri uri) {
@@ -112,7 +130,7 @@ final class Iptv {
         pickedPath = "busy";
         Thread t = new Thread(() -> {
             try {
-                File dir = new File(a.getFilesDir(), "data"); dir.mkdirs(); File dst = new File(dir, "commentary.m3u"), tmp = new File(dir, "commentary.m3u.tmp");
+                File dir = new File(a.getFilesDir(), "data"); dir.mkdirs(); String pn = "commentary_" + System.currentTimeMillis() + "_" + pickedName(a, uri); if (!pn.toLowerCase().endsWith(".m3u") && !pn.toLowerCase().endsWith(".m3u8")) pn += ".m3u"; File dst = new File(dir, pn), tmp = new File(dir, pn + ".tmp");
                 InputStream in = a.getContentResolver().openInputStream(uri); if (in == null) { pickedPath = "err:File not found"; return; }
                 long total = 0; try (FileOutputStream out = new FileOutputStream(tmp)) { byte[] b = new byte[16384]; int n; while ((n = in.read(b)) > 0 && total < 8L * 1024 * 1024) { out.write(b, 0, n); total += n; } } finally { in.close(); }
                 if (total == 0) { tmp.delete(); pickedPath = "err:The file is empty"; return; }

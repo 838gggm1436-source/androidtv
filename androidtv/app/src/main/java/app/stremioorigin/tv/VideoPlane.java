@@ -262,13 +262,14 @@ public final class VideoPlane {
     public static boolean takeRateRefused() { return rateRefused.getAndSet(false); }
     /* what the next load is (video_atv.c, before each load): a film the player opened (1), or the home screen's trailer (0) */
     private static volatile boolean film;
+    private static volatile boolean liveMark;   /* a live channel is loaded (marked at its load, and by video_set_live after it) */
     public static void setFilm(int on) { film = on != 0; }
     private static long loadAt, bufFrom; /* (the timeline: when the load was asked, when a buffering began) */
     public static void load(final String url, final long startMs, final boolean isLive) {
         lastUrl = url; freed = false; loadAt = android.os.SystemClock.elapsedRealtime(); bufFrom = 0;
         MainActivity.log("[video] ev load (" + (isLive ? "live" : film ? "film" : "trailer") + (startMs > 0 ? ", from " + startMs / 1000 + " s" : "") + ")"); /* (never the address: it can carry a token) */
         droppedFilm = 0; state = 1; firstFrame = 0; hasMedia = 1; error = ""; hdr = ""; vw = vh = 0; pos = startMs; dur = 0; buf = 0; unsup = 0; seeking = 0; changed = 1;
-        audioLines = ""; textLines = ""; audioCur = -1; wantPlay = true; live = isLive; if (!isLive) chMuted = false;
+        audioLines = ""; textLines = ""; audioCur = -1; wantPlay = true; live = isLive; liveMark = isLive; if (!isLive) chMuted = false;
         MainActivity.keepScreen(true);
         run(() -> {
             ensure(); if (player == null) { state = 6; error = "no player"; return; }
@@ -411,7 +412,7 @@ public final class VideoPlane {
     private static String lastUrl; private static boolean freed; private static long freedPos; private static DefaultTrackSelector.Parameters keptParams;
     private static boolean smallBox() { try { android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo(); MainActivity a = MainActivity.self;
             ((android.app.ActivityManager) a.getSystemService(android.content.Context.ACTIVITY_SERVICE)).getMemoryInfo(mi); return mi.totalMem > 0 && mi.totalMem < 2300L * 1024 * 1024; } catch (Throwable t) { return false; } }
-    static void onStop() { run(() -> {
+    static void onStop() { if (liveMark) Commentary.pause(); run(() -> { if (liveMark && player != null && player.isPlaying()) player.pause();
         if (player == null || hasMedia != 1 || lastUrl == null || !smallBox()) return;
         freedPos = Math.max(0, player.getCurrentPosition()); keptParams = selector != null ? selector.getParameters() : null; freed = true;
         MainActivity.log("[video] the app is not seen: the player let go (a small box), the film kept at " + freedPos / 1000 + " s");
@@ -424,7 +425,7 @@ public final class VideoPlane {
         MediaItem.Builder b = new MediaItem.Builder().setUri(Uri.parse(u)); if (lv) b.setLiveConfiguration(new MediaItem.LiveConfiguration.Builder().build());
         player.setVolume(effVol()); if (at > 0 && !lv) player.setMediaItem(b.build(), at); else player.setMediaItem(b.build());
         wantPlay = false; player.setPlayWhenReady(false); player.prepare(); cues(java.util.Collections.emptyList()); }); }
-    static void onPause() { Commentary.pause(); run(() -> { if (player != null && player.isPlaying()) { player.pause(); } }); }
+    static void onPause() { if (liveMark) return; /* (a live channel plays on under a panel: Quick Settings, a notice; it is paused once the app is no longer seen, onStop) */ Commentary.pause(); run(() -> { if (player != null && player.isPlaying()) { player.pause(); } }); }
     static void release() { Commentary.release(); run(() -> { if (player != null) { player.release(); player = null; }
         ViewGroup root = MainActivity.layout(); if (root != null) { if (box != null) root.removeView(box); if (subs != null) root.removeView(subs); } box = null; view = null; subs = null; }); }
 
@@ -443,7 +444,7 @@ public final class VideoPlane {
     /* the commentary: its stream ("" = off), the time shift (ms), the channel's own volume and the commentary's (%) */
     public static void commentSet(String url, int delayMs, int origPct, int commPct) { Commentary.set(url, delayMs, origPct, commPct); }
     public static void commentDelay(int ms) { Commentary.setDelay(ms); }
-    public static void commentLive(int on) { Commentary.onLive(on != 0); }
+    public static void commentLive(int on) { liveMark = on != 0; Commentary.onLive(on != 0); }
     public static int commentState() { return Commentary.state(); }
     public static void commentAttach(boolean live) { Commentary.onAdopt(live); }   /* a preview taken over by the player as it plays: no load, so the commentary is told here */
     public static int commentBuf() { return Commentary.bufferedMs(); }              /* RAM panel: seconds the commentary player holds ahead (ms) */

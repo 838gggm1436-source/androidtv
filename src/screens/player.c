@@ -2000,18 +2000,24 @@ static void live_card_draw(void);
 /* ---- the commentary card: the Arabic (or any) commentary over this channel, set while watching. A tall card at the side:
    the time shift large, the steps (-5 -1 -1/2 +1/2 +1 +5 s), the channel's own sound on / off, reset, close, and the list of
    commentary streams to pick from. The picture stays in view, so the shift is heard and seen at once. Back closes it. ---- */
-static struct { int open, zone, c, row, top, mini; float mk; double t0, t1, swAt; } CM; /* zone 0 the steps, 1 the keys, 2 the list; row 0 is "off", entry i is row i + 1.
+static struct { int open, zone, c, row, top, mini, lst; float mk; double t0, t1, swAt; } CM; /* zone 0 the steps, 1 the keys, 2 the list; row 0 is "off", entry i is row i + 1.
    mini: the small card (the shift, four steps, the channel's sound, expand, close: the picture stays in view); mk: 0 small .. 1 full, the card's size gliding between them; swAt: when it was last switched (its words fade in after) */
 /* the keys row of the card: full (4): channel sound, reset, minimize, close; small (3): channel sound, expand, close */
 #define CM_KEYS_FULL 4
 #define CM_KEYS_MINI 3
 static void cm_draw(void);
+/* several lists: the card shows the entries of one at a time (CM.lst); zone 4 is the bar that switches between them */
+static int cm_lists(void) { int n = iptv_lists_n(); return n < 1 ? 1 : n; }
+static int cm_vis_n(void) { int c = 0; for (int i = 0; i < iptv_list_n(); i++) if (iptv_list_of(i) == CM.lst) c++; return c; }
+static int cm_vis_at(int k) { for (int i = 0, c = 0; i < iptv_list_n(); i++) if (iptv_list_of(i) == CM.lst) { if (c++ == k) return i; } return -1; }
+static int cm_vis_pos(int real) { for (int i = 0, c = 0; i < iptv_list_n(); i++) if (iptv_list_of(i) == CM.lst) { if (i == real) return c; c++; } return -1; }
+static void cm_list_step(int d) { int n = cm_lists(); CM.lst = ((CM.lst + d) % n + n) % n; CM.row = 0; CM.top = 0; }
 static void cm_set_mini(int mini, int keepFocus) { /* the card made small or full: its size glides (CM.mk), the focus stays on the button that did it */
   if (CM.mini == mini) return; CM.mini = mini; CM.swAt = now_(); store_set("commMini", mini ? "true" : "false");
   if (keepFocus) { CM.zone = 1; CM.c = mini ? 1 : 2; } else if (mini) { CM.zone = 0; CM.c = 2; } }
 static void cm_open(void) {
   CM.mini = !strcmp(store_get("commMini", "false"), "true"); CM.mk = CM.mini ? 0.0f : 1.0f; CM.swAt = -10; /* (opened as it was left: small or full) */
-  close_tray(); P.osd = 0; CM.open = 1; CM.zone = 0; CM.c = CM.mini ? 2 : 3; CM.t0 = now_(); int s = iptv_comment_selected(); CM.row = s >= 0 ? s + 1 : 0; CM.top = 0;
+  close_tray(); P.osd = 0; CM.open = 1; CM.zone = 0; CM.c = CM.mini ? 2 : 3; CM.t0 = now_(); int s = iptv_comment_selected(); if (s >= 0) CM.lst = iptv_list_of(s); if (CM.lst >= cm_lists()) CM.lst = 0; CM.row = s >= 0 && cm_vis_pos(s) >= 0 ? cm_vis_pos(s) + 1 : 0; CM.top = 0;
   if (!iptv_list_n() && store_get("commList", "")[0]) iptv_list_load(store_get("commList", "")); }
 static void cm_close(void) { CM.open = 0; CM.t1 = now_(); }
 static const int CM_STEP[6] = { -5000, -1000, -500, 500, 1000, 5000 };
@@ -2026,18 +2032,18 @@ static void cm_ok(void) {
   else if (CM.zone == 1) {
     if (CM.mini) { if (CM.c == 0) iptv_comment_mute_toggle(); else if (CM.c == 1) cm_set_mini(0, 1); else cm_close(); }
     else { if (CM.c == 0) iptv_comment_mute_toggle(); else if (CM.c == 1) iptv_comment_set_shift(0); else if (CM.c == 2) cm_set_mini(1, 1); else cm_close(); } }
-  else iptv_comment_choose(CM.row - 1); }
+  else if (CM.zone == 4) cm_list_step(1); else iptv_comment_choose(CM.row == 0 ? -1 : cm_vis_at(CM.row - 1)); }
 static void cm_key(int k) {
-  int n = iptv_list_n() + 1;
+  int n = cm_vis_n() + 1;
   if (k == K_BACK) { cm_close(); return; }
   if (k == K_YELLOW) { cm_set_mini(!CM.mini, 1); return; } /* the yellow key: small <-> full, from anywhere in the card */
   int keyCap = (CM.mini ? CM_KEYS_MINI : CM_KEYS_FULL) - 1; /* the last key of the keys row (the steps row: 4 keys on the small card, 6 on the full) */
   if (k == K_LEFT || k == K_RIGHT) { int d = k == K_RIGHT ? 1 : -1, mx = CM.zone == 3 ? 0 : CM.zone == 0 ? (CM.mini ? 3 : 5) : keyCap;
-    if (CM.zone == 2) nudge_start(&P.nudge, k); else if (CM.c + d < 0 || CM.c + d > mx) nudge_start(&P.nudge, k); else CM.c += d; }
-  else if (k == K_UP) { if (CM.zone == 2) { if (CM.row > 0) CM.row--; else { CM.zone = 1; if (CM.c > keyCap) CM.c = keyCap; } }
-    else if (CM.zone == 1) { CM.zone = 3; CM.c = 0; } else if (CM.zone == 3) { CM.zone = 0; CM.c = CM.mini ? 1 : 2; } else nudge_start(&P.nudge, k); }
+    if (CM.zone == 4) cm_list_step(d); else if (CM.zone == 2) nudge_start(&P.nudge, k); else if (CM.c + d < 0 || CM.c + d > mx) nudge_start(&P.nudge, k); else CM.c += d; }
+  else if (k == K_UP) { if (CM.zone == 2) { if (CM.row > 0) CM.row--; else if (iptv_lists_n() > 1) CM.zone = 4; else { CM.zone = 1; if (CM.c > keyCap) CM.c = keyCap; } }
+    else if (CM.zone == 1) { CM.zone = 3; CM.c = 0; } else if (CM.zone == 3) { CM.zone = 0; CM.c = CM.mini ? 1 : 2; } else if (CM.zone == 4) { CM.zone = 1; if (CM.c > keyCap) CM.c = keyCap; } else nudge_start(&P.nudge, k); }
   else if (k == K_DOWN) { if (CM.zone == 0) { CM.zone = 3; CM.c = 0; } else if (CM.zone == 3) { CM.zone = 1; CM.c = 0; }
-    else if (CM.zone == 1) { if (CM.mini) nudge_start(&P.nudge, k); else CM.zone = 2; } else if (CM.row < n - 1) CM.row++; else nudge_start(&P.nudge, k); }
+    else if (CM.zone == 1) { if (CM.mini) nudge_start(&P.nudge, k); else CM.zone = iptv_lists_n() > 1 ? 4 : 2; } else if (CM.zone == 4) { CM.zone = 2; CM.row = 0; } else if (CM.row < n - 1) CM.row++; else nudge_start(&P.nudge, k); }
   else if (k == K_OK) cm_ok();
 }
 static void dly_open(void) { close_tray(); P.osd = 0; P.mode = 4; P.dlyF = 0; mo_set(&P.dlyR, 0); mo_to(&P.dlyA, 1, .28f, C_OUT, 0); }
@@ -2788,11 +2794,11 @@ static void coll_next_check(void) {
 void player_away(int behind) {
   if (!behind) { if (awayHold && P.open && !P.closing && paused()) show_osd(1); awayHold = 0; return; }
   if (!P.open || P.closing) return;
-  awayHold = 1; if (!paused() && video_state() == VID_PLAYING) { video_pause(); save_progress(1); fprintf(stderr, "[player] behind another app: paused at %.0f s\n", video_time()); } }
+  awayHold = 1; if (!live_title() && !paused() && video_state() == VID_PLAYING) { video_pause(); save_progress(1); fprintf(stderr, "[player] behind another app: paused at %.0f s\n", video_time()); } }
 void player_tick(float dt) {
   speed_tick(); taste_watch_tick(dt);
   if (awayHold && (!P.open || P.closing)) awayHold = 0;
-  if (awayHold && video_state() == VID_PLAYING) { extern int app_behind(void); if (app_behind()) { video_pause(); save_progress(1); fprintf(stderr, "[player] behind another app: held as it started\n"); } }
+  if (awayHold && !live_title() && video_state() == VID_PLAYING) { extern int app_behind(void); if (app_behind()) { video_pause(); save_progress(1); fprintf(stderr, "[player] behind another app: held as it started\n"); } }
   status_tick(); pw_tick(); ps_tick(); if (getenv("SB_PREV_LOG")) sp_dev_log(); { static double npAt; if (now_() - npAt > 1) { npAt = now_(); np_tick(); } }
   { int sk = P.open && P.seekT >= 0 && P.seekScrub && prev_enabled() && sp_active() && sp_made() > 0 && !live_bcast(); /* (no picture yet: the seek pill alone, never a row of loaders) */ /* a scrub of the viewer's with previews: in 0.18 s, out 0.45 s where it was let go */
     static double skLast; if (sk) { skLast = now_(); stripQuick = 0; } else if (stripQuick) skLast = -1e9; else if (stripT >= 0 && P.open && now_() - skLast < 0.6) sk = 1; /* (between two presses the strip stays: it never closes and opens again; OK on a picture: it goes at once) */
@@ -4158,10 +4164,14 @@ static void cm_draw(void) {
     cm_btn(px + w0 + w1 + 2 * GAP, y, w2, bh, T("Minimize"), CM.open && CM.zone == 1 && CM.c == 2, 22);
     cm_btn(px + w0 + w1 + w2 + 3 * GAP, y, w3, bh, T("Close"), CM.open && CM.zone == 1 && CM.c == 3, 22); y += bh + 22; }
   gfx_rect(px, y, pw, 1.5f, WHITE_A(40)); y += 16;
-  { int n = iptv_list_n() + 1, cur = iptv_comment_on() ? iptv_comment_selected() + 1 : 0; float rh = 74, rg = 8; int vis = (int)((Y + H - 24 - y) / (rh + rg)); if (vis < 1) vis = 1;
+  if (iptv_lists_n() > 1) { /* the lists: one button each way, the list's name between them (Left / Right, or OK for the next) */
+    int foc = CM.open && CM.zone == 4, li = CM.lst < iptv_lists_n() ? CM.lst : 0; float bh = 62, aw = 96; char nm[80], lb[140]; iptv_lists_name(li, nm, sizeof nm); snprintf(lb, sizeof lb, "%s  (%d/%d)", nm, li + 1, iptv_lists_n());
+    cm_btn(px, y, aw, bh, "\xe2\x80\xb9", foc, 34); cm_btn(px + pw - aw, y, aw, bh, "\xe2\x80\xba", foc, 34);
+    text_draw(lb, X + W / 2, y + bh / 2 - text_line_height(26) / 2.0f, 26, 700, foc ? WHITE_A(255) : WHITE_A(210), 0, pw - aw * 2 - 24, ALIGN_CENTER); y += bh + 10; }
+  { int n = cm_vis_n() + 1, cur = !iptv_comment_on() ? 0 : (cm_vis_pos(iptv_comment_selected()) >= 0 ? cm_vis_pos(iptv_comment_selected()) + 1 : -1); float rh = 74, rg = 8; int vis = (int)((Y + H - 24 - y) / (rh + rg)); if (vis < 1) vis = 1;
     if (CM.row < CM.top) CM.top = CM.row; if (CM.row >= CM.top + vis) CM.top = CM.row - vis + 1; if (CM.top < 0) CM.top = 0;
     if (n == 1) { text_draw(T("No commentary list yet"), X + W / 2, y + 4, 26, 600, WHITE_A(200), 0, pw, ALIGN_CENTER); text_draw(T("Add its address in Settings, IPTV and commentary"), X + W / 2, y + 44, 22, 400, WHITE_A(140), 0, pw, ALIGN_CENTER); y += 90; }
-    for (int i = CM.top; i < n && i < CM.top + vis; i++) { int foc = CM.open && CM.zone == 2 && CM.row == i, on = i == cur; const char *nm = i == 0 ? T("Commentary off") : iptv_list_name(i - 1);
+    for (int i = CM.top; i < n && i < CM.top + vis; i++) { int foc = CM.open && CM.zone == 2 && CM.row == i, on = i == cur; const char *nm = i == 0 ? T("Commentary off") : iptv_list_name(cm_vis_at(i - 1));
       if (foc) lglass_accent(px, y, pw, rh, 22, 1); else gfx_rrect(px, y, pw, rh, 22, WHITE_A(on ? 36 : 18));
       if (on) gfx_rrect(rtl ? px + pw - 38 : px + 24, y + rh / 2 - 7, 14, 14, 7, foc ? ACC_FG : (ACC | 0xff000000u));
       text_draw(nm, rtl ? px + pw - 64 : px + 64, y + rh / 2 - text_line_height(28) / 2.0f, 28, on ? 700 : 500, foc ? ACC_FG : WHITE_A(240), 0, pw - 90, rtl ? ALIGN_RIGHT : ALIGN_LEFT);

@@ -36,6 +36,7 @@ void iptv_list_load(const char *url);                     /* as before for one a
 int  iptv_list_state(char *why, size_t cap);    /* 0 not started, 1 loading, 2 loaded, -1 failed (why) */
 int  iptv_list_n(void);
 const char *iptv_list_name(int i), *iptv_list_url(int i), *iptv_list_group(int i);
+int  iptv_list_of(int i);                       /* the kept list (0, 1, ...) that entry i came from */
 void iptv_pick_file(void);                       /* the device's file picker for an M3U file (the chosen one is copied into the app) */
 int  iptv_pick_state(char *path, size_t cap);   /* 0 nothing, 1 picker open or copying, 2 a file is in (path: the copy), -1 failed (path: why) */
 int  iptv_list_find(const char *needle, int from, int dir);  /* the next entry (from i, going dir = +1 / -1, wrapping) whose name holds needle, any case; -1 none */
