@@ -31,20 +31,22 @@ final class AutoSync {
         private final float[][] env = new float[NF][HIST];
         private long idx, epoch; private int rate, ch, frameLen = 960, accN, na;
         private double accT, accL, accH, lp, prev, lpA = 0.02;
+        private double lp2, x1, x2, y1, y2, b0, a1, a2; private final double[] floor = new double[15]; private long nf, lastFeed; volatile int stalls;
         private final double[] anch = new double[200];
-        synchronized void reset() { idx = 0; accN = 0; accT = accL = accH = 0; lp = prev = 0; na = 0; epoch++; }
+        synchronized void reset() { idx = 0; accN = 0; accT = accL = accH = 0; lp = prev = 0; na = 0; epoch++; lp2 = x1 = x2 = y1 = y2 = 0; nf = 0; lastFeed = 0; stalls = 0; }
         synchronized long epoch() { return epoch; }
         /* 16-bit PCM, interleaved; n bytes at b[off] */
         synchronized void feed(byte[] b, int off, int n, int r, int c) {
-            if (r != rate || c != ch) { rate = r; ch = c; frameLen = Math.max(1, r * HOP_MS / 1000); lpA = 1 - Math.exp(-2 * Math.PI * 150.0 / r); reset(); }
+            if (r != rate || c != ch) { rate = r; ch = c; frameLen = Math.max(1, r * HOP_MS / 1000); lpA = 1 - Math.exp(-2 * Math.PI * 100.0 / r); double w0 = 2 * Math.PI * Math.min(3800.0, r * 0.4) / r, al = Math.sin(w0) / 8, a0 = 1 + al; b0 = al / a0; a1 = -2 * Math.cos(w0) / a0; a2 = (1 - al) / a0; reset(); }
+            long now = android.os.SystemClock.elapsedRealtime(); if (lastFeed != 0 && now - lastFeed > 700) stalls++; lastFeed = now;
             int step = c * 2, end = off + n - n % step;
             for (int p = off; p < end; p += step) {
                 int s = 0; for (int k = 0; k < c; k++) s += (short) ((b[p + 2 * k + 1] << 8) | (b[p + 2 * k] & 0xff));
                 double m = (double) s / c;
-                lp += lpA * (m - lp); double hi = m - prev; prev = m;
-                accT += m * m; accL += lp * lp; accH += hi * hi;
+                lp += lpA * (m - lp); lp2 += lpA * (lp - lp2); double bp = b0 * (m - x2) - a1 * y1 - a2 * y2; x2 = x1; x1 = m; y2 = y1; y1 = bp;
+                accT += m * m; accL += lp2 * lp2; accH += bp * bp;
                 if (++accN >= frameLen) {
-                    int i = (int) (idx % HIST); env[0][i] = lg(accT / accN); env[1][i] = lg(accL / accN); env[2][i] = lg(accH / accN);
+                    int i = (int) (idx % HIST); floor[(int) (nf++ % floor.length)] = accT / accN; double mn = floor[0]; for (int q = 1; q < Math.min(nf, floor.length); q++) mn = Math.min(mn, floor[q]); env[0][i] = lg(mn); env[1][i] = lg(accL / accN); env[2][i] = lg(accH / accN);
                     idx++; accT = accL = accH = 0; accN = 0; }
             }
             anch[na++ % anch.length] = android.os.SystemClock.elapsedRealtime() - (double) idx * HOP_MS;
@@ -85,7 +87,7 @@ final class AutoSync {
 
     private static void run(int g) {
         try {
-            final int[] steps = { 2000, 3500, 5000 }; int si = 0; String last = "weak";
+            final int[] steps = { 2000, 2750, 3500, 4250, 5000, 5900 }; int si = 0; String last = "weak"; long lastEnd = 0; java.util.List<Double> seen = new java.util.ArrayList<>();
             long t0 = android.os.SystemClock.elapsedRealtime();
             while (true) {
                 if (g != gen) return;
@@ -93,12 +95,13 @@ final class AutoSync {
                 if (el > 12000 && c == null) { fail(g, "nochan"); return; }
                 if (el > 12000 && m == null) { fail(g, "nocomm"); return; }
                 if (el > 180000) { fail(g, si > 0 ? last : "timeout"); return; }
-                if (c != null && m != null && c.len >= steps[si] && m.len >= steps[si]) {
+                if (c != null && m != null && c.len >= steps[si] && m.len >= steps[si] && (si == 0 || c.end - lastEnd >= 1000 || c.end < lastEnd)) { lastEnd = c.end;
                     MainActivity.log("[autosync] try " + (si + 1) + ": " + c.len / 50 + " s of sound; anchors spread channel " + (int) c.spread + " ms, commentary " + (int) m.spread + " ms");
                     String[] why = { "weak" }; double d;
                     if (c.spread > 200 || m.spread > 200) { why[0] = "unstable"; d = Double.NaN; } else d = measure(c, m, g, why);
                     if (g != gen) return;
                     if (c.epoch != chan.epoch() || m.epoch != comm.epoch()) { fail(g, "interrupted"); return; }
+                    if (!Double.isNaN(d)) { boolean ok = false; for (double x : seen) if (Math.abs(x - d) <= 400) ok = true; seen.add(d); if (!ok) { why[0] = "Not confirmed, try again"; d = Double.NaN; } }
                     if (!Double.isNaN(d)) {
                         if (d < 0 && d > -200) d = 0;
                         if (d < 0) { MainActivity.log("[autosync] commentary is " + (int) -d + " ms behind the picture"); fail(g, "behind"); return; }
@@ -119,7 +122,7 @@ final class AutoSync {
     /* the shift in ms, or NaN (why[0] says why) */
     private static double measure(Snap c, Snap m, int g, String[] why) {
         float[][] cc = new float[NF][], mm = new float[NF][];
-        for (int f = 0; f < NF; f++) { cc[f] = hp(c.env[f]); mm[f] = hp(m.env[f]); }
+        for (int f = 0; f < NF; f++) { cc[f] = hp(c.env[f], f == 0 ? 150 : 25); mm[f] = hp(m.env[f], f == 0 ? 150 : 25); }
         int cl = cc[0].length, ml = mm[0].length;
         long cBase = c.end - cl, mBase = m.end - ml;
         double off = c.anchor - m.anchor;   /* Ac - Am */
@@ -150,7 +153,7 @@ final class AutoSync {
         double[] score = new double[nk]; double mean = 0, sq = 0; int nv = 0, best = -1;
         for (int ki = 0; ki < nk; ki++) {
             int n = cnt[0][ki] + cnt[1][ki];
-            if (n >= maxCnt / 2 && n > 0) { score[ki] = (sum[0][ki] + sum[1][ki]) / n; mean += score[ki]; sq += score[ki] * score[ki]; nv++; if (best < 0 || score[ki] > score[best]) best = ki; }
+            if (n >= maxCnt / 2 && n > 0) { score[ki] = (sum[0][ki] + sum[1][ki]) / n * Math.sqrt((double) n / maxCnt); mean += score[ki]; sq += score[ki] * score[ki]; nv++; if (best < 0 || score[ki] > score[best]) best = ki; }
             else score[ki] = -9;
         }
         if (nv < 50 || best < 0) { why[0] = "weak"; return Double.NaN; }
@@ -163,7 +166,7 @@ final class AutoSync {
             if (cnt[1][ki] > 0) hB = Math.max(hB, sum[1][ki] / cnt[1][ki]);
         }
         MainActivity.log(String.format(java.util.Locale.ROOT, "[autosync] best %.3f (%.0f ms) second %.3f z %.1f halves %.3f/%.3f windows %d", bs, off + (kMin + best) * (double) HOP_MS, second, z, hA, hB, nW));
-        if (bs < 0.08 || z < 5.5 || bs < 1.3 * second) { why[0] = "weak"; return Double.NaN; }
+        if (bs < 0.08 || z < 4.5 || bs < 1.3 * second) { why[0] = String.format(java.util.Locale.ROOT, "W b%.2f z%.1f r%.1f L%.0f h%.2f/%.2f s%d/%d", bs, z, second > 0 ? Math.min(99, bs / second) : 99, (off + (kMin + best) * (double) HOP_MS) / 1000, hA, hB, Math.min(9, chan.stalls), Math.min(99, comm.stalls)); return Double.NaN; }
         if (hA < 0.4 * bs || hB < 0.4 * bs) { why[0] = "inconsistent"; return Double.NaN; }
         double frac = 0;
         if (best > 0 && best < nk - 1 && score[best - 1] > -9 && score[best + 1] > -9) { double y0 = score[best - 1], y1 = score[best], y2 = score[best + 1], den = y0 - 2 * y1 + y2; if (den < -1e-9) frac = Math.max(-0.5, Math.min(0.5, 0.5 * (y0 - y2) / den)); }
@@ -171,8 +174,8 @@ final class AutoSync {
     }
 
     /* the envelope minus its own 1 s moving average: events (a whistle, a roar) stand out, the level does not matter */
-    private static float[] hp(float[] x) {
-        int n = x.length, k = 25; double[] ps = new double[n + 1]; for (int i = 0; i < n; i++) ps[i + 1] = ps[i] + x[i];
+    private static float[] hp(float[] x, int k) {
+        int n = x.length; double[] ps = new double[n + 1]; for (int i = 0; i < n; i++) ps[i + 1] = ps[i] + x[i];
         float[] y = new float[n];
         for (int i = 0; i < n; i++) { int lo = Math.max(0, i - k), hi = Math.min(n - 1, i + k); y[i] = (float) (x[i] - (ps[hi + 1] - ps[lo]) / (hi - lo + 1)); }
         return y;

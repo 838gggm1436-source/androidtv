@@ -4105,7 +4105,7 @@ static const char *cm_why(const char *w) {
     { "unstable", "The stream timing is unstable" }, { "behind", "The commentary is behind the picture" }, { "toolong", "The shift is longer than 2 minutes" },
     { "weak", "No clear match found" }, { "inconsistent", "The results disagree" }, { "interrupted", "The stream restarted" }, { "cancelled", "Cancelled" } };
   for (size_t i = 0; i < sizeof M / sizeof M[0]; i++) if (!strcmp(w, M[i].k)) return M[i].t;
-  return "No clear match found"; }
+  return w[0] ? w : "No clear match found"; }
 static void cm_sync_btn(float x, float y, float w, float h) {   /* Idle / Syncing... / Synced (+X.Xs) / Retry (why) */
   int ms = 0, px = 24; char why[40] = "", lb[160]; int st = iptv_sync_state(&ms, why, sizeof why);
   if (st == 1) snprintf(lb, sizeof lb, "%s", T("Syncing\xe2\x80\xa6"));
