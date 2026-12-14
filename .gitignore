@@ -10,3 +10,7 @@ androidtv/app/build/
 androidtv/local.properties
 androidtv/app/src/main/jniLibs/
 tools/crashrelay/.wrangler/
+*.bak-*
+*.bak
+*.orig
+*.bak-names
