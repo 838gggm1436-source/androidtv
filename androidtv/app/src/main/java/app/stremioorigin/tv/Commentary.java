@@ -50,7 +50,7 @@ final class Commentary {
        stream of a failover, a zap) is no reason to start it over, and starting over means a new empty time shift: all that
        silence again, as long as the shift. So when the channel is let go the commentary keeps going, muted, for GRACE_MS; a
        channel loaded in that time finds it running, with its sound kept. After that, or when something else opens, it stops. */
-    private static final long GRACE_MS = 10_000;
+    private static final long GRACE_MS = 600_000;
     private static String playingUrl = "";   /* the address the running commentary was started with */
     private static final Runnable graceStop = new Runnable() { @Override public void run() { if (!wanted) { MainActivity.log("[commentary] no channel came back: stopped"); stop(); } } };
     private static boolean muted;   /* only while the channel is let go and the commentary waits for the next one (the grace): never from anything else */
@@ -92,13 +92,13 @@ final class Commentary {
     static void onVideoLoad(boolean live, boolean fullScreen) {
         lastFull = fullScreen;
         wanted = live && fullScreen && !url.isEmpty();
-        if (wanted) beginOrKeep(); else stop();
+        if (wanted) beginOrKeep(); else if (state == 1 || state == 2) { muted = true; commVolume(); VideoPlane.applyVolume(); } else stop();
     }
     /* the source was marked live AFTER its load (video_set_live comes after video_load, so the load itself said "not live") */
     static void onLive(boolean live) {
         run(() -> {
             wanted = live && lastFull && !url.isEmpty();
-            if (wanted) { if (state == 0 || state == 3) begin(); else beginOrKeep(); } else stop();
+            if (wanted) { if (state == 0 || state == 3) begin(); else beginOrKeep(); } else if (state == 1 || state == 2) { muted = true; commVolume(); VideoPlane.applyVolume(); }
         });
     }
     static void onVideoUnload() {
@@ -171,12 +171,12 @@ final class Commentary {
             startPlay();
         });
     }
-    private static void stop() {
+    private static void stop() { AutoSync.cancel();
         state = 0; error = ""; gen++; readyAt = 0; playingUrl = ""; muted = false; delay.wipeHistory(); ui.removeCallbacks(graceStop);
         run(() -> { if (ap != null) { ap.stop(); ap.clearMediaItems(); } VideoPlane.applyVolume(); });
     }
     static void pause() { run(() -> { if (ap != null && state != 0) ap.pause(); }); }
     static void resume() { run(() -> { if (ap != null && state != 0 && wanted) ap.play(); }); }
     /* the app is not seen (or the player is let go): nothing keeps playing behind it */
-    static void release() { wanted = false; state = 0; gen++; playingUrl = ""; muted = false; delay.wipeHistory(); ui.removeCallbacks(graceStop); run(() -> { if (ap != null) { ap.release(); ap = null; } }); }
+    static void release() { AutoSync.cancel(); wanted = false; state = 0; gen++; playingUrl = ""; muted = false; delay.wipeHistory(); ui.removeCallbacks(graceStop); run(() -> { if (ap != null) { ap.release(); ap = null; } }); }
 }

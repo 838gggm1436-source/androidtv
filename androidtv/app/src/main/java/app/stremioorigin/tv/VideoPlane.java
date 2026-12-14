@@ -103,7 +103,10 @@ public final class VideoPlane {
             .setAllowInvalidateSelectionsOnRendererCapabilitiesChange(true));   /* a receiver switched on mid-film: passthrough taken again */
         /* Settings › Audio › DTS sound: Auto = the box's decoders (or passthrough) first, FFmpeg after; Convert = FFmpeg first
            (always decoded in the app); Off = the box alone */
-        DefaultRenderersFactory rf = new DefaultRenderersFactory(a)
+        DefaultRenderersFactory rf = new DefaultRenderersFactory(a) {
+            @Override protected androidx.media3.exoplayer.audio.AudioSink buildAudioSink(android.content.Context c, boolean enableFloatOutput, boolean enableAudioTrackPlaybackParams) {
+                return new androidx.media3.exoplayer.audio.DefaultAudioSink.Builder(c).setEnableFloatOutput(false).setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+                    .setAudioProcessors(new androidx.media3.common.audio.AudioProcessor[] { new AutoSync.TapProcessor(AutoSync.chan) }).build(); } }
             .setExtensionRendererMode(dtsMode == 1 ? DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER : dtsMode == 2 ? DefaultRenderersFactory.EXTENSION_RENDERER_MODE_OFF : DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
             .setEnableDecoderFallback(true);
         builtDts = dtsMode;
@@ -125,7 +128,7 @@ public final class VideoPlane {
         int bufBytes = bufMb * 1024 * 1024;
         MainActivity.log("[video] player buffer " + bufMb + " MB (" + memMb + " MB of RAM, " + freeMb + " MB free, Java heap " + heapMb + " MB)");
         DefaultLoadControl lc = new DefaultLoadControl.Builder()
-            .setBufferDurationsMs(bufMb <= 12 ? 8000 : 15000, bufMb <= 12 ? 20000 : 50000, 1000, 2500).setTargetBufferBytes(bufBytes).setPrioritizeTimeOverSizeThresholds(false).build();
+            .setBufferDurationsMs(bufMb <= 12 ? 2500 : 2500, bufMb <= 12 ? 8000 : 12000, 1000, 2500).setTargetBufferBytes(bufBytes).setPrioritizeTimeOverSizeThresholds(false).build();
         DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true)
             .setUserAgent("StremioOrigin/1.1 (Android TV)").setConnectTimeoutMs(20000).setReadTimeoutMs(30000);
         DefaultExtractorsFactory ex = new DefaultExtractorsFactory().setConstantBitrateSeekingEnabled(true)
@@ -449,4 +452,6 @@ public final class VideoPlane {
     public static void listPick() { MainActivity.pickM3u(); }                       /* an M3U file from the device (the system's file picker) */
     public static String listPicked() { return Iptv.picked(); }                     /* the copy's path once a file is picked, "" until then; "err:..." if it could not be */
     public static String commentError() { return Commentary.error(); }
+    public static void commentSync(int cmd) { if (cmd == 0) AutoSync.start(); else AutoSync.cancel(); }   /* Auto-Sync: 0 start, 1 cancel */
+    public static String commentSyncState() { return AutoSync.stateLine(); }                             /* "state \t ms \t serial \t reason" */
 }
