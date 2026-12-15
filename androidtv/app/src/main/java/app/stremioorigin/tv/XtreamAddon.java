@@ -30,7 +30,7 @@ import java.util.*;
 final class XtreamAddon {
     static final String ID = "org.iptv.xtream", PREFIX = "xt:", MOVIE_PREFIX = "xt:m:", SERIES_PREFIX = "xt:s:";
     static final int MAX_CATS = 500, MAX_CH = 100000;
-    static final long CACHE_MS = 10 * 60 * 1000L;
+    static final long CACHE_MS = 12 * 3600 * 1000L;
     private static final int INFO_KEEP = 200;   /* film and series pages kept at most (each is one request to the panel) */
 
     static final class Cat { final String id, name; Cat(String id, String name) { this.id = id; this.name = name; } }
@@ -42,6 +42,8 @@ final class XtreamAddon {
     }
     static final class Ep { String id = "", ext = "", title = "", plot = "", thumb = "", released = ""; int season, num; long added; }
     static final class Show { Vid info = new Vid(); List<Ep> eps = new ArrayList<>(); }
+    /* a kind's whole list as kept on the device (XtreamCache): a record is read when asked */
+    interface Lst { int size(); Vid get(int i); String name(int i); String cat(int i); long added(int i); }
     /* where the account's data comes from (XtreamClient on the device, a fake in the tests) */
     interface Source {
         List<Cat> categories() throws Exception;
@@ -57,6 +59,9 @@ final class XtreamAddon {
         default List<Vid> seriesList(String categoryId) throws Exception { return new ArrayList<>(); }  /* null: every series of the account */
         default Show seriesInfo(String id) throws Exception { return null; }
         default String episodeUrl(String episodeId, String ext) { return ""; }
+        default Lst vodList(boolean series) { return null; }
+        default boolean update(int kind, boolean force) throws Exception { return false; }
+        default int loaded(int kind) { return -1; }
     }
 
     private final Source src; private final boolean hideAdult;
@@ -115,6 +120,7 @@ final class XtreamAddon {
     }
     synchronized void stop() { running = false; try { if (server != null) server.close(); } catch (IOException e) { } server = null; if (pool != null) pool.shutdownNow(); pool = null; }
     int port() { return running && server != null ? server.getLocalPort() : 0; }
+    volatile boolean forceUpdate; void updateNow() { forceUpdate = true; refresh(); }
     synchronized void refresh() {
         cats = null; vodCats = null; serCats = null; chCache.clear(); chAt.clear(); vCache.clear(); vAt.clear();
         vodInfoCache.clear(); vodInfoAt.clear(); showCache.clear(); showAt.clear(); liveB.reset(); vodB.reset(); serB.reset();
@@ -126,7 +132,11 @@ final class XtreamAddon {
         final int gen = ++warmGen;
         Thread t = new Thread(() -> {
             try { cats(); liveAll(); } catch (Exception e) { }
-            /* IPTV-only fork: films and series are never fetched */
+            try { vodCats(); serCats(); } catch (Exception e) { }
+            for (int s = 0; s < 2; s++) { try { kind(s == 1); } catch (Exception e) { } }
+            boolean fo = forceUpdate; forceUpdate = false;
+            try { if (src.update(0, fo)) { liveB.reset(); synchronized (XtreamAddon.this) { cats = null; } liveAll(); } } catch (Exception e) { }
+            for (int s = 0; s < 2; s++) { try { if (src.update(s + 1, fo)) { synchronized (XtreamAddon.this) { if (s == 0) vodCats = null; else serCats = null; } if (s == 0) vodCats(); else serCats(); kind(s == 1); } } catch (Exception e) { } }
         }, "xtream-warm");
         t.setDaemon(true); t.start();
     }
@@ -134,17 +144,59 @@ final class XtreamAddon {
     /* what the account holds, for the IPTV settings: "live \t films \t series \t liveAll \t filmsAll \t seriesAll". The first three are what the app offers
        (the adult categories out when they are hidden), the last three what the panel has; -1: not read yet (the lists are fetched in the background) */
     String counts() {
-        int[] l = countOf(liveB.snap == null ? null : liveB.snap.all, liveKept, liveRaw), v = countOf(vodB.snap == null ? null : vodB.snap.all, vodKept, vodRaw), e = countOf(serB.snap == null ? null : serB.snap.all, serKept, serRaw);
+        int[] l = countOf(liveB.snap == null ? null : liveB.snap.all, liveKept, liveRaw), v = vcount(false), e = vcount(true);
         return l[0] + "\t" + v[0] + "\t" + e[0] + "\t" + l[1] + "\t" + v[1] + "\t" + e[1];
     }
     private int[] countOf(List<?> all, Set<String> kept, Set<String> raw) {
         if (all == null) return new int[] { -1, -1 }; if (kept == null || raw == null) return new int[] { -1, all.size() };
         int n = 0; for (Object o : all) if (shown(catOf(o), kept, raw)) n++; return new int[] { n, all.size() };
     }
+    private int[] vcount(boolean series) {
+        Kind k = kinds[series ? 1 : 0]; Map<String, int[]> by = k.by; Set<String> kept = series ? serKept : vodKept, raw = series ? serRaw : vodRaw;
+        if (by == null) return new int[] { -1, src.loaded(series ? 2 : 1) };
+        int all = k.size; if (kept == null || raw == null) return new int[] { -1, all };
+        int n = 0; for (Map.Entry<String, int[]> e : by.entrySet()) if (shown(e.getKey(), kept, raw)) n += e.getValue().length; return new int[] { n, all };
+    }
     private static String catOf(Object o) { return o instanceof Ch ? ((Ch) o).catId : o instanceof Vid ? ((Vid) o).catId : ""; }
     /* a title is offered when its category is kept, or when the panel does not list its category at all ("loose": it would otherwise be nowhere) */
     private static boolean shown(String cat, Set<String> kept, Set<String> raw) { if (cat == null) cat = ""; return kept.contains(cat) || !raw.contains(cat); }
 
+    /* ---- films and series: the whole list on the device; the titles' places newest first, and each category's own ---- */
+    private static final class Kind { volatile Lst lst; volatile Map<String, int[]> by; volatile int[] order, more; volatile int size; }
+    private final Kind[] kinds = { new Kind(), new Kind() };
+    private static final int PAGE = 100;
+    private synchronized Kind kind(boolean series) throws Exception {
+        Kind k = kinds[series ? 1 : 0]; Lst l = src.vodList(series);
+        if (l == null) return k.by == null ? null : k;
+        if (k.lst == l && k.by != null) return k;
+        int n = Math.min(l.size(), (1 << 20) - 1); long[] key = new long[n];
+        for (int i = 0; i < n; i++) key[i] = ((2147483647L - Math.max(0L, Math.min(2147483647L, l.added(i)))) << 20) | i;
+        Arrays.sort(key); int[] ord = new int[n]; for (int i = 0; i < n; i++) ord[i] = (int) (key[i] & 0xFFFFF); key = null;
+        String[] cs = new String[n]; HashMap<String, int[]> cnt = new HashMap<>();
+        for (int i = 0; i < n; i++) { String c = l.cat(ord[i]); int[] a = cnt.get(c); if (a == null) { a = new int[1]; cnt.put(c, a); } a[0]++; cs[i] = c; }
+        Map<String, int[]> by = new HashMap<>(); HashMap<String, int[]> at = new HashMap<>();
+        for (Map.Entry<String, int[]> e : cnt.entrySet()) { by.put(e.getKey(), new int[e.getValue()[0]]); at.put(e.getKey(), new int[1]); }
+        for (int i = 0; i < n; i++) { String c = cs[i]; by.get(c)[at.get(c)[0]++] = ord[i]; }
+        k.order = ord; k.more = null; k.size = n; k.lst = l; k.by = by; return k;
+    }
+    private int[] moreIds(Kind k, List<Cat> cs, Set<String> raw, int cap) {
+        int[] m = k.more; if (m != null) return m;
+        Set<String> offered = new HashSet<>(); for (int i = cap; i < cs.size(); i++) offered.add(cs.get(i).id); if (raw == null) raw = new HashSet<String>();
+        int[] tmp = new int[k.order.length]; int c = 0;
+        for (int r : k.order) { String x = k.lst.cat(r); if (offered.contains(x) || !raw.contains(x == null ? "" : x)) tmp[c++] = r; }
+        m = Arrays.copyOf(tmp, c); k.more = m; return m;
+    }
+    private String vidCatalog(boolean series, String catalogId, int skip) throws Exception {
+        Kind k = kind(series); StringBuilder b = new StringBuilder("{\"metas\":[");
+        if (k == null) return b.append("],\"hasMore\":false,\"cacheMaxAge\":0}").toString();
+        List<Cat> cs = series ? serCats() : vodCats(); String pre = series ? "xts_" : "xtm_"; int cap = Math.min(MAX_CATS, cs.size()); int[] ids = null;
+        if (catalogId.equals(pre + "more")) ids = moreIds(k, cs, series ? serRaw : vodRaw, cap);
+        else { String id = catalogId.startsWith(pre) ? catalogId.substring(pre.length()) : catalogId; for (int i = 0; i < cap; i++) if (cs.get(i).id.equals(id)) { ids = k.by.get(id); break; } }
+        if (ids == null) ids = new int[0];
+        int end = Math.min(ids.length, skip + PAGE), from = Math.min(skip, end);
+        for (int i = from; i < end; i++) b.append(i > from ? "," : "").append(card(k.lst.get(ids[i]), series));
+        return b.append("],\"hasMore\":").append(end < ids.length).append(",\"cacheMaxAge\":300}").toString();
+    }
     /* ---- data ---- */
     private static final java.util.regex.Pattern ADULT = java.util.regex.Pattern.compile("(?i)\\b(xxx|adult|porn|18\\s*\\+|erotic|sex)\\b");
     private List<Cat> keepable(List<Cat> all) { List<Cat> keep = new ArrayList<>(); for (Cat c : all) if (!(hideAdult && ADULT.matcher(c.name).find())) keep.add(c); return keep; }
@@ -190,6 +242,10 @@ final class XtreamAddon {
     private List<Vid> catalogVids(boolean series, String catalogId) throws Exception {
         List<Cat> cs = series ? serCats() : vodCats(); String pre = series ? "xts_" : "xtm_"; int cap = Math.min(MAX_CATS, cs.size()); Set<String> raw = series ? serRaw : vodRaw;
         if (cs.isEmpty() && (raw == null || raw.isEmpty()) && !catalogId.equals(pre + "more")) return Collections.emptyList();
+        if (!catalogId.equals(pre + "more") && (series ? serB : vodB).snap == null) { /* whole list not in yet: only this category from the panel (fast) */
+            String id0 = catalogId.startsWith(pre) ? catalogId.substring(pre.length()) : catalogId;
+            for (int i = 0; i < cap; i++) if (cs.get(i).id.equals(id0)) return vidsOne(series, id0);
+            return Collections.emptyList(); }
         Snap<Vid> sn = vidAll(series);
         if (catalogId.equals(pre + "more")) {
             Set<String> offered = new HashSet<>(); for (int i = cap; i < cs.size(); i++) offered.add(cs.get(i).id); if (raw == null) raw = new HashSet<String>();
@@ -274,25 +330,26 @@ final class XtreamAddon {
     }
     String manifest() throws Exception {
         List<Cat> cs = cats(); StringBuilder b = new StringBuilder();
-        b.append("{\"id\":\"").append(ID).append("\",\"version\":\"1.1.0\",\"name\":\"IPTV\",\"description\":\"Your IPTV subscription (Xtream): live channels\",\"resources\":[\"catalog\",\"meta\",\"stream\"],\"types\":[\"tv\"],\"idPrefixes\":[\"")
+        b.append("{\"id\":\"").append(ID).append("\",\"version\":\"1.2.0\",\"name\":\"IPTV\",\"description\":\"Your IPTV subscription (Xtream): live channels\",\"resources\":[\"catalog\",\"meta\",\"stream\"],\"types\":[\"tv\",\"movie\",\"series\"],\"idPrefixes\":[\"")
          .append(PREFIX).append("\"],\"catalogs\":[");
         int k = 0;
-        k = catalogsOf(b, k, cs, "tv", "xt_", loose(liveB, liveRaw));
+        k = catalogsOf(b, k, cs, "tv", "xt_", loose(liveB, liveRaw), false);
+        List<Cat> vc = vodCats(), sc = serCats(); k = catalogsOf(b, k, vc, "movie", "xtm_", false, true); k = catalogsOf(b, k, sc, "series", "xts_", false, true);
         /* one search per kind: it needs a word (isRequired), so the app asks it only from its search page, never as a row or a list */
-        String[][] se = { { "tv", "xt_search", "IPTV \u00b7 Live TV" } };
+        String[][] se = { { "tv", "xt_search", "IPTV \u00b7 Live TV" }, { "movie", "xtm_search", "IPTV \u00b7 Movies" }, { "series", "xts_search", "IPTV \u00b7 Series" } };
         for (String[] x : se) b.append(k++ > 0 ? "," : "").append("{\"type\":\"").append(x[0]).append("\",\"id\":\"").append(x[1]).append("\",\"name\":\"").append(x[2]).append("\",\"extra\":[{\"name\":\"search\",\"isRequired\":true}]}");
         return b.append("]}").toString();
     }
-    private static int catalogsOf(StringBuilder b, int k, List<Cat> cs, String type, String pre, boolean loose) {
+    private static int catalogsOf(StringBuilder b, int k, List<Cat> cs, String type, String pre, boolean loose, boolean skip) {
         int n = Math.min(MAX_CATS, cs.size());
-        for (int i = 0; i < n; i++) b.append(k++ > 0 ? "," : "").append("{\"type\":\"").append(type).append("\",\"id\":\"").append(pre).append(esc(cs.get(i).id)).append("\",\"name\":\"").append(esc(cs.get(i).name)).append("\"}");
-        if (cs.size() > n || loose) b.append(k++ > 0 ? "," : "").append("{\"type\":\"").append(type).append("\",\"id\":\"").append(pre).append("more\",\"name\":\"More\"}");
+        for (int i = 0; i < n; i++) b.append(k++ > 0 ? "," : "").append("{\"type\":\"").append(type).append("\",\"id\":\"").append(pre).append(esc(cs.get(i).id)).append("\",\"name\":\"").append(esc(cs.get(i).name)).append(skip ? "\",\"extra\":[{\"name\":\"skip\"}]}" : "\"}");
+        if (cs.size() > n || loose) b.append(k++ > 0 ? "," : "").append("{\"type\":\"").append(type).append("\",\"id\":\"").append(pre).append("more\",\"name\":\"More\"").append(skip ? ",\"extra\":[{\"name\":\"skip\"}]}" : "}");
         return k;
     }
-    private String catalog(String type, String catalogId) throws Exception {
+    private String catalog(String type, String catalogId, int skip) throws Exception {
         StringBuilder b = new StringBuilder("{\"metas\":[");
         if (type.equals("tv")) { List<Ch> l = catalogChannels(catalogId); int n = Math.min(MAX_CH, l.size()); for (int i = 0; i < n; i++) b.append(i > 0 ? "," : "").append(meta(l.get(i), null)); }
-        else { boolean series = type.equals("series"); List<Vid> l = catalogVids(series, catalogId); int n = Math.min(MAX_CH, l.size()); for (int i = 0; i < n; i++) b.append(i > 0 ? "," : "").append(card(l.get(i), series)); }
+        else return vidCatalog(type.equals("series"), catalogId, skip);
         return b.append("],\"cacheMaxAge\":300}").toString();
     }
     /* 0 the name starts with the word (or a word of it does), 1 it holds it, -1 it does not */
@@ -304,7 +361,7 @@ final class XtreamAddon {
             return first == 0 || (first > 0 && !Character.isLetterOrDigit(n.charAt(first - 1))) ? 0 : 1; }
         return at == 0 || !Character.isLetterOrDigit(n.charAt(at - 1)) ? 0 : 1;
     }
-    private static final int MAX_FOUND = 3000;   /* (the IPTV tab's search shows them all: it was 60) */
+    private static final int MAX_FOUND = 3000, MAX_FOUND_V = 1000;   /* (the IPTV tab's search shows them all: it was 60) */
     /* a search for a word in the channels, the films or the series of the account (the categories it keeps: the adult ones stay out) */
     private String searchCatalog(String type, String query) throws Exception {
         String needle = query == null ? "" : query.trim().toLowerCase(Locale.ROOT); StringBuilder b = new StringBuilder("{\"metas\":[");
@@ -315,9 +372,9 @@ final class XtreamAddon {
                 a.addAll(z); for (int i = 0; i < Math.min(MAX_FOUND, a.size()); i++) b.append(i > 0 ? "," : "").append(meta(a.get(i), null));
             } else {
                 boolean series = type.equals("series"); if (series) serCats(); else vodCats(); Set<String> kept = series ? serKept : vodKept, raw = series ? serRaw : vodRaw;
-                List<Vid> a = new ArrayList<>(), z = new ArrayList<>(); if (kept == null || raw == null) return b.append("],\"cacheMaxAge\":60}").toString();
-                for (Vid v : vidAll(series).all) { if (!shown(v.catId, kept, raw)) continue; int r = rank(v.name, needle); if (r == 0) a.add(v); else if (r == 1) z.add(v); }
-                a.addAll(z); for (int i = 0; i < Math.min(MAX_FOUND, a.size()); i++) b.append(i > 0 ? "," : "").append(card(a.get(i), series));
+                List<Integer> a = new ArrayList<>(), z = new ArrayList<>(); Kind kd = kind(series); if (kept == null || raw == null || kd == null) return b.append("],\"cacheMaxAge\":0}").toString();
+                Lst ls = kd.lst; int ln = kd.size; for (int i = 0; i < ln && a.size() < MAX_FOUND_V; i++) { if (!shown(ls.cat(i), kept, raw)) continue; int r = rank(ls.name(i), needle); if (r == 0) a.add(i); else if (r == 1 && z.size() < MAX_FOUND_V) z.add(i); }
+                a.addAll(z); for (int i = 0; i < Math.min(MAX_FOUND_V, a.size()); i++) b.append(i > 0 ? "," : "").append(card(ls.get(a.get(i)), series));
             }
         }
         return b.append("],\"cacheMaxAge\":60}").toString();
@@ -367,7 +424,8 @@ final class XtreamAddon {
             case "catalog": {
                 if (id.endsWith("_search")) { String q = ""; if (seg.length > 4) { String e = dec(seg[4]); if (e.endsWith(".json")) e = e.substring(0, e.length() - 5); for (String part : e.split("&")) if (part.startsWith("search=")) q = part.substring(7); }
                     return searchCatalog(type, q); }
-                return catalog(type, id); }
+                int skip = 0; if (seg.length > 4) { String e = dec(seg[4]); if (e.endsWith(".json")) e = e.substring(0, e.length() - 5); for (String part : e.split("&")) if (part.startsWith("skip=")) try { skip = Math.max(0, Integer.parseInt(part.substring(5).trim())); } catch (NumberFormatException x) { } }
+                return catalog(type, id, skip); }
             case "stream":
                 if (type.equals("movie")) return id.startsWith(MOVIE_PREFIX) ? filmStream(id.substring(MOVIE_PREFIX.length())) : null;
                 if (type.equals("series")) return id.startsWith(SERIES_PREFIX) ? episodeStream(id.substring(SERIES_PREFIX.length())) : null;

@@ -70,6 +70,14 @@ final class XtreamClient {
         } catch (org.json.JSONException e) { return "This is not an Xtream server"; }
         catch (Exception e) { return "No connection to the server"; }
     }
+    /* an action's answer as a stream (the caller closes it): the big lists are read as they come, never held whole */
+    InputStream stream(String action) throws Exception {
+        HttpURLConnection c = (HttpURLConnection) new URL(api(action)).openConnection();
+        c.setConnectTimeout(20000); c.setReadTimeout(180000); c.setInstanceFollowRedirects(true);
+        c.setRequestProperty("User-Agent", "IPTVSmartersPro"); c.setRequestProperty("Accept-Encoding", "gzip");
+        int code = c.getResponseCode(); if (code != 200) throw new java.io.IOException("HTTP " + code);
+        InputStream in = c.getInputStream(); return "gzip".equalsIgnoreCase(c.getContentEncoding()) ? new GZIPInputStream(in) : in;
+    }
     JSONArray liveCategories() throws Exception { return new JSONArray(fetch(api("get_live_categories"))); }
     /* ---- films (VOD) and series: the same panel's player_api.php, other actions ---- */
     JSONArray vodCategories() throws Exception { return new JSONArray(fetch(api("get_vod_categories"))); }

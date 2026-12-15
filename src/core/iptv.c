@@ -224,3 +224,17 @@ void iptv_comment_nudge(int d) {
   iptv_comment_set_shift(iptv_comment_shift() + d); char m[96]; int ms = iptv_comment_shift();
   snprintf(m, sizeof m, "%s %d.%d s", T("Commentary shift"), ms / 1000, (ms % 1000) / 100); toast(m, 1400, "commshift");
 }
+
+/* ---- Home catalogs: the films/series catalogs the person chose to show on Home ("type|id" per line) ---- */
+int iptv_home_has(const char *t, const char *id) {
+  char k[200]; snprintf(k, sizeof k, "%s|%s", t, id); size_t l = strlen(k);
+  for (const char *p = store_get("iptvHome", ""); *p; ) { size_t n = strcspn(p, "\n"); if (n == l && !strncmp(p, k, l)) return 1; p += n; if (*p == '\n') p++; }
+  return 0; }
+int iptv_home_n(void) { int n = 0; for (const char *p = store_get("iptvHome", ""); *p; ) { size_t l = strcspn(p, "\n"); if (l) n++; p += l; if (*p == '\n') p++; } return n; }
+int iptv_home_toggle(const char *t, const char *id) {
+  char k[200], out[IPTV_HOME_MAX * 200 + 1]; snprintf(k, sizeof k, "%s|%s", t, id); size_t l = strlen(k), o = 0; int n = 0, found = 0; out[0] = 0;
+  for (const char *p = store_get("iptvHome", ""); *p; ) { size_t m = strcspn(p, "\n");
+    if (m == l && !strncmp(p, k, l)) found = 1; else if (m && o + m + 2 < sizeof out) { o += (size_t)snprintf(out + o, sizeof out - o, "%s%.*s", n ? "\n" : "", (int)m, p); n++; }
+    p += m; if (*p == '\n') p++; }
+  if (!found) { if (n >= IPTV_HOME_MAX) return 0; snprintf(out + o, sizeof out - o, "%s%s", n ? "\n" : "", k); }
+  store_set("iptvHome", out); store_flush(); return 1; }

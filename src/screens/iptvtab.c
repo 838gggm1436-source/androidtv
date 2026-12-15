@@ -23,31 +23,33 @@
 #include <string.h>
 #include <stdint.h>
 
-#define NTYPE 1                       /* Live TV only: films and series are not offered in this fork */
+#define NTYPE 3                       /* Live TV only: films and series are not offered in this fork */
+#define MAXKEEP 3000                 /* titles kept of one catalog (the rest: Search) */
+#define PAGEN 100                     /* a page of a film or series catalog */
 #define MAXC 520                      /* a type's catalogs: the addon offers at most 500 and a "More" */
 #define MAXTITLES 100000              /* titles asked of one catalog (the addon answers with all it has) */
-#define TOP_Y 118.0f                  /* the type buttons */
-#define BTN_H 72.0f
-#define CHIP_Y 128.0f                 /* the catalog chips */
+#define TOP_Y 108.0f                  /* the type buttons */
+#define BTN_H 56.0f
+#define CHIP_Y 176.0f                 /* the catalog chips */
 #define CHIP_H 60.0f
-#define GRID_TOP 222.0f
+#define GRID_TOP 262.0f
 #define MARGIN 62.0f
 #define SBTN_W 330.0f                 /* the Search button, left of the chips */
 #define CHIPS_X (48.0f + SBTN_W + 14.0f) /* where the chips row starts */
-static const char *TY[NTYPE] = { "tv" };
-static const char *TY_LB[NTYPE] = { "Live TV" };
+static const char *TY[NTYPE] = { "tv", "movie", "series" };
+static const char *TY_LB[NTYPE] = { "Live TV", "Movies", "Series" };
 static const char *TY_IC[NTYPE] __attribute__((unused)) = { "lib_all" };
 
 /* the grid's shape per type: posters (films, series) or channel tiles */
 typedef struct { int cols; float w, h, step, rowh; } Geo;
-static const Geo GEO[NTYPE] = { { 6, 288, 176, 312, 232 } };
+static const Geo GEO[NTYPE] = { { 6, 288, 176, 312, 232 }, { 7, 232, 348, 256, 428 }, { 7, 232, 348, 256, 428 } };
 
 static struct {
   int built, type, zone;              /* zone: 0 the type buttons, 1 the catalog chips, 2 the grid, 3 the Search button */
   int bi, ci, idx;                    /* the focused button, chip, card */
   CatalogDef defs[NTYPE][MAXC]; int nd[NTYPE]; int sel[NTYPE]; /* each type's catalogs and the one chosen in it */
   ItemList items; int have;           /* the chosen catalog's titles (have: they are in) */
-  unsigned gen; int loading, failed;  /* gen: the answer being waited for (an older one that comes late is dropped) */
+  unsigned gen; int loading, failed, paging, more, skipAt; int cnt[6]; double cntAt, pageAt;  /* gen: the answer being waited for (an older one that comes late is dropped) */
   int ready;                          /* the account's addon was in at the last look (to notice it arriving or leaving) */
   Tween chipX, gridY; Timer1 gridIn; Nudge nudge;
   int pendType, pendCat; double pendAt;   /* a kind or a catalog picked with the keys: asked for once the keys rest (a panel is not asked at every press); -1 none */
@@ -82,13 +84,26 @@ static void on_catalog(ItemList *l, int cached, void *ud) {
   (void)cached; if (!l) return;
   if ((unsigned)(uintptr_t)ud != Z.gen) { itemlist_free(l); return; }   /* not the one waited for any more */
   itemlist_clear(&Z.items); Z.items = *l; free(l); Z.have = 1; Z.loading = 0; Z.failed = Z.items.total < 0;
+  Z.paging = 0; Z.skipAt = Z.items.n; Z.more = !Z.sMode && ncat() && Z.defs[Z.type][Z.sel[Z.type]].skip && Z.items.n >= PAGEN;
   refilter();
   timer_start(&Z.gridIn, 0.42f);
 }
+static int type_ready(void) { return Z.type == 0 || Z.cnt[Z.type] >= 0; }   /* a film or series list is on the device (downloaded once, the first time) */
+static void on_page(ItemList *l, int more, void *ud) {   /* a further page: added at the end */
+  if ((unsigned)(uintptr_t)ud != Z.gen) { if (l) itemlist_free(l); return; }
+  Z.paging = 0; if (!l) { Z.pageAt = app_now() + 4; return; }
+  int got = l->n;
+  if (got > 0) { Item *a = realloc(Z.items.items, sizeof(Item) * (size_t)(Z.items.n + got));
+    if (a) { memcpy(a + Z.items.n, l->items, sizeof(Item) * (size_t)got); Z.items.items = a; Z.items.n += got; Z.skipAt += l->total > got ? l->total : got; } else got = 0; }
+  itemlist_free(l); if (!got || more == 0 || Z.items.n >= MAXKEEP) Z.more = 0; refilter();
+}
+static void page_more(void) {
+  if (!ncat() || Z.sMode || Z.paging || !Z.more || Z.items.n >= MAXKEEP) return;
+  const CatalogDef *d = &Z.defs[Z.type][Z.sel[Z.type]]; Z.paging = 1; sb_catalog_page(d, Z.skipAt, on_page, (void *)(uintptr_t)Z.gen); }
 static void request(void) {
   Z.sMode = 0; Z.gen++; itemlist_clear(&Z.items); memset(&Z.items, 0, sizeof Z.items); Z.have = 0; Z.failed = 0; Z.idx = 0; Z.nv = 0; tween_set(&Z.gridY, 0);
-  if (!ncat()) { Z.loading = 0; return; }
-  Z.loading = 1; { const CatalogDef *d = &Z.defs[Z.type][Z.sel[Z.type]]; sb_catalog_url(d->url, d->type, MAXTITLES, on_catalog, (void *)(uintptr_t)Z.gen); } /* (the whole catalog: the plain call kept only its first titles) */
+  Z.paging = Z.more = Z.skipAt = 0; if (!ncat() || !type_ready()) { Z.loading = 0; return; }
+  Z.loading = 1; { const CatalogDef *d = &Z.defs[Z.type][Z.sel[Z.type]]; sb_catalog_url(d->url, d->type, d->skip ? PAGEN : MAXTITLES, on_catalog, (void *)(uintptr_t)Z.gen); } /* (the whole catalog: the plain call kept only its first titles) */
 }
 
 /* ---- the chips ---- */
@@ -109,10 +124,10 @@ static void choose_type(int t) { if (t == Z.type && (Z.have || Z.loading)) retur
 static void choose_cat(int c) { if (c == Z.sel[Z.type] && (Z.have || Z.loading) && !Z.sMode) return; Z.q[0] = 0; Z.sMode = 0; Z.sPend = 0; Z.sel[Z.type] = c; request(); paint(); }
 static void later_type(int t) { Z.pendType = t; Z.pendCat = -1; Z.pendAt = app_now() + 0.3; }
 static void later_cat(int c) { Z.pendCat = c; Z.pendType = -1; Z.pendAt = app_now() + 0.3; }
-void iptvtab_from_bar(void) { Z.zone = ncat() > 1 ? 1 : 2; Z.bi = Z.type; Z.ci = Z.sel[Z.type]; paint(); } /* (no type buttons any more: the catalog chips, or the grid when there is one catalog) */
+void iptvtab_from_bar(void) { Z.zone = 0; Z.bi = Z.type; Z.ci = Z.sel[Z.type]; paint(); } /* (no type buttons any more: the catalog chips, or the grid when there is one catalog) */
 static void enter(const void *p) {
   (void)p; if (Z.kb) SDL_StopTextInput(); Z.kb = 0; defs_load(); int first = !Z.built; Z.built = 1; Z.pendType = Z.pendCat = -1;
-  if (first) { Z.type = 0; for (int t = 0; t < NTYPE; t++) if (Z.nd[t]) { Z.type = t; break; } Z.zone = ncat() > 1 ? 1 : 2; Z.bi = Z.type; Z.ci = Z.sel[Z.type]; }
+  if (first) { for (int i = 0; i < 6; i++) Z.cnt[i] = -1; { int c[6]; if (iptv_configured() && iptv_plat_counts(c)) for (int i = 0; i < 6; i++) Z.cnt[i] = c[i]; } Z.type = 0; for (int t = 0; t < NTYPE; t++) if (Z.nd[t]) { Z.type = t; break; } Z.zone = 0; Z.bi = Z.type; Z.ci = Z.sel[Z.type]; }
   bg_clear(); if (first || !Z.have) request(); else timer_start(&Z.gridIn, 0.3f);
   chips_layout(); tween_set(&Z.chipX, 0); paint(); tween_set(&Z.gridY, Z.gridY.to);
 }
@@ -120,11 +135,11 @@ static const Item *focused(void) { return Z.zone == 2 && !Z.kb && Z.idx >= 0 && 
 static int search_url(char *out, size_t cap, const char *q) {   /* the account's own search (the IPTV addon's xt_search), asked of the same server as the catalogs */
   if (!ncat()) return 0; const char *u = Z.defs[Z.type][0].url, *c = strstr(u, "/catalog/"); if (!c) return 0; const char *j = strstr(c, ".json"), *tail = j ? j + 5 : "";
   char enc[200]; size_t n = 0; for (const unsigned char *p = (const unsigned char *)q; *p && n + 4 < sizeof enc; p++) { if (isalnum(*p) || *p == '-' || *p == '_' || *p == '.' || *p == '~') enc[n++] = (char)*p; else n += (size_t)snprintf(enc + n, 4, "%%%02X", *p); } enc[n] = 0;
-  snprintf(out, cap, "%.*s/catalog/tv/xt_search/search=%s.json%s", (int)(c - u), u, enc, tail); return 1; }
+  { static const char *const SP[3] = { "xt_", "xtm_", "xts_" }; snprintf(out, cap, "%.*s/catalog/%s/%ssearch/search=%s.json%s", (int)(c - u), u, TY[Z.type], SP[Z.type], enc, tail); } return 1; }
 static void search_go(void) {   /* the typing rested: no words, the catalog again; words, every channel of the account that holds them all */
   Z.sPend = 0; char url[700];
-  if (!Z.q[0] || !search_url(url, sizeof url, Z.q)) { if (Z.sMode) { Z.sMode = 0; request(); } return; }
-  Z.sMode = 1; Z.gen++; Z.loading = 1; Z.failed = 0; sb_catalog_url(url, "tv", MAXTITLES, on_catalog, (void *)(uintptr_t)Z.gen); }
+  if (!Z.q[0] || !type_ready() || !search_url(url, sizeof url, Z.q)) { if (Z.sMode) { Z.sMode = 0; request(); } return; }
+  Z.sMode = 1; Z.gen++; Z.loading = 1; Z.failed = 0; sb_catalog_url(url, TY[Z.type], MAXTITLES, on_catalog, (void *)(uintptr_t)Z.gen); }
 static void kb_open(void) { Z.kb = 1; Z.zone = 3; SDL_StartTextInput(); }   /* the system keyboard: the one the viewer chose, as in Search */
 static void kb_close(void) { if (Z.kb) SDL_StopTextInput(); Z.kb = 0; Z.zone = Z.nv ? 2 : 3; }
 static void leave(void) { if (Z.kb) { SDL_StopTextInput(); Z.kb = 0; } }
@@ -147,7 +162,7 @@ static int key(int k) {
     if (k == K_RIGHT) { if (ncat()) { Z.zone = 1; Z.ci = Z.sel[Z.type]; } else nudge_start(&Z.nudge, k); }
     else if (k == K_OK) kb_open();
     else if (k == K_DOWN) { if (Z.nv) Z.zone = 2; else nudge_start(&Z.nudge, k); }
-    else if (k == K_UP) { topnav_focus(); return 1; }
+    else if (k == K_UP) { Z.zone = 0; sound_play(SND_FILTER); }
     else if (k == K_BACK) { if (Z.q[0]) { Z.q[0] = 0; Z.idx = 0; refilter(); tween_set(&Z.gridY, 0); sound_play(SND_FILTER); search_go(); } else return 0; }
     else nudge_start(&Z.nudge, k);
     paint(); return 1; }
@@ -161,7 +176,7 @@ static int key(int k) {
   if (Z.zone == 1) {
     if (k == K_RIGHT) { if (Z.ci < ncat() - 1) { Z.ci++; sound_play(SND_FILTER); later_cat(Z.ci); } else nudge_start(&Z.nudge, k); }
     else if (k == K_LEFT) { if (Z.ci > 0) { Z.ci--; sound_play(SND_FILTER); later_cat(Z.ci); } else { Z.zone = 3; sound_play(SND_FILTER); } }
-    else if (k == K_UP) { topnav_focus(); return 1; }
+    else if (k == K_UP) { Z.zone = 0; sound_play(SND_FILTER); }
     else if (k == K_DOWN || k == K_OK) { if (Z.pendCat >= 0) { int c = Z.pendCat; Z.pendCat = -1; choose_cat(c); } if (Z.nv) Z.zone = 2; else nudge_start(&Z.nudge, k); }
     else if (k == K_BACK) return 0;
     paint(); return 1; }
@@ -176,6 +191,8 @@ static void tick(float dt) {
   if (Z.built && Z.ready != iptv_channels_ready()) { defs_load(); request(); chips_layout(); paint(); } /* the account's addon came in or went (a refresh) */
   if ((Z.pendType >= 0 || Z.pendCat >= 0) && app_now() >= Z.pendAt) { int t = Z.pendType, c = Z.pendCat; Z.pendType = Z.pendCat = -1; if (t >= 0) choose_type(t); else choose_cat(c); }
   if (Z.sPend && app_now() >= Z.sAt) search_go();
+  if (iptv_configured() && app_now() - Z.cntAt > 1.0) { int c[6]; Z.cntAt = app_now(); if (iptv_plat_counts(c)) { int was = type_ready(); for (int i = 0; i < 6; i++) Z.cnt[i] = c[i]; if (!was && type_ready() && Z.type) request(); } }
+  if (Z.more && !Z.paging && app_now() >= Z.pageAt && Z.have && !Z.sMode && !Z.q[0] && Z.nv && Z.idx >= Z.nv - 3 * geo()->cols) page_more();
   tween_tick(&Z.chipX, dt); tween_tick(&Z.gridY, dt); timer_tick(&Z.gridIn, dt); nudge_tick(&Z.nudge, dt);
 }
 /* the pointer */
@@ -208,6 +225,11 @@ static void draw_card(const Item *it, float x, float y, int focus) {
 static void draw(void) {
   int rtl = app_rtl(); int al = rtl ? ALIGN_RIGHT : ALIGN_LEFT; float hx = rtl ? SB_W - 48 : 48;
   gfx_rect(0, 0, SB_W, SB_H, RGBA(12, 11, 17, 235));
+  { float lx = 0; for (int i = 0; i < NTYPE; i++) { float w = text_width(T(TY_LB[i]), 28, 600, 0) + 64, bx = rtl ? SB_W - 48 - lx - w : 48 + lx; lx += w + 12;
+      int f = Z.zone == 0 && !topNav.active && Z.bi == i, cur = Z.type == i; hit_add(bx, TOP_Y, w, BTN_H, btn_focus, btn_act, i, 0);
+      float nx = f ? nudge_x(&Z.nudge) : 0, ny = f ? nudge_y(&Z.nudge) : 0;
+      gfx_rrect(bx + nx, TOP_Y + ny, w, BTN_H, BTN_H / 2, f ? WHITE_A(255) : cur ? WHITE_A(41) : WHITE_A(18));
+      text_draw(T(TY_LB[i]), bx + w / 2 + nx, TOP_Y + BTN_H / 2 - text_line_height(28) / 2.0f + ny, 28, 600, f ? RGB(0x15, 0x13, 0x1c) : WHITE_A(cur ? 255 : 217), 0, w - 24, ALIGN_CENTER); } }
   /* the chips: every catalog of the kind, the row scrolls to keep the focus in sight */
   gfx_clip_push(rtl ? 0 : CHIPS_X, CHIP_Y - 6, SB_W - CHIPS_X, CHIP_H + 12);
   if (ncat()) { float nx = Z.zone == 1 ? nudge_x(&Z.nudge) : 0, ny = Z.zone == 1 ? nudge_y(&Z.nudge) : 0; float sc = Z.chipX.v;
@@ -230,6 +252,9 @@ static void draw(void) {
     int on = iptv_configured();
     text_draw(on ? T("Nothing here yet") : T("No IPTV account yet."), hx, y, 32, 600, WHITE_A(217), 0, SB_W - 96, al);
     text_draw(on ? T("This account has none of these. Try another kind.") : T("Add your IPTV account in Settings to see its channels here."), hx, y + text_line_height(32) + 10, 26, 400, WHITE_A(191), 0, SB_W - 96, al); }
+  else if (!type_ready()) { char m[96]; int nn = Z.cnt[Z.type + 3]; if (nn > 0) snprintf(m, sizeof m, "%s  %d", T("Downloading your list\xe2\x80\xa6"), nn); else snprintf(m, sizeof m, "%s", T("Downloading your list\xe2\x80\xa6"));
+    text_draw(m, hx, GRID_TOP + 60, 30, 500, WHITE_A(191), 0, SB_W - 96, al);
+    text_draw(T("This happens once: the lists stay on this TV."), hx, GRID_TOP + 60 + text_line_height(30) + 10, 26, 400, WHITE_A(150), 0, SB_W - 96, al); }
   else if (Z.loading) text_draw(T("Loading\xe2\x80\xa6"), hx, GRID_TOP + 60, 30, 500, WHITE_A(191), 0, SB_W - 96, al);
   else if (Z.failed) text_draw(T("The server did not answer."), hx, GRID_TOP + 60, 30, 500, WHITE_A(191), 0, SB_W - 96, al);
   else if ((Z.items.n && !Z.nv) || (Z.sMode && !Z.items.n)) text_draw(T("No channel matches your search."), hx, GRID_TOP + 60, 30, 500, WHITE_A(191), 0, SB_W - 96, al);

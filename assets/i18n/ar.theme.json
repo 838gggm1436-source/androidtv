@@ -1,0 +1,23 @@
+{
+ "Background": "الخلفية",
+ "The colour under every page, card and sheet. The app's own is OLED black": "اللون الذي تحت كل صفحة وبطاقة ولوحة. لون التطبيق الأصلي أسود OLED",
+ "OLED black": "أسود OLED",
+ "Charcoal": "فحمي",
+ "Navy": "كحلي",
+ "Deep plum": "بنفسجي غامق",
+ "Warm dusk": "دافئ هادئ",
+ "Surface brightness": "سطوع الأسطح",
+ "How light the panels, cards and bars are. 100% is as the app is": "مدى إضاءة اللوحات والبطاقات والأشرطة. 100% هو شكل التطبيق الأصلي",
+ "Colour vividness": "حيوية الألوان",
+ "The accent and the surfaces' colour: quieter or richer, never grey": "لون الأكسنت والأسطح: أهدأ أو أغنى، دون أن يصير رماديًا",
+  "Glass solidity": "كثافة الزجاج",
+ "How solid the glass of the bars, cards and sheets is. 100% is as the app is": "مدى كثافة زجاج الأشرطة والبطاقات واللوحات. 100% هو شكل التطبيق الأصلي",
+ "Liquid Glass": "الزجاج السائل",
+ "The glass bends and lights what is behind it, as Apple's does. Off: plain frosted glass": "الزجاج ينحني ويضيء ما خلفه كما في أنظمة Apple. عند الإيقاف: زجاج مطفي عادي",
+ "Liquid Glass strength": "شدة الزجاج السائل",
+ "How far the glass bends the picture behind it": "مقدار انحناء الزجاج للصورة التي خلفه",
+ "Subtle": "خفيف",
+ "Balanced": "متوازن",
+ "Strong": "قوي",
+ "Background, colours, glass, clock, trailers": "الخلفية والألوان والزجاج والساعة والإعلانات"
+}

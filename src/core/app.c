@@ -21,6 +21,7 @@
 #include "ui/sound.h"
 #include "screens/revpanel.h"
 #include "ui/glass.h"
+#include "core/theme.h"
 #include "screens/welcome.h"
 #include "screens/whos.h"
 #include "ui/face.h"
@@ -522,6 +523,8 @@ static float lgSpotLean; /* the next piece's spot leaning along (the capsule's t
 static float lgAlive; /* the next piece alive, 0..1 (Edit Home's capsule): its spot of light travels faster and wider and bends the picture harder, the edge's lens deeper; nothing drawn outside the glass, no ring, no glow */
 static void lg_glass(float x, float y, float w, float h, float r, uint32_t tint, float k) {
   if (k <= 0.004f) { lgSpotLean = 0; lgSeed = 0; lgPushX = lgPushY = 0; return; }
+  float lq = theme_liquid() ? theme_liquid_k() : 0.0f; /* (Appearance > Liquid Glass off: the glass frosts, it does not bend what is behind it) */
+  float ga = theme_glass_a(); /* (its clarity: how solid the glass's own body is) */
   float pxs = lgPushX, pys = lgPushY, pk = fminf(1, sqrtf(pxs * pxs + pys * pys) / 12); lgPushX = lgPushY = 0; /* how hard it is being pushed, 0..1 */
   /* every piece the same glass as the tabs' capsule (the Settings + Search pill, the clock's, the studio's rail and card):
      its refraction, spot, lens, rim, tint and motion; only each one's own wander (lgSeed: its pace and phase) differs */
@@ -529,7 +532,7 @@ static void lg_glass(float x, float y, float w, float h, float r, uint32_t tint,
   float alive = lgAlive; lgAlive = 0; static float aliveT; float kk = edKick > 0 ? edKick * edKick * (3 - 2 * edKick) : 0; if (alive > 0) aliveT += DT * alive * (0.9f + kk * (edKickDir < 0 ? -9.0f : 7.0f)); /* (its own clock, calm at rest; a change sweeps its light the change's way, and it settles back smoothly, never a jump) */ if (alive <= 0) kk = 0;
   { float n = (float)lgSeed, t = (float)NOW * (1 + 0.13f * n) + 17.0f * n + (alive > 0 ? aliveT : 0), p = 2.39f * n; /* each piece its own pace and phase */
     su = 0.5f + 0.4f * (0.55f * sinf(t * 0.27f + p) + 0.3f * sinf(t * 0.43f + 2.0f + 1.7f * p) + 0.15f * sinf(t * 0.71f + 4.4f + 2.3f * p)) + lgSpotLean; sv = 0.32f + (0.1f + 0.16f * alive) * sinf(t * 0.33f + 1.0f + p);
-    spotK = fminf(1, 1 + 0.7f * pk) * fminf(1, 80 / h) * (1 + 0.6f * alive + 0.9f * kk); lglass_light(su - 0.12f); lgSpotLean = 0; lgSeed = 0; } /* (a piece taller than the bar's, the studio's: its spot bends as a pill's does, as the sheets' glass) */ /* every piece of the bar's glass with its own wandering spot, on its own timing, its glint riding with it */
+    spotK = fminf(1, 1 + 0.7f * pk) * fminf(1, 80 / h) * (1 + 0.6f * alive + 0.9f * kk) * lq; lglass_light(su - 0.12f); lgSpotLean = 0; lgSeed = 0; } /* (a piece taller than the bar's, the studio's: its spot bends as a pill's does, as the sheets' glass) */ /* every piece of the bar's glass with its own wandering spot, on its own timing, its glint riding with it */
   gfx_shadow(x, y + 12, w, h, r, 40, BLACK_A((int)(64 * fminf(k, 1))));
   { float u0, v0, u1, v1; GLuint t = pk > 0 ? lg_tex(lgBase[0], lgBase[1], lgBase[2], lgBase[3], &u0, &v0, &u1, &v1) : lg_tex(x, y, w, h, &u0, &v0, &u1, &v1); /* the blurred page behind, drawn in at the edges as by a lens (pushed: the picture at rest, stretched with the glass) */
     /* the picture behind changing (signing in, the start screen, the guide, a page of glows): the glass crossfades from the one it had, never a jump */
@@ -537,13 +540,13 @@ static void lg_glass(float x, float y, float w, float h, float r, uint32_t tint,
     if (seenF[sd] + 2 < FRAME) { curT[sd] = t; fadeK[sd] = 0; } /* (not drawn a while: no fade from what it had then) */
     else if (t != curT[sd]) { oldT[sd] = curT[sd]; memcpy(oldUv[sd], curUv[sd], sizeof oldUv[sd]); curT[sd] = t; fadeK[sd] = 1; } /* (from nothing too: out of the plain glass) */
     seenF[sd] = FRAME; curUv[sd][0] = u0; curUv[sd][1] = v0; curUv[sd][2] = u1; curUv[sd][3] = v1; if (fadeK[sd] > 0) fadeK[sd] -= DT / 0.5f;
-    float pull = fminf(h * 0.5f, 30) * (1 + 0.5f * pk) * (1 + 0.3f * alive + 0.45f * kk); /* (pushed harder, the lens bends more; a change: a swell) */
+    float pull = fminf(h * 0.5f, 30) * (1 + 0.5f * pk) * (1 + 0.3f * alive + 0.45f * kk) * lq; /* (pushed harder, the lens bends more; a change: a swell) */
     float ok = fadeK[sd] > 0 ? fadeK[sd] * fadeK[sd] * (3 - 2 * fadeK[sd]) : 0;
-    if (t) { float na = oldT[sd] ? 1 : 1 - ok; if (na < 0.999f) { gfx_rrect(x, y, w, h, r, RGBA(16, 16, 24, (int)(fminf(110 * k, 200) * ok))); gfx_opacity_push(na); }
+    if (t) { float na = oldT[sd] ? 1 : 1 - ok; if (na < 0.999f) { gfx_rrect(x, y, w, h, r, RGBA(16, 16, 24, (int)(fminf(110 * k, 200) * ok * ga))); gfx_opacity_push(na); }
       gfx_liquid_spot(su, sv, spotK); gfx_liquid(t, x, y, w, h, r, pull, fminf(k, 1), u0, v0, u1, v1); if (na < 0.999f) gfx_opacity_pop(); }
     else gfx_rrect(x, y, w, h, r, RGBA(16, 16, 24, (int)(fminf(110 * k, 200) * (oldT[sd] ? 1 - ok : 1))));
     if (ok > 0.004f && oldT[sd]) { gfx_opacity_push(ok); gfx_liquid_spot(su, sv, spotK); gfx_liquid(oldT[sd], x, y, w, h, r, pull, fminf(k, 1), oldUv[sd][0], oldUv[sd][1], oldUv[sd][2], oldUv[sd][3]); gfx_opacity_pop(); }
-    if (t || ok > 0.004f) gfx_rrect(x, y, w, h, r, RGBA(10, 10, 16, (int)(fminf(18 * k, 50)))); }
+    if (t || ok > 0.004f) gfx_rrect(x, y, w, h, r, RGBA(10, 10, 16, (int)(fminf(18 * k, 50) * ga))); }
   gfx_rrect(x, y, w, h, r, col_alpha(tint | 0xff000000u, 0.08f * k));
   gfx_rrect_v(x, y, w, h, r, WHITE_A((int)(fminf(28 * k, 70))), WHITE_A(0));
   gfx_ring(x, y, w, h, r, 1, WHITE_A((int)(fminf(34 * k, 90))));

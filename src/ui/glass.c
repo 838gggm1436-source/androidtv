@@ -1,5 +1,6 @@
 #include "ui/glass.h"
 #include "core/app.h"
+#include "core/theme.h"
 #include <math.h>
 #include <string.h>
 
@@ -88,7 +89,7 @@ void lglass_light(float at) { lightAt = at; }
 void lglass_shell(float x, float y, float w, float h, float r, uint32_t body, float k) {
   if (k <= 0.004f) return;
   gfx_shadow(x, y + h * 0.18f, w, h, r, fminf(h * 0.6f, 40), BLACK_A((int)(70 * fminf(k, 1))));
-  if (body >> 24) gfx_rrect(x, y, w, h, r, col_alpha(body, fminf(k, 1)));
+  if (body >> 24) gfx_rrect(x, y, w, h, r, col_alpha(body, fminf(k, 1) * theme_glass_a())); /* (the glass's clarity: how solid its body is) */
   gfx_rrect(x, y, w, h, r, acc_a(0.07f * fminf(k, 1.4f))); /* the accent's tint */
   gfx_rrect_v(x, y, w, h, r, WHITE_A((int)(fminf(30 * k, 70))), WHITE_A(0)); /* the sheen from the top */
   gfx_ring(x, y, w, h, r, fminf(h * 0.12f, 5), RGBA(176, 128, 255, (int)(fminf(16 * k, 28)))); /* the edge bending the light violet, as the liquid glass's does */
@@ -107,7 +108,7 @@ void lglass_accent(float x, float y, float w, float h, float r, float a) { /* th
 /* a selection in glass of any colour (body col): its sheen crossing it from the top-left corner to the bottom-right,
    the lower edge a touch deeper, a thin glassy outline in a lighter shade of the colour and a faint inner line */
 void lglass_tint(float x, float y, float w, float h, float r, uint32_t col, float a) {
-  if (a <= 0.004f) return; uint32_t c = col | 0xff000000u; float ca = ((col >> 24) & 255) / 255.0f * a;
+  if (a <= 0.004f) return; uint32_t c = col | 0xff000000u; float ca = ((col >> 24) & 255) / 255.0f * a * theme_glass_a();
   gfx_rrect(x, y, w, h, r, col_alpha(c, ca));
   gfx_rrect_h(x, y, w, h, r, WHITE_A((int)(40 * a)), WHITE_A(0)); gfx_rrect_v(x, y, w, h, r, WHITE_A((int)(34 * a)), WHITE_A(0));
   gfx_rrect_v(x, y + h * 0.5f, w, h * 0.5f, r, BLACK_A(0), BLACK_A((int)(26 * ca)));
@@ -135,16 +136,17 @@ void lglass_switch(float x, float y, float w, float h, float k, float c, int lit
 static float lgSoft = 1; void lglass_soft(float k) { lgSoft = k; }
 void lglass_liquid(GLuint t, float x, float y, float w, float h, float r, float u0, float v0, float u1, float v1, float k, float dark, int seed, int small) {
   if (k <= 0.004f) return;
+  float lq = theme_liquid() ? theme_liquid_k() : 0.0f; /* (Liquid Glass off: the picture behind shows, frosted, but the glass no longer bends it) */
   float n = (float)seed, tm = (float)app_now() * (1 + 0.13f * n) + 17.0f * n, p = 2.39f * n; /* (as the bar's pieces: each its own pace and phase) */
   float su = 0.5f + 0.4f * (0.55f * sinf(tm * 0.27f + p) + 0.3f * sinf(tm * 0.43f + 2.0f + 1.7f * p) + 0.15f * sinf(tm * 0.71f + 4.4f + 2.3f * p)), sv = 0.32f + 0.1f * sinf(tm * 0.33f + 1.0f + p);
   lglass_light(su - 0.12f);
   if (!t) { lglass_shell(x, y, w, h, r, RGBA(14, 14, 22, 120), k); return; }
   gfx_shadow(x, y + 12, w, h, r, 40, BLACK_A((int)(64 * fminf(k, 1))));
-  gfx_liquid_spot(su, sv, (small ? 0.6f : 1.0f) * fminf(1, 80 / h) * lgSoft); gfx_liquid(t, x, y, w, h, r, fminf(h * 0.5f, 30) * lgSoft, fminf(k, 1), u0, v0, u1, v1); lgSoft = 1; /* (the spot's bend grows with the glass: a big sheet takes a pill's) */
+  gfx_liquid_spot(su, sv, (small ? 0.6f : 1.0f) * fminf(1, 80 / h) * lgSoft * lq); gfx_liquid(t, x, y, w, h, r, fminf(h * 0.5f, 30) * lgSoft * lq, fminf(k, 1), u0, v0, u1, v1); lgSoft = 1; /* (the spot's bend grows with the glass: a big sheet takes a pill's) */
   if (dark > 0.004f) gfx_rrect(x, y, w, h, r, col_alpha(PAGE | 0xff000000u, fminf(dark, 1)));
   gfx_rrect(x, y, w, h, r, RGBA(10, 10, 16, (int)(fminf(18 * k, 50))));
   gfx_rrect(x, y, w, h, r, acc_a(0.08f * k));
   gfx_rrect_v(x, y, w, h, r, WHITE_A((int)(fminf(28 * k, 70))), WHITE_A(0));
   gfx_ring(x, y, w, h, r, 1, WHITE_A((int)(fminf(34 * k, 90))));
-  lglass_rim(x, y, w, h, r, 0.10f * k, (small ? 0.17f : 0.28f) * fminf(k, 1.4f), 1); lglass_rim(x, y, w, h, r, 0.05f * k, 0.30f * fminf(k, 1.4f), 0);
+  lglass_rim(x, y, w, h, r, 0.10f * k, (small ? 0.17f : 0.28f) * fminf(k, 1.4f) * (0.7f + 0.3f * lq), 1); lglass_rim(x, y, w, h, r, 0.05f * k, 0.30f * fminf(k, 1.4f), 0);
 }

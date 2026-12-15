@@ -78,10 +78,17 @@ void  iptv_plat_comment_set(const char *url, int delayMs, int origPct, int commP
 void  iptv_plat_comment_delay(int ms);
 int   iptv_plat_comment_state(void);
 void  iptv_plat_comment_attach(int live);
+void  iptv_plat_update(void);                        /* the lists downloaded again now (in the background) */
 int   iptv_plat_counts(int out[6]);                  /* what the account holds: live, films, series (offered), then live, films, series (the panel's); -1 not read yet; 0 when there is no answer */
 int   iptv_plat_comment_stat(int which);              /* 0 the player's buffer, 1 the time shift's RAM now, 2 its most (ms) */
 void  iptv_plat_chan_mute(int on);
 int   iptv_plat_chan_muted(void);
 void  iptv_plat_pick(void);
 int   iptv_plat_pick_state(char *path, size_t cap);   /* 0 nothing, 1 busy, 2 picked (path), -1 failed (why) */
+
+/* ---- Home catalogs: the films/series catalogs chosen to show on Home ---- */
+#define IPTV_HOME_MAX 16
+int iptv_home_has(const char *type, const char *id);
+int iptv_home_n(void);
+int iptv_home_toggle(const char *type, const char *id); /* 1 done, 0 the limit is reached */
 #endif

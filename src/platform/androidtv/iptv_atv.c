@@ -85,3 +85,4 @@ int iptv_plat_sync_state(int *ms, int *serial, char *why, size_t cap) {
   int st = 0, v = 0, s = 0; char r[40] = ""; sscanf(t, "%d\t%d\t%d\t%39[^\t\n]", &st, &v, &s, r);
   if (ms) *ms = v; if (serial) *serial = s; if (why && cap) snprintf(why, cap, "%s", !strcmp(r, "-") ? "" : r);
   free(t); return st; }
+void iptv_plat_update(void) { JNIEnv *e = atv_env(); jmethodID m = atv_method(e, VP, "iptvUpdate", "()V"); if (m) { (*e)->CallStaticVoidMethod(e, atv_class(e, VP), m); atv_check(e); } }

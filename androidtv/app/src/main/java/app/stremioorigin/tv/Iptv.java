@@ -25,23 +25,27 @@ final class Iptv {
     private static volatile String loginState = "", listState = "", listText = "";
 
     private static XtreamAddon.Source sourceOf(final XtreamClient c) {
+        XtreamCache.init(MainActivity.self == null ? null : new File(MainActivity.self.getFilesDir(), "data"));
         return new XtreamAddon.Source() {
-            public List<XtreamAddon.Cat> categories() throws Exception { JSONArray a = c.liveCategories(); List<XtreamAddon.Cat> l = new ArrayList<>();
+            public List<XtreamAddon.Cat> categories() throws Exception { if (true) return XtreamCache.cats(c, 0); JSONArray a = c.liveCategories(); List<XtreamAddon.Cat> l = new ArrayList<>();
                 for (int i = 0; i < a.length(); i++) { JSONObject o = a.optJSONObject(i); if (o != null) l.add(new XtreamAddon.Cat(o.optString("category_id"), o.optString("category_name"))); } return l; }
-            public List<XtreamAddon.Ch> channels(String cat) throws Exception { JSONArray a = c.liveStreams(cat); List<XtreamAddon.Ch> l = new ArrayList<>();
+            public List<XtreamAddon.Ch> channels(String cat) throws Exception { if (cat == null) return XtreamCache.live(c); JSONArray a = c.liveStreams(cat); List<XtreamAddon.Ch> l = new ArrayList<>();
                 for (int i = 0; i < a.length(); i++) { JSONObject o = a.optJSONObject(i); if (o == null) continue; String id = o.optString("stream_id"); if (id.isEmpty()) continue;
                     l.add(new XtreamAddon.Ch(id, o.optString("name"), o.optString("stream_icon"), o.optString("category_id"))); } return l; }
             public String url(String id, String ext) { return c.liveUrl(id, ext); }
             public String ext() { return c.ext; }
             /* films and series: the same account's other lists (XtreamParse reads what the panel answers) */
-            public List<XtreamAddon.Cat> vodCategories() throws Exception { return XtreamParse.cats(c.vodCategories()); }
+            public List<XtreamAddon.Cat> vodCategories() throws Exception { return XtreamCache.cats(c, 1); }
             public List<XtreamAddon.Vid> vodStreams(String cat) throws Exception { return XtreamParse.list(c.vodStreams(cat), false); }
             public XtreamAddon.Vid vodInfo(String id) throws Exception { return XtreamParse.vodInfo(c.vodInfo(id), id); }
             public String movieUrl(String id, String ext) { return c.movieUrl(id, ext); }
-            public List<XtreamAddon.Cat> seriesCategories() throws Exception { return XtreamParse.cats(c.seriesCategories()); }
+            public List<XtreamAddon.Cat> seriesCategories() throws Exception { return XtreamCache.cats(c, 2); }
             public List<XtreamAddon.Vid> seriesList(String cat) throws Exception { return XtreamParse.list(c.seriesList(cat), true); }
             public XtreamAddon.Show seriesInfo(String id) throws Exception { return XtreamParse.series(c.seriesInfo(id), id); }
             public String episodeUrl(String epId, String ext) { return c.episodeUrl(epId, ext); }
+            public XtreamAddon.Lst vodList(boolean s) { return XtreamCache.list(c, s ? 2 : 1); }
+            public boolean update(int kind, boolean force) throws Exception { return XtreamCache.update(c, kind, force); }
+            public int loaded(int kind) { return XtreamCache.loaded(kind); }
         };
     }
     /* the addon running for this account; its port (0: it could not start) */
@@ -53,6 +57,7 @@ final class Iptv {
     static synchronized int port() { return addon == null ? 0 : addon.port(); }
     static synchronized void stop() { if (addon != null) addon.stop(); addon = null; client = null; }
     static synchronized void refresh() { if (addon != null) addon.refresh(); }
+    static synchronized void update() { if (addon != null) addon.updateNow(); }
     /* what the account holds, for the IPTV settings: "live \t films \t series \t liveAll \t filmsAll \t seriesAll" (the first three: what the app offers, the
        others: what the panel has; -1 where it is not read yet: the lists are fetched in the background, so ask again each frame or two); "" with no account */
     static synchronized String counts() { return addon == null ? "" : addon.counts(); }

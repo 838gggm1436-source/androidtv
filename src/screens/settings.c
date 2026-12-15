@@ -25,6 +25,7 @@
 #include "core/json.h"
 #include "core/best.h"
 #include "ui/glass.h"
+#include "core/theme.h"
 #include "ui/gfx.h"
 #include "ui/text.h"
 #include "ui/icon.h"
@@ -87,9 +88,18 @@ static const Opt ASSO[] = { { "styled", "Styled" }, { "plain", "Plain" } };
 static const Opt SS_OPTS[] = { { "0", "Off" }, { "1", "1 min" }, { "2", "2 min" }, { "5", "5 min" }, { "10", "10 min" } };
 static const Opt ACCENT_OPTS[] = { { "logo", "From the logo" }, { "adaptive", "From the artwork" }, { "purple", "Purple" }, { "violet", "Violet" }, { "fuchsia", "Fuchsia" }, { "pink", "Pink" }, { "rose", "Rose" }, { "red", "Red" }, { "orange", "Orange" }, { "amber", "Amber" }, { "gold", "Gold" }, { "lime", "Lime" }, { "green", "Green" }, { "emerald", "Emerald" }, { "teal", "Teal" }, { "cyan", "Cyan" }, { "sky", "Sky" }, { "blue", "Blue" }, { "indigo", "Indigo" }, { "graphite", "Graphite" } };
 static const Opt TRP[] = { { "bg", "Behind Home" }, { "card", "In the poster" } };
+/* Appearance's own: the background under every page, how light the surfaces are, how vivid the colours are, and the
+   glass (its clarity, and whether it bends what is behind it). A change shows at once on every page, nothing moves. */
+static const Opt THBG[] = { { "oled", "OLED black" }, { "charcoal", "Charcoal" }, { "navy", "Navy" }, { "plum", "Deep plum" }, { "warm", "Warm dusk" } };
+static const Opt THBR[] = { { "80", "80%" }, { "90", "90%" }, { "100", "100%" }, { "110", "110%" }, { "120", "120%" } };
+static const Opt THSAT[] = { { "70", "70%" }, { "85", "85%" }, { "100", "100%" }, { "115", "115%" }, { "130", "130%" } };
+static const Opt THGL[] = { { "70", "70%" }, { "85", "85%" }, { "100", "100%" }, { "115", "115%" }, { "130", "130%" } };
+static const Opt THLK[] = { { "0", "Subtle" }, { "1", "Balanced" }, { "2", "Strong" } };
 /* Appearance's keys, their choices and defaults: the one list Settings and the Appearance studio on Home (screens/board.c) both read */
 static const struct { const char *k; const Opt *o; int n; const char *d; } LOOK[] = { { "accent", ACCENT_OPTS, 20, "logo" }, { "ssDelay", SS_OPTS, 5, "5" }, { "clockFormat", CLOCKO, 2, "24" },
-  { "spoilers", SPOILO, 3, "off" }, { "bgTrailer", OO, 2, "true" }, { "trailerPlace", TRP, 2, "bg" }, { "bgTrailerVol", SVOL, 10, "70" } };
+  { "spoilers", SPOILO, 3, "off" }, { "bgTrailer", OO, 2, "true" }, { "trailerPlace", TRP, 2, "bg" }, { "bgTrailerVol", SVOL, 10, "70" },
+  { "themeBg", THBG, 5, "oled" }, { "themeBright", THBR, 5, "100" }, { "themeSat", THSAT, 5, "100" }, { "themeGlass", THGL, 5, "100" },
+  { "themeLiquid", OO, 2, "true" }, { "themeLiquidK", THLK, 3, "1" } };
 static const char *look_def(const char *k) { for (size_t i = 0; i < sizeof LOOK / sizeof LOOK[0]; i++) if (!strcmp(LOOK[i].k, k)) return LOOK[i].d; return ""; }
 int settings_choices(const char *k, const char **v, const char **lb, int max) { for (size_t i = 0; i < sizeof LOOK / sizeof LOOK[0]; i++) if (!strcmp(LOOK[i].k, k)) { int n = LOOK[i].n < max ? LOOK[i].n : max; for (int j = 0; j < n; j++) { if (v) v[j] = LOOK[i].o[j].v; if (lb) lb[j] = LOOK[i].o[j].lb; } return n; } return 0; }
 const char *settings_look_default(const char *k) { return look_def(k); }
@@ -104,7 +114,7 @@ static int lookList, openLookList; /* Appearance as the plain list (else two row
 #define NCAT 12
 #define MAXROWS 48
 static Setting profS[PROF_MAX + 2]; /* Profiles: each one (its editor), Add, Ask at start (screens/whos.c) */
-static Setting lookAcc, lookB[4], playBase[17], playS[13], audS[6], lookS[10], langS[44], langOpt, keyS[4], traktS[6], addonS[40], acctS[1], supS[10];
+static Setting lookAcc, lookB[4], playBase[17], playS[13], audS[6], lookS[18], themeS[6], langS[44], langOpt, keyS[4], traktS[6], addonS[40], acctS[1], supS[10];
 static Cat cats[NCAT]; static int ncat;
 static int cat_of(const Setting *opts) { for (int i = 0; i < ncat; i++) if (cats[i].opts == opts) return i; return -1; } /* a page by its rows (its place moves as pages come and go) */ /* (Keys leaves when this build carries every key) */
 
@@ -237,6 +247,7 @@ static void set_count(const Setting *opts, int n) { for (int i = 0; i < ncat; i+
 static void ts_row(void) { const char *v = store_get("torrentServer", ""); set_act(&playBase[14], "__tserver", "Torrent server", v[0] ? "" : "Torrents download on another computer. This TV only");
   if (v[0]) { snprintf(playBase[14].ds, sizeof playBase[14].ds, "%s  \xc2\xb7  %s", v, T("This device only")); playBase[14].raw = 1; } }
 static void ts_closed(void *ud) { (void)ud; play_layout(); S.dirty = 1; }
+static int theme_rows(void) { return strcmp(store_get("themeLiquid", "true"), "false") ? 6 : 5; } /* (the glass's strength: under its switch, while it is on) */
 static void play_layout(void) {
   int on = strcmp(store_get("bgTrailer", "true"), "false") != 0, n = 0;
   playS[n++] = playBase[4]; if (best_on() && !home_rows_only()) playS[n++] = playBase[15]; /* (Play from Home: under the best stream, while it is on) */ playS[n++] = playBase[1]; /* (picture size, the next episode card and skip intro: in the Player studio, its row above) */ { const TvCaps *tc = best_caps(); if (tc && tc->dv) playS[n++] = playBase[7]; }
@@ -248,6 +259,7 @@ static void play_layout(void) {
     n = 0; set_act(&lookS[n++], "__homeEdit", home_rows_only() ? "Arrange rows" : "Home Studio", home_rows_only() ? "" : "Change how Home looks, on Home itself"); set_act(&lookS[n++], "__lookList", "All options as a list", "");
     for (int i = 0; i < ncat; i++) if (cats[i].opts == lookS) cats[i].prev = NULL; set_count(lookS, n); }
   else { n = 1; lookS[0] = lookAcc; for (int i = 0; i < 3; i++) lookS[n++] = lookB[i];
+    for (int i = 0, tn = theme_rows(); i < tn; i++) lookS[n++] = themeS[i]; /* (the background, its light, the colours, the glass: right under the accent) */
     lookS[n++] = playBase[3]; if (on) { if (!home_rows_only()) lookS[n++] = lookB[3]; lookS[n++] = playBase[6]; } /* (Where: the LG face's own; a rows-only face's trailer plays behind Home) */ /* (where they play and their volume, right under them while they are on) */
     for (int i = 0; i < ncat; i++) if (cats[i].opts == lookS) cats[i].prev = "look"; set_count(lookS, n); }
   set_count(traktS, trakt_opts());
@@ -296,6 +308,14 @@ static void build(void) {
   { int v = atoi(store_get("uiSoundVol", "10")); if (v > 40) store_set("uiSoundVol", "40"); else if (v % 5 || v < 5) { char b[8]; snprintf(b, sizeof b, "%d", v < 5 ? 5 : (v + 2) / 5 * 5); store_set("uiSoundVol", b); } } /* (a level from before, or a phone's: the nearest one here, 40 at most) */
   set_s(&audS[5], "uiSoundVol", "Interface sound level", "Of the TV\xe2\x80\x99s volume", UIVOL, 8, "10"); audS[5].sub = 1; /* (under the sounds, while they are on: play_layout) */
   set_s(&lookAcc, "accent", "Accent colour", "Dynamic: the colours of the title you open", ACCENT_OPTS, 20, look_def("accent")); /* first, right under its picture */
+  /* what the whole app is coloured by: the page's background, the weight of its surfaces, the colours' vividness, and
+     the glass (its clarity, whether it bends what is behind it, and how far) */
+  set_s(&themeS[0], "themeBg", "Background", "The colour under every page, card and sheet. The app's own is OLED black", THBG, 5, look_def("themeBg"));
+  set_s(&themeS[1], "themeBright", "Surface brightness", "How light the panels, cards and bars are. 100% is as the app is", THBR, 5, look_def("themeBright"));
+  set_s(&themeS[2], "themeSat", "Colour vividness", "The accent and the surfaces' colour: quieter or richer, never grey", THSAT, 5, look_def("themeSat"));
+  set_s(&themeS[3], "themeGlass", "Glass solidity", "How solid the glass of the bars, cards and sheets is. 100% is as the app is", THGL, 5, look_def("themeGlass"));
+  set_s(&themeS[4], "themeLiquid", "Liquid Glass", "The glass bends and lights what is behind it, as Apple's does. Off: plain frosted glass", OO, 2, look_def("themeLiquid"));
+  set_s(&themeS[5], "themeLiquidK", "Liquid Glass strength", "How far the glass bends the picture behind it", THLK, 3, look_def("themeLiquidK")); themeS[5].sub = 1;
   set_s(&lookB[1], "clockFormat", "Clock", "24-hour or 12-hour time, everywhere the app shows it", CLOCKO, 2, look_def("clockFormat"));
   set_s(&lookB[2], "spoilers", "Spoilers", "", SPOILO, 3, look_def("spoilers")); /* the episodes not watched yet: their stills blurred, and their descriptions too if asked */
   set_s(&lookB[0], "ssDelay", "Screensaver", "After a while without a key, the titles of the moment fill the screen", SS_OPTS, 5, look_def("ssDelay"));
@@ -316,7 +336,7 @@ static void build(void) {
     { "General", home_rows_only() ? "Arrange rows" : "Home Studio", "pf_edit", "", "hdemo", NULL, 0, 0, 2 }, /* (the tab itself opens it, on Home) */
     { "General", "Player Studio", "ps_picture", "", "pdemo", NULL, 0, 0, 1 }, /* (the tab itself opens it; its page, the studio playing) */
     { "General", "Audio and subtitles", "set_aud", "Audio and subtitle languages, DTS, interface sounds", NULL, audS, 6, 0 }, /* (how subtitles look: Player Studio) */
-    { "General", "Appearance", "set_look", "Accent colour, screensaver, clock, trailers", "look", lookS, 6, 0 },
+    { "General", "Appearance", "set_look", "Background, colours, glass, clock, trailers", "look", lookS, 6, 0 },
     { "Account and system", "Language", "set_lang", "The language of the app", NULL, langS, nl, 0 },
     { "Account and system", "Profiles", "wn_people", "", NULL, profS, prof_opts(), 0 },
     { "Account and system", "About", "info", "Version, updates, logs and support", "about", supS, nab, 0 } }; /* (this fork: no Home Studio, Addons, Trakt, Keys or Log out) */
@@ -381,6 +401,7 @@ int settings_apply_pref(const char *k, const char *v) {
   if (!strcmp(k, "bgTrailer") || !strcmp(k, "seekPreviews") || !strcmp(k, "uiSound")) play_layout();
   if (!strcmp(k, "playFromHome")) board_invalidate();
   if (!strcmp(k, "accent")) accent_apply();
+  if (!strncmp(k, "theme", 5)) theme_reload(); /* (the colours, or the glass: everywhere, at once) */
   return 1;
 }
 static void ab_tick(void) {
@@ -404,6 +425,7 @@ static void set_val(Setting *o, const char *v, int dir) {
   if (!strcmp(o->k, "defaultAudioTrack")) store_set("enableDefaultAudioTrack", strcmp(v, "orig") ? "true" : "false"); /* (a language: picked by itself; Original: the film's own. Kept for the phone's remote and older builds) */
   if (!strcmp(o->k, "playFromHome")) board_invalidate(); /* (Home's buttons come and go with it) */
   if (!strcmp(o->k, "bgTrailer") || !strcmp(o->k, "seekPreviews") || !strcmp(o->k, "uiSound")) play_layout(); /* its volume row comes and goes with it, right under it */
+  if (!strncmp(o->k, "theme", 5)) { theme_reload(); if (!strncmp(o->k, "themeLiquid", 11)) play_layout(); } /* (the glass's strength row follows its switch) */
   if (!strcmp(o->k, "traktRows") || !strcmp(o->k, "traktMarks") || !strcmp(o->k, "traktCw")) board_invalidate(); /* Trakt's rows come and go on Home */
   if (!strncmp(o->k, "adOn_", 5)) { extern void board_addons_changed(void); board_addons_changed(); int ac = cat_of(addonS); if (ac >= 0) cats[ac].n = addon_opts(); return; } /* an addon on/off here: rows, metadata and streams follow */
   if (!strcmp(o->k, "bingeWatch")) store_set("enableNextVideo", v);

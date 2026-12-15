@@ -1,5 +1,6 @@
 #include "ui/gfx.h"
 #include "ui/atlas.h"
+#include "core/theme.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -236,6 +237,7 @@ void gfx_invalidate_state(void) { curProg = -1; curTex = 0; lastOk = 0; } /* som
 double gfx_flush_ms(int reset) { double v = flushN ? flushMs : 0; if (reset) { flushMs = 0; flushN = 0; } return v; }
 void gfx_set_screen_fbo(GLuint fbo) { if (curFbo == screenFbo) curFbo = fbo; screenFbo = fbo; }
 void gfx_begin(uint32_t c) {
+  theme_sync(); c = theme_shape(c); /* (the theme read once a frame: a change from Settings shows from the next one) */
   if (frameCounter > 30) { static const int OPT[3] = { P_BLUR, P_GLARE, P_LIQUID }; for (int i = 0; i < 3; i++) if (!optState[OPT[i]]) { opt_ready(OPT[i]); break; } } /* (the effects' programs: one a frame, once the start is drawn) */
   recOn = recWant && !getenv("SB_NOCLEAR"); recSpilled = 0; recSame = 0; recClear = c; recSc[0] = 0; recNB = 0; recNV = 0; /* (the frame's batches, kept: see gfx_still) */
   if (!recOn) glBindFramebuffer(GL_FRAMEBUFFER, screenFbo);
@@ -479,6 +481,9 @@ static void quad(int prog, GLuint tex, float x, float y, float w, float h, float
   if (prog != curProg || (prog != P_SHAPE && prog != P_PLAIN && tex != curTex) || nvtx + 6 > MAX_VTX) { gfx_flush(); curProg = prog; curTex = tex; batchOpaque = 1; }
   if ((c00 >> 24) != 255 || (c10 >> 24) != 255 || (c01 >> 24) != 255 || (c11 >> 24) != 255 || curOpac < 0.999f) batchOpaque = 0;
   /* the rectangle in the current transform */
+  /* the theme: shapes take the background's hue, its brightness and the vividness asked for; pictures (P_IMAGE,
+     P_ALPHA's words, P_LIQUID's picture) are never touched */
+  if (prog == P_SHAPE || prog == P_PLAIN) { c00 = theme_shape(c00); c10 = theme_shape(c10); c01 = theme_shape(c01); c11 = theme_shape(c11); }
   float x0 = x, y0 = y, x1 = x + w, y1 = y + h; xform(&x0, &y0); xform(&x1, &y1);
   if (mirN) { mir(&x0, &x1); uint32_t t = c00; c00 = c10; c10 = t; t = c01; c01 = c11; c11 = t; } /* (a sideways gradient turns with it) */
   if (fillOn) { if (fillOn < 0) fillOn = getenv("SB_FILL") != NULL; if (fillOn) { fill_add(prog, x0 - grow, y0 - grow, x1 + grow, y1 + grow); } }
@@ -574,7 +579,8 @@ int gfx_live_shapes(int on) { int was = liveShapes; liveShapes = on; return was;
 static int nine(int kind, float x, float y, float w, float h, float r, float t, float blur, uint32_t c00, uint32_t c10, uint32_t c01, uint32_t c11) {
   static int off = -1; if (off < 0) off = getenv("SB_SDFSHAPES") != NULL; if (off || liveShapes) return 0;
   float hw = w * 0.5f, hh = h * 0.5f; if (r > hw) r = hw; if (r > hh) r = hh; if (r < 0) r = 0;
-  const Corner *k = corner_get(kind, r, t, blur); if (!k) return 0;
+  const Corner *k = corner_get(kind, r, t, blur); if (!k) return 0; /* (none found: quad() draws it, and themes it there) */
+  c00 = theme_shape(c00); c10 = theme_shape(c10); c01 = theme_shape(c01); c11 = theme_shape(c11); /* (the theme: shapes only, never the words) */
   GLuint tex = atlas_tex(k->slot.page); stickyPage = k->slot.page;
   float m = k->e / scl, cs = k->n / scl;
   float gx = x - m, gy = y - m, gw = w + 2 * m, gh = h + 2 * m;
@@ -599,7 +605,7 @@ static int nine(int kind, float x, float y, float w, float h, float r, float t, 
 /* square fills: small ones join the alpha batch (one texel that is fully on), big ones keep the cheapest program */
 static void plain(float x, float y, float w, float h, uint32_t c00, uint32_t c10, uint32_t c01, uint32_t c11) {
   if (w * h < 250000.0f && atlas_pages()) { int page = (curProg == P_ALPHA && nvtx) ? atlas_page_of(curTex) : -1; if (page < 0) page = stickyPage; if (!atlas_tex(page)) page = 0; /* (a page let go: the first) */
-    float u, v; atlas_solid_uv(page, &u, &v); quad(P_ALPHA, atlas_tex(page), x, y, w, h, 0, 0, 0, 0, c00, c10, c01, c11, u, v, u, v); return; }
+    float u, v; atlas_solid_uv(page, &u, &v); quad(P_ALPHA, atlas_tex(page), x, y, w, h, 0, 0, 0, 0, theme_shape(c00), theme_shape(c10), theme_shape(c01), theme_shape(c11), u, v, u, v); return; }
   quad(P_PLAIN, 0, x, y, w, h, 0, 0, 0, 0, c00, c10, c01, c11, 0, 0, 1, 1);
 }
 void gfx_rect(float x, float y, float w, float h, uint32_t c) { if (invisible(c) || clipped_out(x, y, w, h)) return; plain(x, y, w, h, c, c, c, c); }
@@ -807,6 +813,7 @@ void gfx_target_begin(GfxTarget *t, uint32_t c) {
   fadeOff = 1;
   glBindFramebuffer(GL_FRAMEBUFFER, t->fbo); curFbo = t->fbo; surfW = t->w; surfH = t->h; scl = (float)t->w / SB_W; glViewport(0, 0, t->w, t->h);
   glDisable(GL_SCISSOR_TEST);
+  c = theme_shape(c); /* (a target cleared with the page's colour: the same colour the page itself gets) */
   glClearColor(((c >> 16) & 255) / 255.0f, ((c >> 8) & 255) / 255.0f, (c & 255) / 255.0f, ((c >> 24) & 255) / 255.0f); glClear(GL_COLOR_BUFFER_BIT);
 }
 int gfx_in_target(void) { return sd > 0; }

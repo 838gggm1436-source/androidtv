@@ -434,6 +434,7 @@ public final class VideoPlane {
     public static int iptvPort() { return Iptv.port(); }
     public static void iptvStop() { Iptv.stop(); }
     public static void iptvRefresh() { Iptv.refresh(); }
+    public static void iptvUpdate() { Iptv.update(); }
     public static void iptvLogin(String server, String user, String pass, boolean hideAdult) { Iptv.login(server, user, pass, hideAdult); }
     public static String iptvLoginState() { return Iptv.loginState(); }
     public static String iptvAccount() { return Iptv.account(); }

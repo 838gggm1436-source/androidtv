@@ -163,12 +163,13 @@ static void def_set(CatalogDef *d, const char *title, const char *type, const ch
    channels stay in every list that asks for them: Live TV reads them from here) */
 static int iptv_addon(const cJSON *ad) { return !strcmp(js_str(js_obj(ad, "manifest"), "id", ""), IPTV_ADDON_ID); }
 static int iptv_tab_only(const cJSON *ad, const char *ctype) { return iptv_addon(ad) && ctype && strcmp(ctype, "tv") && strcmp(ctype, "channel"); }
+static int iptv_home_ok(const cJSON *ad, const char *ctype, const char *cid) { return !iptv_tab_only(ad, ctype) || iptv_home_has(ctype, cid); } /* (films and series of the IPTV account: on Home only the ones chosen in Settings) */
 static int board_defs(CatalogDef *out, int max, int from) {
   int n = 0, seen = 0; cJSON *a = sb_addons(); const cJSON *ad; if (!a) return 0; int ai = 0;
   cJSON_ArrayForEach(ad, a) { if (!sb_addon_on(ad)) { ai++; continue; } const cJSON *cats = js_arr(js_obj(ad, "manifest"), "catalogs"), *cat; char base[SB_ADDON_BASE], aq[SB_ADDON_Q]; addon_base(ad, base, sizeof base); addon_query(ad, aq, sizeof aq); int ci = 0;
     if (cats) cJSON_ArrayForEach(cat, cats) {
       const char *ctype = js_str(cat, "type", NULL), *cid = js_str(cat, "id", NULL); char ex[200];
-      if (ctype && cid && *ctype && *cid && !iptv_tab_only(ad, ctype) && addon_cat_default_extra(cat, ex, sizeof ex) == 0 && seen++ >= from && n < max) {
+      if (ctype && cid && *ctype && *cid && iptv_home_ok(ad, ctype, cid) && !(iptv_addon(ad) && max < 1000 && !strcmp(ctype, "tv")) /*IPTVLIVESKIP*/ && addon_cat_default_extra(cat, ex, sizeof ex) == 0 && seen++ >= from && n < max) {
         CatalogDef *d = &out[n++]; const char *nm = js_str(cat, "name", ""); char title[96], key[48], path[SB_ADDON_REQ], te[96], ie[300];
         snprintf(title, sizeof title, "%s%s%s", nm, *nm ? " · " : "", type_label(ctype)); { const char *aid = js_str(js_obj(ad, "manifest"), "id", NULL); unsigned long long h = 1469598103934665603ull; const char *parts[3] = { aid ? aid : base, ctype, cid }; /* (stable: an addon installed or removed elsewhere in the list changes no other catalog's key) */
           for (int q = 0; q < 3; q++) { for (const char *c = parts[q]; *c; c++) h = (h ^ (unsigned char)*c) * 1099511628211ull; h = (h ^ 0x1f) * 1099511628211ull; }
