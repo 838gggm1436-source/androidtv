@@ -425,15 +425,15 @@ static int chipFocused(int i) { return topNav.active && topNav.idx == i && !upda
 static float corner_pill_w(void) { float w = clockW() + 2 * CLOCK_PAD + (profiles_on() ? CLOCK_FACE + CLOCK_IN : 0); return w < 158 ? 158 : w; } /* the clock's pill's size at rest */
 static float corner_pill_x(void) { return app_rtl() ? topNav.chipX[NAV_SEARCH] : topNav.chipX[NAV_SET]; }
 /* IPTV-only fork: the bar shows one tab (Live TV) and the Settings corner; Discover, Home, Library and Search are hidden (zero width, never focusable) */
-static int navVis(int i) { return i == NAV_SET || i == NAV_IPTV || i == NAV_LIB; }
+static int navVis(int i) { return i == NAV_SEARCH || i == NAV_SET || i == NAV_HOME || i == NAV_IPTV || i == NAV_LIB; }
 static void topnav_layout(void) {
-  float wI = text_width(chipLabel(NAV_IPTV), 32, 700, 0) + 80, wF = text_width(chipLabel(NAV_LIB), 32, 700, 0) + 80, x = SB_W / 2 - (wI + wF) / 2;
-  for (int i = NAV_DISC; i < NAV_LIB; i++) { topNav.chipX[i] = x; topNav.chipW[i] = 0; }
-  if (app_rtl()) { topNav.chipX[NAV_IPTV] = x; topNav.chipW[NAV_IPTV] = wI; topNav.chipX[NAV_LIB] = x + wI; topNav.chipW[NAV_LIB] = wF; }
-  else { topNav.chipX[NAV_LIB] = x; topNav.chipW[NAV_LIB] = wF; topNav.chipX[NAV_IPTV] = x + wF; topNav.chipW[NAV_IPTV] = wI; }
+  float w[4], tot = 0; for (int i = 0; i < 4; i++) { int ci = NAV_DISC + i; if (!navVis(ci)) { w[i] = 0; continue; } int f = chipFocused(ci) || chipCur(ci); w[i] = text_width(chipLabel(ci), 32, f ? 700 : 400, 0) + 80; tot += w[i] + 18; } float x = SB_W / 2 - (tot - 18) / 2;
+  for (int i = 0; i < 4; i++) { int ci = app_rtl() ? NAV_DISC + 3 - i : NAV_DISC + i; topNav.chipX[ci] = x; topNav.chipW[ci] = w[ci - NAV_DISC]; if (w[ci - NAV_DISC] > 0) x += w[ci - NAV_DISC] + 18; }
+  /* (the tabs are placed above) */
+  
   { float pw = corner_pill_w(), px = app_rtl() ? SB_W - 40 - pw : 40; /* Settings alone in the corner pill */
-    topNav.chipX[NAV_SET] = px; topNav.chipW[NAV_SET] = pw;
-    topNav.chipX[NAV_SEARCH] = px; topNav.chipW[NAV_SEARCH] = 0; }
+    topNav.chipX[NAV_SET] = app_rtl() ? px + pw / 2 : px; topNav.chipW[NAV_SET] = pw / 2;
+    topNav.chipX[NAV_SEARCH] = app_rtl() ? px : px + pw / 2; topNav.chipW[NAV_SEARCH] = pw / 2; }
   { float cx, cy, d; whos_bar_target(&cx, &cy, &d); topNav.chipX[NAV_FACE] = cx - d / 2; topNav.chipW[NAV_FACE] = d; } /* (drawn only with profiles) */
   topNav.laidOut = 1;
 }
@@ -589,7 +589,7 @@ static void face_act(int i, int b) { (void)i; (void)b; app_overlay_close(); face
 float topnav_editk; /* the Appearance studio (screens/board.c): 0..1 as it opens: the Settings + Search pill goes up and away, the tabs' capsule narrows to the studio's title; the clock pill stays (Colour and Clock show on it) */
 const char *topnav_edit_label = "Appearance"; /* the capsule's words while it is open (English: translated here) */
 /* the tabs' capsule, from its left end to its right (right to left the tabs stand the other way round) */
-static void caps_span(float *x0, float *x1) { int a = app_rtl() ? NAV_IPTV : NAV_LIB, b = app_rtl() ? NAV_LIB : NAV_IPTV; *x0 = topNav.chipX[a] - 8; *x1 = topNav.chipX[b] + topNav.chipW[b] + 8; }
+static void caps_span(float *x0, float *x1) { int a = app_rtl() ? NAV_IPTV : NAV_HOME, b = app_rtl() ? NAV_HOME : NAV_IPTV; *x0 = topNav.chipX[a] - 8; *x1 = topNav.chipX[b] + topNav.chipW[b] + 8; }
 void topnav_draw(void) {
   if (!topNav.laidOut) topnav_paint();
   int signin = SCR == SCR_LOGIN; float pg = revpanel_page_k(); /* the reviews risen into the title page: the bar goes up and away for its buttons */
@@ -630,7 +630,7 @@ void topnav_draw(void) {
       gfx_ring(px, py, sw, sh, sh / 2, 1.5f, col_alpha(col_mix(ACC2 | 0xff000000u, 0xffffffffu, 0.55f), 0.85f)); gfx_ring(px + 1.5f, py + 1.5f, sw - 3, sh - 3, sh / 2 - 1.5f, 1, WHITE_A(30)); (void)r; /* the thin glassy edge in the accent's light */
       gfx_offset_pop(); gfx_opacity_pop(); }
     for (int i = NAV_DISC; i <= NAV_IPTV; i++) {
-      if (i != NAV_IPTV && i != NAV_LIB) continue; /* (the other tabs are hidden in this fork) */
+      if (!navVis(i)) continue; /* (Discover stays hidden) */
       int cur = chipCur(i), f = chipFocused(i); float x = topNav.chipX[i], w = topNav.chipW[i];
       int opening = i != NAV_HOME && opT < 0.999f; if (opening) { gfx_offset_push((1 - opT) * (hc - (x + w / 2)), 0); gfx_opacity_push(opT); } /* (from under Home) */
       float ek0 = topnav_editk < 0 ? 0 : topnav_editk > 1 ? 1 : topnav_editk; if (ek0 > 0.001f) { gfx_offset_push(0, -12 * ek0); gfx_opacity_push(1 - ek0); } /* (Edit Home: the tabs' words make way) */
@@ -648,7 +648,7 @@ void topnav_draw(void) {
     if (opC < 0.999f) gfx_opacity_push(opC);
     update_pill_draw(app_rtl() ? corner_pill_x() : corner_pill_x() + corner_pill_w() - 76); /* out from under the pill's inner end */
     corner_glass();
-    corner_draw(NAV_SET, "nav_set", RGB(0xef, 0x3b, 0x3b), 0); /* red key: Settings (single-line sliders: they never turn) */
+    { float hx = corner_pill_x() + corner_pill_w() / 2; gfx_rrect(hx - 0.75f, 50 - 14, 1.5f, 28, 0.75f, WHITE_A(56)); } corner_draw(NAV_SEARCH, "nav_search", RGB(0x2f, 0xd6, 0x6b), 0); corner_draw(NAV_SET, "nav_set", RGB(0xef, 0x3b, 0x3b), 0); /* red key: Settings (single-line sliders: they never turn) */
     if (opC < 0.999f) gfx_opacity_pop();
     if (ek > 0.001f) { gfx_opacity_pop(); gfx_offset_pop(); }
     if (ek > 0.001f) { float cx0, cx1; caps_span(&cx0, &cx1); float sk = clampf((float)(NOW - elAt) / 0.2f, 0, 1), ty = 50 - text_line_height(32) / 2.0f + 10 * (1 - ek); /* the capsule says it (its glass alive: lgAlive) */
@@ -1113,10 +1113,10 @@ static void key_dispatch(int k, int repeat) {
   if (k == K_BACK) { app_back(); return; }
   if (k == K_EXIT) { app_quit(); return; }
   if ((k == K_RED || k == K_GREEN || k == K_BLUE) && SCR == SCR_HOME && homeedit_on()) return; /* (the studio: no other colour key) */
-  if (k == K_RED && SCR != SCR_LOGIN) { if (k == K_RED && update_notice_key()) { sound_play(SND_TAB); return; } /* a notice out: red takes you to what it is about */
-    int t = NAV_SET; sound_play(SND_TAB);
+  if ((k == K_RED || k == K_GREEN) && SCR != SCR_LOGIN) { if (k == K_RED && update_notice_key()) { sound_play(SND_TAB); return; } /* a notice out: red takes you to what it is about */
+    int t = k == K_RED ? NAV_SET : NAV_SEARCH; sound_play(SND_TAB);
     if (SCR == chipScr(t) && colorFromSet) { Scr p = colorFrom; colorFromSet = 0; int ci = -1; for (int j = 0; j < NAV_FACE; j++) if (chipScr(j) == p) ci = j; /* pressed on its own page: back where it was opened from */
-      topnav_flush(1); navf.kind = NAV_BACKZ; navf.x = topNav.chipX[t] + topNav.chipW[t] / 2; navf.y = 50; topNav.idx = ci >= 0 ? ci : NAV_IPTV;
+      topnav_flush(1); navf.kind = NAV_BACKZ; navf.x = topNav.chipX[t] + topNav.chipW[t] / 2; navf.y = 50; topNav.idx = ci >= 0 ? ci : NAV_HOME;
       app_go(p, NULL, 1); topNav.active = 0; topnav_paint(); return; } topnav_flush(1); if (chipScr(t) != SCR) { topNav.idx = -1; topnav_switch(t); } topNav.idx = t; topnav_enter_content(); return; } /* the remote's colour keys: red Settings, green Search */
   if (k == K_YELLOW && SCR == SCR_HOME && home_edit_available() && !homeedit_on()) { topnav_flush(1); homeedit_open(); return; } /* the yellow key on Home: Edit Home (in it, yellow closes it again) */
   if (topNav.active) { topnav_key(k); return; }
