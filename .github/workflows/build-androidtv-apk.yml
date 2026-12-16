@@ -33,15 +33,24 @@ jobs:
         with:
           packages: platform-tools
 
-      - name: Install Android NDK and SDK packages
+      - name: Install Ninja
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y ninja-build
+          ninja --version
+
+      - name: Accept Android SDK licenses and install SDK packages
         run: |
           set -euo pipefail
           SDK_ROOT="$HOME/origin-build/android/sdk"
           mkdir -p "$SDK_ROOT"
-          sdkmanager --sdk_root="$SDK_ROOT" --install "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018"
+          # Accept licenses in the exact SDK root used by this build before installing packages.
           set +o pipefail
           yes | sdkmanager --sdk_root="$SDK_ROOT" --licenses
           set -o pipefail
+          sdkmanager --sdk_root="$SDK_ROOT" --install "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018"
+          test -f "$SDK_ROOT/ndk/27.2.12479018/build/cmake/android.toolchain.cmake"
 
       - name: Prepare pinned native dependency sources
         shell: bash
