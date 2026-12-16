@@ -93,7 +93,7 @@ static void card_size(float *w, float *h) {
   float lh40 = text_line_height(40) + 14, plh = 26 * 1.4f, hint = 44 + 50;
   if (C.pick) { float fw = CW - 2 * LP; int qn = text_wrap_count(T("What went wrong? Your logs go to the developer, sealed: only they can open them."), fw, 2, 26, 400, 0);
     *w = CW; *h = LP + lh40 + qn * plh + 30 + RROWS * (58 + 12) + 6 + 58 + hint; return; }
-  const char *p = T(C.state == 1 ? "Thank you. If you contact us on Discord or in GitHub issues, mention this reference." : "Sending your logs to the developer");
+  const char *p = T(C.state == 1 ? "Thank you. Mention this reference if you contact us." : "Sending your logs to the developer");
   float left = lh40, right = 0;
   if (C.state != -1) left += text_wrap_count(p, TW, 4, 26, 400, 0) * plh + 26;
   if (C.state == 1) { left += text_line_height(22) + 4 + text_line_height(60); right = QS + 16 + text_wrap_count(T("Scan to describe it on GitHub"), QS + 20, 2, 20, 500, 0) * 26; }
@@ -148,7 +148,7 @@ static void draw(void) {
       gfx_opacity_pop(); }
     gfx_scale_pop(); gfx_offset_pop(); gfx_opacity_pop(); return; }
   text_draw(T(C.state == 1 ? "Sent to the developer" : "Share logs"), tx, ty, 40, 700, WHITE_A(255), -0.5f, tw, al); ty += text_line_height(40) + 14; /* (sent: that is the news; the reference is only for a conversation) */
-  const char *p = T(C.state == 1 ? "Thank you. If you contact us on Discord or in GitHub issues, mention this reference." : "Sending your logs to the developer");
+  const char *p = T(C.state == 1 ? "Thank you. Mention this reference if you contact us." : "Sending your logs to the developer");
   float plh = 26 * 1.4f; if (C.state != -1) { int pn = text_wrap_count(p, tw, 4, 26, 400, 0); text_draw_wrapped(p, tx, ty, tw, 4, 26, 400, WHITE_A(210), 0, al, plh); ty += pn * plh + 26; } /* (failed: there is no code to scan, only the reason) */
   if (C.state == 1) { /* the code rises in; its letters stand apart, always left to right */
     float t = (float)(app_now() - C.doneAt), k = ease_q(t / 0.3f), w = text_width(C.out, 60, 700, 12);

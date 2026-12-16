@@ -1,0 +1,622 @@
+=== GIT ===
+backup	https://gitlab.com/fh4h7/androidtv.git (fetch)
+backup	https://gitlab.com/fh4h7/androidtv.git (push)
+origin	https://github.com/838gggm1436-source/androidtv (fetch)
+origin	https://github.com/838gggm1436-source/androidtv (push)
+upstream	https://github.com/Fh4h7/androidtv.git (fetch)
+upstream	https://github.com/Fh4h7/androidtv.git (push)
+codespace-zany-space-potato-qw5v7qrwpx5h97j
+
+=== ROOT ===
+total 119596
+drwxrwxrwx+ 16 codespace root          4096 Dec 16 21:44 .
+drwxr-xrwx+  5 codespace root          4096 Dec 16 19:38 ..
+drwxrwxrwx+  8 codespace root          4096 Dec 16 21:13 .git
+drwxrwxrwx+  3 codespace codespace     4096 Dec 16 18:08 .github
+-rw-rw-rw-   1 codespace root           290 Dec 16 12:28 .gitignore
+-rw-rw-rw-   1 codespace root         35148 Dec 16 12:28 LICENSE
+-rw-rw-rw-   1 codespace root           851 Dec 16 12:28 NOTICE-keys.md
+-rw-rw-rw-   1 codespace root          5854 Dec 16 12:28 README.md
+drwxrwxrwx+  2 codespace codespace     4096 Dec 16 21:13 _archive
+drwxrwxrwx+  5 codespace root          4096 Dec 16 16:00 androidtv
+-rw-rw-rw-   1 codespace codespace 71206281 Dec 16 19:37 androidtv-files.tar.gz
+-rw-rw-rw-   1 codespace codespace 51033585 Dec 16 19:37 androidtv.bundle
+drwxrwxrwx+  7 codespace root          4096 Dec 16 12:28 assets
+-rw-rw-rw-   1 codespace root           431 Dec 16 12:28 b.sh
+drwxrwxrwx+  6 codespace codespace     4096 Dec 16 15:55 build
+-rwxrwxrwx   1 codespace codespace      873 Dec 16 19:21 clean_save.sh
+-rw-rw-rw-   1 codespace codespace     1930 Dec 16 21:44 collect.sh
+drwxrwxrwx+  3 codespace codespace     4096 Dec 16 21:11 dist
+drwxrwxrwx+  2 codespace root          4096 Dec 16 12:28 docs
+-rw-rw-rw-   1 codespace codespace    35172 Dec 16 21:07 iptv_debug.txt
+-rw-rw-rw-   1 codespace root          1579 Dec 16 12:28 make-theme-context.sh
+drwxrwxrwx+  2 codespace codespace     4096 Dec 16 18:08 patches
+drwxrwxrwx+  2 codespace root          4096 Dec 16 12:28 pkg
+-rw-rw-rw-   1 codespace codespace      413 Dec 16 21:44 report.txt
+-rwxrwxrwx   1 codespace root           335 Dec 16 12:28 save.sh
+-rw-rw-rw-   1 codespace codespace      717 Dec 16 15:18 setup-deps.sh
+drwxrwxrwx+  6 codespace root          4096 Dec 16 12:28 src
+drwxrwxrwx+ 26 codespace root          4096 Dec 16 12:28 tests
+-rw-rw-rw-   1 codespace root         34805 Dec 16 12:28 theme-colours-liquidglass.patch
+drwxrwxrwx+ 13 codespace root          4096 Dec 16 12:28 third_party
+drwxrwxrwx+  8 codespace root          4096 Dec 16 12:28 tools
+
+=== LICENSE (first 5 lines) ===
+                    GNU GENERAL PUBLIC LICENSE
+                       Version 3, 29 June 2007
+
+ Copyright (C) 2007 Free Software Foundation, Inc. <https://fsf.org/>
+ Everyone is permitted to copy and distribute verbatim copies
+
+=== README (first 40 lines) ===
+![Stremio Origin](docs/header-rounded.png)
+
+<p align="center">
+  <img src="docs/logo-pill.png" width="200" alt="Stremio Origin" align="middle">
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <img src="docs/platform-android-tv.svg" height="72" alt="Android" align="middle">
+</p>
+
+<h1 align="center">Stremio Origin for Android TV</h1>
+
+<p align="center">A native app for Stremio addons, written in C.</p>
+
+<p align="center"><em>Stremio™ is a trademark of its owner. Stremio Origin is independent and unofficial, and is not affiliated with, endorsed by or sponsored by Stremio. Android is a trademark of its owner; its logo only shows which platform this is for.</em></p>
+
+<p align="center">You bring your own Stremio account and your own addons. The app ships empty and plays only the stream links your addons return.</p>
+
+## Features
+- Seek previews: a picture of the film on the seek bar, for debrid and direct links
+- Trakt: link with a code, scrobbling, rows on Home, watched marks and Continue Watching from Trakt
+- Home, Discover, Library and Search, with the addons from your Stremio account
+- Profiles: up to five people per account, each with their own library, Continue Watching and Trakt, and an optional lock. They follow your Stremio account, and addons can be on or off per profile
+- Home Studio: three Home layouts (Classic, Cinema, Unfold), Arrange rows, trailers in the poster, and Play from Home
+- Player Studio: try the player's settings on a playing sample
+- Taste: Love, Like or Not for me, and a For you shelf with mood pills on Discover
+- Film collections in order, in the Library too, and the next film after the credits
+- Live TV and sports from your addons, with All channels, Favorites, Recent and a preview as you browse
+- The best stream picked in one press, and a sources tray with a tab for each addon
+- Styled subtitles as the film made them, with fonts (Arabic too), size, colour, position, brightness and sync
+- Forced-only subtitles; each show remembers its subtitles and audio, original language by default
+- Subtitle sizes up to 300%, a format tag on every track (ASS, PGS, VobSub), and picture subtitles (PGS and others) drawn by the app
+- Speed from 0.5x to 2x (OK cycles it); if a stream is refused, the next best one starts by itself
+- Play a link or magnet from Search; a Torrent server setting
+- A short guide for people who update
+- Chapters, skip intro and recap, and a next-episode card in two sizes
+- Auto-play next episode, and a trailer behind Home
+- Spoilers blurred for episodes you haven't watched, and upcoming episodes on Home
+- A viewer notice as a film starts: an age and its reasons, from IMDb's Parents Guide
+- A row for every catalog, with artwork, logos, trailers, people, reviews and ratings
+- Titles and descriptions in your language
+- Library, watched state and Continue Watching synced with your Stremio account
+
+=== DISCORD ===
+./assets/i18n/nl.logs.json:15:  "Thank you. If you contact us on Discord or in GitHub issues, mention this reference.": "Bedankt. Vermeld bij contact via Discord of GitHub-issues deze referentie.",
+./assets/i18n/vi.json:1:{"__name":"Tiếng Việt"," peers":" peer","+ Library":"+ Thư viện","1 MB/s":"1 MB/s","1 min":"1 min","10 min":"10 min","10s":"10s","12-hour (3:30 PM)":"12 giờ (3:30 CH)","15s":"15s","2 MB/s
+./assets/i18n/fa.json:1:{"__name":"فارسی"," peers":" همتا","+ Library":"+ کتابخانه","1 MB/s":"1 MB/s","1 min":"1 min","10 min":"10 min","10s":"10s","12-hour (3:30 PM)":"12 ساعته (3:30 PM)","15s":"15
+./assets/i18n/fr.json:1:{"__name":"Français","Search":"Recherche","Home":"Accueil","Discover":"Découvrir","Library":"Bibliothèque","Settings":"Paramètres","Movies":"Films","Series":"Séries","Movie":"Film","Trailer":
+./assets/i18n/pt.json:1:{"__name":"Português","Search":"Pesquisar","Home":"Início","Discover":"Descobrir","Library":"Biblioteca","Settings":"Definições","Movies":"Filmes","Series":"Séries","Movie":"Filme","Trailer":
+./assets/i18n/pt-BR.json:1:{"__name":"Português (Brasil)"," peers":" peers","+ Library":"+ Biblioteca","1 MB/s":"1 MB/s","1 min":"1 min","10 min":"10 min","10s":"10s","12-hour (3:30 PM)":"12 horas (3:30 PM)","15s":"15s"
+./assets/i18n/da.json:1:{"__name":"Dansk"," peers":" peers","+ Library":"+ Bibliotek","1 MB/s":"1 MB/s","1 min":"1 min","10 min":"10 min","10s":"10s","12-hour (3:30 PM)":"12-timers (3:30 PM)","15s":"15s","2 MB/s":"2 MB/s
+./assets/i18n/ro.json:1:{"__name":"Română"," peers":" peeri","+ Library":"+ Bibliotecă","1 MB/s":"1 MB/s","1 min":"1 min","10 min":"10 min","10s":"10s","12-hour (3:30 PM)":"12 de ore (3:30 PM)","15s":"15s","2 MB/s":"2
+./assets/i18n/it.logs.json:15:  "Thank you. If you contact us on Discord or in GitHub issues, mention this reference.": "Grazie. Se ci contatti su Discord o nelle issue di GitHub, cita questo riferimento.",
+./assets/i18n/el.json:1:{"__name":"Ελληνικά","Search":"Αναζήτηση","Home":"Αρχική","Discover":"Ανακάλυψη","Library":"Βιβλιοθήκη","Settings":"Ρυθμίσεις","Movies":"Ταιν
+./assets/i18n/hr.json:1:{"__name":"Hrvatski"," peers":" peerova","+ Library":"+ Biblioteka","1 MB/s":"1 MB/s","1 min":"1 min","10 min":"10 min","10s":"10 s","12-hour (3:30 PM)":"12-satni (3:30 PM)","15s":"15 s","2 MB/s":
+./assets/i18n/sr.logs.json:15:  "Thank you. If you contact us on Discord or in GitHub issues, mention this reference.": "Hvala. Ako nas kontaktirate na Discord-u ili u GitHub issues, navedite ovu referencu.",
+./assets/i18n/pl.json:1:{"__name":"Polski","Search":"Szukaj","Home":"Start","Discover":"Odkrywaj","Library":"Biblioteka","Settings":"Ustawienia","Movies":"Filmy","Series":"Seriale","Movie":"Film","Trailer":"Zwiastun","Of
+./assets/i18n/es.logs.json:15:  "Thank you. If you contact us on Discord or in GitHub issues, mention this reference.": "Gracias. Si nos contacta por Discord o en los issues de GitHub, mencione este código.",
+./assets/i18n/ru.logs.json:15:  "Thank you. If you contact us on Discord or in GitHub issues, mention this reference.": "Спасибо. Если вы свяжетесь с нами в Discord или в GitHub issues, у
+./assets/i18n/no.json:1:{"__name":"Norsk"," peers":" peers","+ Library":"+ Bibliotek","1 MB/s":"1 MB/s","1 min":"1 min","10 min":"10 min","10s":"10s","12-hour (3:30 PM)":"12-timers (3:30 PM)","15s":"15s","2 MB/s":"2 MB/s
+./assets/i18n/bg.logs.json:15:  "Thank you. If you contact us on Discord or in GitHub issues, mention this reference.": "Благодарим. Ако се свържете с нас в Discord или в GitHub issues, п
+./assets/i18n/vi.logs.json:15:  "Thank you. If you contact us on Discord or in GitHub issues, mention this reference.": "Cảm ơn bạn. Nếu liên hệ với chúng tôi qua Discord hoặc GitHub issues, hãy nêu mã
+./assets/i18n/pt-BR.logs.json:1:{"Close":"Fechar","Log code":"Código dos registros","Crashes":"Falhas","Won’t play":"Não reproduz","Buffering or slow":"Travando ou lento","Subtitles or audio":"Legendas ou áudio","Pi
+./assets/i18n/ar.json:1:{"__name":"العربية","Search":"بحث","Home":"الرئيسية","Discover":"اكتشف","Library":"المكتبة","Settings":"الإعدادات","Movies":"أفلام","Series":"مسلسل
+./assets/i18n/hu.json:1:{"__name":"Magyar"," peers":" peer","+ Library":"+ Könyvtár","1 MB/s":"1 MB/s","1 min":"1 perc","10 min":"10 perc","10s":"10s","12-hour (3:30 PM)":"12 órás (3:30 PM)","15s":"15s","2 MB/s":"2 M
+./assets/i18n/es.json:1:{"__name":"Español","Search":"Buscar","Home":"Inicio","Discover":"Descubrir","Library":"Biblioteca","Settings":"Ajustes","Movies":"Películas","Series":"Series","Movie":"Película","Trailer":"Tr�
+./assets/i18n/sr.json:1:{"__name":"Srpski"," peers":" peer-ova","+ Library":"+ Biblioteka","1 MB/s":"1 MB/s","1 min":"1 min","10 min":"10 min","10s":"10s","12-hour (3:30 PM)":"12-časovni (3:30 PM)","15s":"15s","2 MB/s":
+./assets/i18n/de.json:1:{"__name":"Deutsch","Search":"Suche","Home":"Start","Discover":"Entdecken","Library":"Mediathek","Settings":"Einstellungen","Movies":"Filme","Series":"Serien","Movie":"Film","Trailer":"Trailer","O
+./assets/i18n/id.json:1:{"__name":"Bahasa Indonesia"," peers":" peer","+ Library":"+ Pustaka","1 MB/s":"1 MB/s","1 min":"1 mnt","10 min":"10 mnt","10s":"10 dtk","12-hour (3:30 PM)":"12 jam (3:30 PM)","15s":"15 dtk","2 MB
+./assets/i18n/da.logs.json:15:  "Thank you. If you contact us on Discord or in GitHub issues, mention this reference.": "Tak. Ved kontakt på Discord eller i GitHub-issues, oplys denne reference.",
+./assets/i18n/uk.logs.json:15:  "Thank you. If you contact us on Discord or in GitHub issues, mention this reference.": "Дякуємо. Якщо ви зв’яжетеся з нами в Discord або в GitHub issues,
+./assets/i18n/it.json:1:{"__name":"Italiano","Search":"Cerca","Home":"Home","Discover":"Scopri","Library":"Libreria","Settings":"Impostazioni","Movies":"Film","Series":"Serie TV","Movie":"Film","Trailer":"Trailer","Offic
+./assets/i18n/ro.logs.json:15:  "Thank you. If you contact us on Discord or in GitHub issues, mention this reference.": "Mulțumim. La contactarea pe Discord sau în GitHub issues, menționați acest cod de referință."
+./assets/i18n/fi.json:1:{"__name":"Suomi"," peers":" vertaista","+ Library":"+ Kirjasto","1 MB/s":"1 MB/s","1 min":"1 min","10 min":"10 min","10s":"10s","12-hour (3:30 PM)":"12 tunnin (3:30 PM)","15s":"15s","2 MB/s":"2 M
+./assets/i18n/hr.logs.json:15:  "Thank you. If you contact us on Discord or in GitHub issues, mention this reference.": "Hvala. Ako nas kontaktirate na Discordu ili u GitHub issues, navedite ovu referencu.",
+./assets/i18n/no.logs.json:15:  "Thank you. If you contact us on Discord or in GitHub issues, mention this reference.": "Takk. Ved kontakt på Discord eller i GitHub-issues, oppgi denne referansen.",
+./assets/i18n/cs.json:1:{"__name":"Čeština"," peers":" peerů","+ Library":"+ Knihovna","1 MB/s":"1 MB/s","1 min":"1 min","10 min":"10 min","10s":"10s","12-hour (3:30 PM)":"12hodinový (3:30 odp.)","15s":"15s","2 MB/s"
+./assets/i18n/id.logs.json:15:  "Thank you. If you contact us on Discord or in GitHub issues, mention this reference.": "Terima kasih. Jika menghubungi kami di Discord atau di GitHub issues, sebutkan referensi ini.",
+./assets/i18n/ru.json:1:{"__name":"Русский","Search":"Поиск","Home":"Главная","Discover":"Обзор","Library":"Библиотека","Settings":"Настройки","Movies":"Фильмы","Series":"
+./assets/i18n/pl.logs.json:15:  "Thank you. If you contact us on Discord or in GitHub issues, mention this reference.": "Dziękujemy. Pisząc do nas na Discordzie lub w GitHub issues, podaj ten numer referencyjny.",
+./assets/i18n/de.logs.json:15:  "Thank you. If you contact us on Discord or in GitHub issues, mention this reference.": "Danke. Bei Kontakt über Discord oder GitHub-Issues bitte diese Referenz angeben.",
+./assets/i18n/el.logs.json:15:  "Thank you. If you contact us on Discord or in GitHub issues, mention this reference.": "Σας ευχαριστούμε. Αν επικοινωνήσετε μαζί μας στο Discord �
+./assets/i18n/sk.logs.json:15:  "Thank you. If you contact us on Discord or in GitHub issues, mention this reference.": "Ďakujeme. Ak nás kontaktujete na Discorde alebo v GitHub issues, uveďte tento referenčný kód.
+./assets/i18n/fi.logs.json:15:  "Thank you. If you contact us on Discord or in GitHub issues, mention this reference.": "Kiitos. Jos otat yhteyttä Discordissa tai GitHubin issues-osiossa, mainitse tämä viitenumero.",
+./assets/i18n/hu.logs.json:15:  "Thank you. If you contact us on Discord or in GitHub issues, mention this reference.": "Köszönjük. Ha a Discordon vagy a GitHub issues-ban keres minket, említse ezt az azonosítót.",
+./assets/i18n/tr.json:1:{"__name":"Türkçe","Search":"Ara","Home":"Ana Sayfa","Discover":"Keşfet","Library":"Kitaplık","Settings":"Ayarlar","Movies":"Filmler","Series":"Diziler","Movie":"Film","Trailer":"Fragman","Off
+./assets/i18n/pt.logs.json:15:  "Thank you. If you contact us on Discord or in GitHub issues, mention this reference.": "Obrigado. Se nos contactar no Discord ou nos issues do GitHub, indique esta referência.",
+./assets/i18n/ar.logs.json:15:  "Thank you. If you contact us on Discord or in GitHub issues, mention this reference.": "شكرًا. إذا تواصلت معنا عبر Discord أو في مشكلات GitHub، فاذكر 
+./assets/i18n/nl.json:1:{"__name":"Nederlands","Search":"Zoeken","Home":"Start","Discover":"Ontdekken","Library":"Bibliotheek","Settings":"Instellingen","Movies":"Films","Series":"Series","Movie":"Film","Trailer":"Traile
+./assets/i18n/bg.json:1:{"__name":"Български"," peers":" пиъри","+ Library":"+ Библиотека","1 MB/s":"1 MB/s","1 min":"1 мин","10 min":"10 мин","10s":"10с","12-hour (3:30 PM)":"12-часов
+./assets/i18n/uk.json:1:{"__name":"Українська"," peers":" пірів","+ Library":"+ Бібліотека","1 MB/s":"1 MB/s","1 min":"1 хв","10 min":"10 хв","10s":"10s","12-hour (3:30 PM)":"12-годинн�
+./assets/i18n/fr.logs.json:15:  "Thank you. If you contact us on Discord or in GitHub issues, mention this reference.": "Merci. Si vous nous contactez sur Discord ou dans les issues GitHub, mentionnez cette référence."
+./assets/i18n/sv.logs.json:15:  "Thank you. If you contact us on Discord or in GitHub issues, mention this reference.": "Tack. Vid kontakt på Discord eller i GitHub-issues, ange den här referensen.",
+./assets/i18n/sv.json:1:{"__name":"Svenska"," peers":" peers","+ Library":"+ Bibliotek","1 MB/s":"1 MB/s","1 min":"1 min","10 min":"10 min","10s":"10s","12-hour (3:30 PM)":"12-timmars (3:30 PM)","15s":"15s","2 MB/s":"2 M
+./assets/i18n/tr.logs.json:15:  "Thank you. If you contact us on Discord or in GitHub issues, mention this reference.": "Teşekkürler. Discord veya GitHub issues üzerinden iletişime geçerseniz bu referans kodunu beli
+./assets/i18n/fa.logs.json:15:  "Thank you. If you contact us on Discord or in GitHub issues, mention this reference.": "متشکریم. اگر از طریق دیسکورد یا در مسائل گیت‌هاب با ما 
+./assets/i18n/cs.logs.json:15:  "Thank you. If you contact us on Discord or in GitHub issues, mention this reference.": "Děkujeme. Pokud nás kontaktujete na Discordu nebo v GitHub issues, uveďte tento kód.",
+./assets/i18n/sk.json:1:{"__name":"Slovenčina"," peers":" peerov","+ Library":"+ Knižnica","1 MB/s":"1 MB/s","1 min":"1 min","10 min":"10 min","10s":"10s","12-hour (3:30 PM)":"12-hodinový (3:30 PM)","15s":"15s","2 MB/
+./assets/icons.reviews.json:6:"discord": "<svg viewBox=\"0 0 24 24\"><path d=\"M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868
+./README.md:68:- <img src="docs/discord.svg" height="18" align="top"> [Discord](https://discord.gg/SJEtyV3kW6)
+./src/screens/welcome.c:277:    static const char *AL[3] = { "Check for updates", "Report a bug / Share logs", "Join our Discord" };
+./src/screens/welcome.c:280:      float lx = cx + 24; if (i == 2) { icon_draw("discord", lx, ry + rh / 2 - 17, 34, f ? ACC_FG : RGB(0x58, 0x65, 0xf2)); lx += 34 + 18; }
+./src/screens/logcard.c:96:  const char *p = T(C.state == 1 ? "Thank you. If you contact us on Discord or in GitHub issues, mention this reference." : "Sending your logs to the developer");
+./src/screens/logcard.c:151:  const char *p = T(C.state == 1 ? "Thank you. If you contact us on Discord or in GitHub issues, mention this reference." : "Sending your logs to the developer");
+
+=== STREMIO (files + count) ===
+./.github/workflows/build.yml
+./assets/i18n/ru.tserver.json
+./assets/i18n/fr.round20.json
+./assets/i18n/es.wn11.json
+./assets/i18n/nl.setpages.json
+./assets/i18n/no.wn11.json
+./assets/i18n/hr.round20.json
+./assets/i18n/sv.round20.json
+./assets/i18n/ro.setpages.json
+./assets/i18n/uk.setpages.json
+./assets/i18n/sr.wn11.json
+./assets/i18n/vi.crash.json
+./assets/i18n/uk.supcard.json
+./assets/i18n/ro.supcard.json
+./assets/i18n/ro.crash.json
+./assets/i18n/hu.crash.json
+./assets/i18n/vi.wn11.json
+./assets/i18n/vi.json
+./assets/i18n/ar.supcard.json
+./assets/i18n/it.crash.json
+./assets/i18n/fa.json
+./assets/i18n/fr.json
+./assets/i18n/pt.json
+./assets/i18n/ru.setpages.json
+./assets/i18n/da.wn11.json
+./assets/i18n/pt-BR.json
+./assets/i18n/ru.round20.json
+./assets/i18n/sv.setpages.json
+./assets/i18n/da.json
+./assets/i18n/tr.crash.json
+./assets/i18n/da.tserver.json
+./assets/i18n/hr.supcard.json
+./assets/i18n/fi.wn11.json
+./assets/i18n/ro.json
+./assets/i18n/fa.round20.json
+./assets/i18n/el.json
+./assets/i18n/pt.round20.json
+./assets/i18n/no.round20.json
+./assets/i18n/hr.json
+./assets/i18n/ru.wn11.json
+./assets/i18n/ar.crash.json
+./assets/i18n/de.wn11.json
+./assets/i18n/pt.wn11.json
+./assets/i18n/pl.json
+./assets/i18n/cs.tserver.json
+./assets/i18n/uk.round20.json
+./assets/i18n/hu.wn11.json
+./assets/i18n/vi.supcard.json
+./assets/i18n/da.round20.json
+./assets/i18n/ar.tserver.json
+./assets/i18n/no.json
+./assets/i18n/sk.setpages.json
+./assets/i18n/hu.setpages.json
+./assets/i18n/es.round20.json
+./assets/i18n/sv.tserver.json
+./assets/i18n/de.crash.json
+./assets/i18n/tr.setpages.json
+./assets/i18n/sk.supcard.json
+./assets/i18n/sk.wn11.json
+./assets/i18n/no.setpages.json
+./assets/i18n/cs.setpages.json
+./assets/i18n/ar.json
+./assets/i18n/bg.round20.json
+./assets/i18n/da.supcard.json
+./assets/i18n/fi.round20.json
+./assets/i18n/fr.setpages.json
+./assets/i18n/hu.json
+./assets/i18n/no.supcard.json
+./assets/i18n/pl.round20.json
+./assets/i18n/es.json
+./assets/i18n/es.supcard.json
+./assets/i18n/pl.supcard.json
+./assets/i18n/vi.tserver.json
+./assets/i18n/sr.json
+./assets/i18n/de.round20.json
+./assets/i18n/de.json
+./assets/i18n/id.setpages.json
+./assets/i18n/id.json
+./assets/i18n/el.setpages.json
+./assets/i18n/cs.crash.json
+
+=== STREMIO (lines, first 80) ===
+./.github/workflows/build.yml:117:          name: stremio-origin-androidtv-apk
+./.github/workflows/build.yml:118:          path: dist/stremio-origin-androidtv-*-debug.apk
+./assets/i18n/ru.tserver.json:3: "This device only. Torrents download on a computer running stremio-service; OK to set it from your phone": "Только это устройство. Торренты 
+./assets/i18n/ru.tserver.json:6: "Scan with your phone and type the address of a computer running stremio-service. Empty: torrents download here": "Отсканируйте телефоном и вв�
+./assets/i18n/ru.tserver.json:7: "A computer running stremio-service downloads the torrents; this device only plays them. Its address, with the port (usually 11470). Leave it empty to download on this
+./assets/i18n/fr.round20.json:2:  "Your Stremio sign-in ended on another device. Sign in again": "Votre session Stremio a pris fin sur un autre appareil. Reconnectez-vous",
+./assets/i18n/es.wn11.json:3:  "Home, Discover, Library and Search, with your Stremio account.": "Inicio, Descubrir, Biblioteca y Buscar, con tu cuenta de Stremio.",
+./assets/i18n/es.wn11.json:8:  "Library, watched state and Continue Watching synced with your Stremio account.": "Biblioteca, estado de visto y Seguir viendo sincronizados con tu cuenta de Stremio.",
+./assets/i18n/nl.setpages.json:8: "Stremio account": "Stremio-account",
+./assets/i18n/no.wn11.json:3:  "Home, Discover, Library and Search, with your Stremio account.": "Hjem, Utforsk, Bibliotek og Søk, med Stremio-kontoen din.",
+./assets/i18n/no.wn11.json:8:  "Library, watched state and Continue Watching synced with your Stremio account.": "Bibliotek, sett-status og Fortsett å se synkroniseres med Stremio-kontoen din.",
+./assets/i18n/hr.round20.json:2:  "Your Stremio sign-in ended on another device. Sign in again": "Vaša prijava u Stremio prekinuta je na drugom uređaju. Prijavite se ponovno",
+./assets/i18n/sv.round20.json:2:  "Your Stremio sign-in ended on another device. Sign in again": "Din Stremio-inloggning avslutades på en annan enhet. Logga in igen",
+./assets/i18n/ro.setpages.json:8: "Stremio account": "Cont Stremio",
+./assets/i18n/uk.setpages.json:8: "Stremio account": "Обліковий запис Stremio",
+./assets/i18n/sr.wn11.json:3:  "Home, Discover, Library and Search, with your Stremio account.": "Početna, Otkrij, Biblioteka i Pretraga, sa tvojim Stremio nalogom.",
+./assets/i18n/sr.wn11.json:8:  "Library, watched state and Continue Watching synced with your Stremio account.": "Biblioteka, stanje gledanja i Nastavi gledanje se sinhronizuju sa tvojim Stremio nalog
+./assets/i18n/vi.crash.json:2: "Stremio Origin closed unexpectedly": "Stremio Origin đã đóng bất ngờ",
+./assets/i18n/uk.supcard.json:2: "Enjoying Stremio Origin?": "Подобається Stremio Origin?",
+./assets/i18n/ro.supcard.json:2: "Enjoying Stremio Origin?": "Vă place Stremio Origin?",
+./assets/i18n/ro.crash.json:2: "Stremio Origin closed unexpectedly": "Stremio Origin s-a închis neașteptat",
+./assets/i18n/hu.crash.json:2: "Stremio Origin closed unexpectedly": "A Stremio Origin váratlanul leállt",
+./assets/i18n/vi.wn11.json:3:  "Home, Discover, Library and Search, with your Stremio account.": "Trang chủ, Khám phá, Thư viện và Tìm kiếm, cùng tài khoản Stremio của bạn.",
+./assets/i18n/vi.wn11.json:8:  "Library, watched state and Continue Watching synced with your Stremio account.": "Thư viện, trạng thái đã xem và Tiếp tục xem được đồng bộ với t
+./assets/i18n/vi.json:1:{"__name":"Tiếng Việt"," peers":" peer","+ Library":"+ Thư viện","1 MB/s":"1 MB/s","1 min":"1 min","10 min":"10 min","10s":"10s","12-hour (3:30 PM)":"12 giờ (3:30 CH)"
+./assets/i18n/ar.supcard.json:2: "Enjoying Stremio Origin?": "هل يعجبك Stremio Origin؟",
+./assets/i18n/it.crash.json:2: "Stremio Origin closed unexpectedly": "Stremio Origin si è chiuso inaspettatamente",
+./assets/i18n/fa.json:1:{"__name":"فارسی"," peers":" همتا","+ Library":"+ کتابخانه","1 MB/s":"1 MB/s","1 min":"1 min","10 min":"10 min","10s":"10s","12-hour (3:30 PM)":"12 ساعته 
+./assets/i18n/fr.json:1:{"__name":"Français","Search":"Recherche","Home":"Accueil","Discover":"Découvrir","Library":"Bibliothèque","Settings":"Paramètres","Movies":"Films","Series":"Séries","Movi
+./assets/i18n/pt.json:1:{"__name":"Português","Search":"Pesquisar","Home":"Início","Discover":"Descobrir","Library":"Biblioteca","Settings":"Definições","Movies":"Filmes","Series":"Séries","Movie
+./assets/i18n/ru.setpages.json:8: "Stremio account": "Аккаунт Stremio",
+./assets/i18n/da.wn11.json:3:  "Home, Discover, Library and Search, with your Stremio account.": "Hjem, Udforsk, Bibliotek og Søg, med din Stremio-konto.",
+./assets/i18n/da.wn11.json:8:  "Library, watched state and Continue Watching synced with your Stremio account.": "Bibliotek, set-status og Fortsæt med at se synkroniseres med din Stremio-konto.",
+./assets/i18n/pt-BR.json:1:{"__name":"Português (Brasil)"," peers":" peers","+ Library":"+ Biblioteca","1 MB/s":"1 MB/s","1 min":"1 min","10 min":"10 min","10s":"10s","12-hour (3:30 PM)":"12 horas (3
+./assets/i18n/ru.round20.json:2:  "Your Stremio sign-in ended on another device. Sign in again": "Вход в Stremio завершён на другом устройстве. Войдите снова
+./assets/i18n/sv.setpages.json:8: "Stremio account": "Stremio-konto",
+./assets/i18n/da.json:1:{"__name":"Dansk"," peers":" peers","+ Library":"+ Bibliotek","1 MB/s":"1 MB/s","1 min":"1 min","10 min":"10 min","10s":"10s","12-hour (3:30 PM)":"12-timers (3:30 PM)","15s":"1
+./assets/i18n/tr.crash.json:2: "Stremio Origin closed unexpectedly": "Stremio Origin beklenmedik şekilde kapandı",
+./assets/i18n/da.tserver.json:3: "This device only. Torrents download on a computer running stremio-service; OK to set it from your phone": "Kun denne enhed. Torrents hentes på en computer med stremi
+./assets/i18n/da.tserver.json:6: "Scan with your phone and type the address of a computer running stremio-service. Empty: torrents download here": "Scan med din telefon og skriv adressen på en comput
+./assets/i18n/da.tserver.json:7: "A computer running stremio-service downloads the torrents; this device only plays them. Its address, with the port (usually 11470). Leave it empty to download on this
+./assets/i18n/hr.supcard.json:2: "Enjoying Stremio Origin?": "Sviđa li ti se Stremio Origin?",
+./assets/i18n/fi.wn11.json:3:  "Home, Discover, Library and Search, with your Stremio account.": "Etusivu, Löydä, Kirjasto ja Haku, Stremio-tilisi kanssa.",
+./assets/i18n/fi.wn11.json:8:  "Library, watched state and Continue Watching synced with your Stremio account.": "Kirjasto, katselutila ja Jatka katselua synkronoidaan Stremio-tilisi kanssa.",
+./assets/i18n/ro.json:1:{"__name":"Română"," peers":" peeri","+ Library":"+ Bibliotecă","1 MB/s":"1 MB/s","1 min":"1 min","10 min":"10 min","10s":"10s","12-hour (3:30 PM)":"12 de ore (3:30 PM)","15
+./assets/i18n/fa.round20.json:2:  "Your Stremio sign-in ended on another device. Sign in again": "ورود شما به Stremio در دستگاه دیگری پایان یافت. دوباره وارد �
+./assets/i18n/el.json:1:{"__name":"Ελληνικά","Search":"Αναζήτηση","Home":"Αρχική","Discover":"Ανακάλυψη","Library":"Βιβλιοθήκη","Settings":"Ρυθμίσεις
+./assets/i18n/pt.round20.json:2:  "Your Stremio sign-in ended on another device. Sign in again": "O seu início de sessão no Stremio terminou noutro dispositivo. Inicie sessão novamente",
+./assets/i18n/no.round20.json:2:  "Your Stremio sign-in ended on another device. Sign in again": "Stremio-påloggingen din ble avsluttet på en annen enhet. Logg inn på nytt",
+./assets/i18n/hr.json:1:{"__name":"Hrvatski"," peers":" peerova","+ Library":"+ Biblioteka","1 MB/s":"1 MB/s","1 min":"1 min","10 min":"10 min","10s":"10 s","12-hour (3:30 PM)":"12-satni (3:30 PM)","1
+./assets/i18n/ru.wn11.json:3:  "Home, Discover, Library and Search, with your Stremio account.": "Главная, Обзор, Библиотека и Поиск, с вашим аккаунтом Strem
+./assets/i18n/ru.wn11.json:8:  "Library, watched state and Continue Watching synced with your Stremio account.": "Библиотека, статусы просмотра и Продолжить про
+./assets/i18n/ar.crash.json:2: "Stremio Origin closed unexpectedly": "توقّف Stremio Origin فجأة",
+./assets/i18n/de.wn11.json:3:  "Home, Discover, Library and Search, with your Stremio account.": "Start, Entdecken, Mediathek und Suche, mit deinem Stremio-Konto.",
+./assets/i18n/de.wn11.json:8:  "Library, watched state and Continue Watching synced with your Stremio account.": "Mediathek, Gesehen-Status und Weiterschauen werden mit deinem Stremio-Konto synchronis
+./assets/i18n/pt.wn11.json:3:  "Home, Discover, Library and Search, with your Stremio account.": "Início, Descobrir, Biblioteca e Pesquisar, com a tua conta Stremio.",
+./assets/i18n/pt.wn11.json:8:  "Library, watched state and Continue Watching synced with your Stremio account.": "Biblioteca, estado de visualização e Continuar a ver sincronizados com a tua conta S
+./assets/i18n/pl.json:1:{"__name":"Polski","Search":"Szukaj","Home":"Start","Discover":"Odkrywaj","Library":"Biblioteka","Settings":"Ustawienia","Movies":"Filmy","Series":"Seriale","Movie":"Film","Tra
+./assets/i18n/cs.tserver.json:3: "This device only. Torrents download on a computer running stremio-service; OK to set it from your phone": "Pouze toto zařízení. Torrenty se stahují na počítači
+./assets/i18n/cs.tserver.json:6: "Scan with your phone and type the address of a computer running stremio-service. Empty: torrents download here": "Naskenuj telefonem a zadej adresu počítače se str
+./assets/i18n/cs.tserver.json:7: "A computer running stremio-service downloads the torrents; this device only plays them. Its address, with the port (usually 11470). Leave it empty to download on this
+./assets/i18n/uk.round20.json:2:  "Your Stremio sign-in ended on another device. Sign in again": "Ваш вхід у Stremio завершено на іншому пристрої. Увійдіть з�
+./assets/i18n/hu.wn11.json:3:  "Home, Discover, Library and Search, with your Stremio account.": "Főoldal, Felfedezés, Könyvtár és Keresés, a Stremio-fiókoddal.",
+./assets/i18n/hu.wn11.json:8:  "Library, watched state and Continue Watching synced with your Stremio account.": "A könyvtár, a megtekintési állapot és a Megtekintés folytatása szinkronban van 
+./assets/i18n/vi.supcard.json:2: "Enjoying Stremio Origin?": "Bạn thích Stremio Origin chứ?",
+./assets/i18n/da.round20.json:2:  "Your Stremio sign-in ended on another device. Sign in again": "Dit Stremio-login er afsluttet på en anden enhed. Log ind igen",
+./assets/i18n/ar.tserver.json:3: "This device only. Torrents download on a computer running stremio-service; OK to set it from your phone": "هذا الجهاز فقط. تُنزَّل التورنتا
+./assets/i18n/ar.tserver.json:6: "Scan with your phone and type the address of a computer running stremio-service. Empty: torrents download here": "امسح بهاتفك واكتب عنوان كمبي
+./assets/i18n/ar.tserver.json:7: "A computer running stremio-service downloads the torrents; this device only plays them. Its address, with the port (usually 11470). Leave it empty to download on this
+./assets/i18n/no.json:1:{"__name":"Norsk"," peers":" peers","+ Library":"+ Bibliotek","1 MB/s":"1 MB/s","1 min":"1 min","10 min":"10 min","10s":"10s","12-hour (3:30 PM)":"12-timers (3:30 PM)","15s":"1
+./assets/i18n/sk.setpages.json:8: "Stremio account": "Účet Stremio",
+./assets/i18n/hu.setpages.json:8: "Stremio account": "Stremio-fiók",
+./assets/i18n/es.round20.json:2:  "Your Stremio sign-in ended on another device. Sign in again": "Tu sesión de Stremio terminó en otro dispositivo. Inicia sesión de nuevo",
+./assets/i18n/sv.tserver.json:3: "This device only. Torrents download on a computer running stremio-service; OK to set it from your phone": "Endast den här enheten. Torrents laddas ner på en dator s
+./assets/i18n/sv.tserver.json:6: "Scan with your phone and type the address of a computer running stremio-service. Empty: torrents download here": "Skanna med mobilen och skriv adressen till en dator 
+./assets/i18n/sv.tserver.json:7: "A computer running stremio-service downloads the torrents; this device only plays them. Its address, with the port (usually 11470). Leave it empty to download on this
+./assets/i18n/de.crash.json:2: "Stremio Origin closed unexpectedly": "Stremio Origin wurde unerwartet beendet",
+./assets/i18n/tr.setpages.json:8: "Stremio account": "Stremio hesabı",
+./assets/i18n/sk.supcard.json:2: "Enjoying Stremio Origin?": "Páči sa vám Stremio Origin?",
+./assets/i18n/sk.wn11.json:3:  "Home, Discover, Library and Search, with your Stremio account.": "Domov, Objavovať, Knižnica a Hľadať, s tvojím účtom Stremio.",
+
+=== COPYRIGHT/AUTHOR ===
+./assets/fonts/CAIRO-LICENSE.txt:1:Copyright 2009 The Cairo Project Authors (https://github.com/Gue3bara/Cairo)
+./assets/fonts/CAIRO-LICENSE.txt:29:"Font Software" refers to the set of files released by the Copyright
+./assets/fonts/CAIRO-LICENSE.txt:34:copyright statement(s).
+./assets/fonts/CAIRO-LICENSE.txt:37:distributed by the Copyright Holder(s).
+./assets/fonts/CAIRO-LICENSE.txt:39:"Modified Version" refers to any derivative made by adding to, deleting,
+./assets/fonts/CAIRO-LICENSE.txt:44:"Author" refers to any designer, engineer, programmer, technical
+./assets/fonts/CAIRO-LICENSE.txt:58:contains the above copyright notice and this license. These can be
+./assets/fonts/CAIRO-LICENSE.txt:65:Copyright Holder. This restriction only applies to the primary font name as
+./assets/fonts/CAIRO-LICENSE.txt:68:4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+./assets/fonts/CAIRO-LICENSE.txt:71:Copyright Holder(s) and the Author(s) or with their explicit written
+./assets/fonts/CAIRO-LICENSE.txt:88:OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+./assets/fonts/CAIRO-LICENSE.txt:89:COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+./assets/fonts/NOTO-ARABIC-LICENSE.txt:1:Copyright 2022 The Noto Project Authors (https://github.com/notofonts/arabic)
+./assets/fonts/NOTO-ARABIC-LICENSE.txt:29:"Font Software" refers to the set of files released by the Copyright
+./assets/fonts/NOTO-ARABIC-LICENSE.txt:34:copyright statement(s).
+./assets/fonts/NOTO-ARABIC-LICENSE.txt:37:distributed by the Copyright Holder(s).
+./assets/fonts/NOTO-ARABIC-LICENSE.txt:39:"Modified Version" refers to any derivative made by adding to, deleting,
+./assets/fonts/NOTO-ARABIC-LICENSE.txt:44:"Author" refers to any designer, engineer, programmer, technical
+./assets/fonts/NOTO-ARABIC-LICENSE.txt:58:contains the above copyright notice and this license. These can be
+./assets/fonts/NOTO-ARABIC-LICENSE.txt:65:Copyright Holder. This restriction only applies to the primary font name as
+./assets/fonts/NOTO-ARABIC-LICENSE.txt:68:4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+./assets/fonts/NOTO-ARABIC-LICENSE.txt:71:Copyright Holder(s) and the Author(s) or with their explicit written
+./assets/fonts/NOTO-ARABIC-LICENSE.txt:88:OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+./assets/fonts/NOTO-ARABIC-LICENSE.txt:89:COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+./assets/fonts/subs/LICENSE-OFL.txt:4:Copyright is held by each font's authors, as named in each font file's own name table.
+./assets/fonts/subs/LICENSE-OFL.txt:26:"Font Software" refers to the set of files released by the Copyright
+./assets/fonts/subs/LICENSE-OFL.txt:31:copyright statement(s).
+./assets/fonts/subs/LICENSE-OFL.txt:34:distributed by the Copyright Holder(s).
+./assets/fonts/subs/LICENSE-OFL.txt:36:"Modified Version" refers to any derivative made by adding to, deleting,
+./assets/fonts/subs/LICENSE-OFL.txt:41:"Author" refers to any designer, engineer, programmer, technical
+./assets/fonts/subs/LICENSE-OFL.txt:55:contains the above copyright notice and this license. These can be
+./assets/fonts/subs/LICENSE-OFL.txt:62:Copyright Holder. This restriction only applies to the primary font name as
+./assets/fonts/subs/LICENSE-OFL.txt:65:4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+./assets/fonts/subs/LICENSE-OFL.txt:68:Copyright Holder(s) and the Author(s) or with their explicit written
+./assets/fonts/subs/LICENSE-OFL.txt:85:OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+./assets/fonts/subs/LICENSE-OFL.txt:86:COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+./assets/fonts/INTER-LICENSE.txt:1:Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter)
+./assets/fonts/INTER-LICENSE.txt:28:"Font Software" refers to the set of files released by the Copyright
+./assets/fonts/INTER-LICENSE.txt:33:copyright statement(s).
+./assets/fonts/INTER-LICENSE.txt:36:distributed by the Copyright Holder(s).
+./assets/fonts/INTER-LICENSE.txt:38:"Modified Version" refers to any derivative made by adding to, deleting,
+./assets/fonts/INTER-LICENSE.txt:43:"Author" refers to any designer, engineer, programmer, technical
+./assets/fonts/INTER-LICENSE.txt:57:contains the above copyright notice and this license. These can be
+./assets/fonts/INTER-LICENSE.txt:64:Copyright Holder. This restriction only applies to the primary font name as
+./assets/fonts/INTER-LICENSE.txt:67:4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+./assets/fonts/INTER-LICENSE.txt:70:Copyright Holder(s) and the Author(s) or with their explicit written
+./assets/fonts/INTER-LICENSE.txt:87:OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+./assets/fonts/INTER-LICENSE.txt:88:COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+./assets/cacert.pem:8:## This is a bundle of X.509 certificates of public Certificate Authorities
+./assets/cacert.pem:23:COMODO ECC Certification Authority
+./assets/cacert.pem:141:Go Daddy Root Certificate Authority - G2
+./assets/cacert.pem:163:Starfield Root Certificate Authority - G2
+./assets/cacert.pem:186:Starfield Services Root Certificate Authority - G2
+./assets/cacert.pem:231:TWCA Root Certification Authority
+./assets/cacert.pem:754:COMODO RSA Certification Authority
+./assets/cacert.pem:786:USERTrust RSA Certification Authority
+./assets/cacert.pem:818:USERTrust ECC Certification Authority
+./assets/cacert.pem:1257:SSL.com Root Certification Authority RSA
+./assets/cacert.pem:1289:SSL.com Root Certification Authority ECC
+./assets/cacert.pem:1306:SSL.com EV Root Certification Authority RSA R2
+
+=== APP NAME / TITLE ===
+./src/core/httpd.c:88:  b_s(b, "<title>"); hx(b, title); b_s(b, "</title><style>:root{--a:"); b_s(b, acc); b_s(b, ";--a2:"); b_s(b, acc2); b_s(b, ";--ar:"); b_s(b, accR); b_s(b, "}body{margin:0;backgr
+./src/screens/faces.c:107:static int known_for(const cJSON *e) { if (!F.title[0]) return 0; char s[300]; norm(js_str(e, "s", ""), s, sizeof s, 1); return strstr(s, F.title) != NULL; } /* "Actor, <titl
+./androidtv/app/src/main/java/org/libsdl/app/HIDDevice.java:13:    public String getProductName();
+./androidtv/app/src/main/java/org/libsdl/app/HIDDeviceBLESteamController.java:473:                mManager.HIDDeviceConnected(getId(), getIdentifier(), getVendorId(), getProductId(), getSerialNumber()
+./androidtv/app/src/main/java/org/libsdl/app/HIDDeviceBLESteamController.java:563:    public String getProductName() {
+./androidtv/app/src/main/java/org/libsdl/app/HIDDeviceUSB.java:87:    public String getProductName() {
+./androidtv/app/src/main/java/org/libsdl/app/HIDDeviceUSB.java:90:            result = mDevice.getProductName();
+./androidtv/app/src/main/java/org/libsdl/app/HIDDeviceUSB.java:104:        return getManufacturerName() + " " + getProductName() + "(0x" + String.format("%x", getVendorId()) + "/0x" + String.format("%
+./androidtv/app/src/main/java/org/libsdl/app/HIDDeviceManager.java:153:            Log.i(TAG,"Product: " + device.getProductName());
+./androidtv/app/src/main/java/org/libsdl/app/HIDDeviceManager.java:354:                    HIDDeviceConnected(id, device.getIdentifier(), device.getVendorId(), device.getProductId(), device.getSerialN
+./androidtv/app/src/main/java/app/stremioorigin/tv/HomeRows.java:128:            v.put(TvContract.Channels.COLUMN_DISPLAY_NAME, c.getString(R.string.app_name));
+./androidtv/app/src/main/java/app/stremioorigin/tv/HomeRows.java:248:            if (e >= 0) b.setContentText(s >= 0 ? "S" + s + " E" + e : "E" + e); else b.setContentText(c.getString(R.string.app_nam
+./androidtv/app/src/main/java/app/stremioorigin/tv/HomeRows.java:252:            android.os.Bundle x = new android.os.Bundle(); x.putString("com.amazon.extra.DISPLAY_NAME", c.getString(R.string.app_na
+./androidtv/app/src/main/AndroidManifest.xml:35:        android:label="@string/app_name"
+./androidtv/app/src/main/res/values/strings.xml:3:    <string name="app_name">Stremio Origin Plus</string>
+./docs/discord.svg:1:<svg fill="#5865F2" role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><title>Discord</title><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 
+
+=== LOGO/ICON FILES ===
+./build/atv-arm64-v8a/obj/ui_icon.c.o
+./build/atv-arm64-v8a/obj/screens_splash.c.o
+./build/atv-armeabi-v7a/obj/ui_icon.c.o
+./build/atv-armeabi-v7a/obj/screens_splash.c.o
+./assets/icons.setpages.json
+./assets/splashicon.png
+./assets/icons.screens.json
+./assets/icons.pstudio.json
+./assets/icons.taste.json
+./assets/icons.profiles.json
+./assets/icons.coll.json
+./assets/icons.player2.json
+./assets/icon.png
+./assets/icons.boards.json
+./assets/icons.settings2.json
+./assets/icons.studio.json
+./assets/splashbg.jpg
+./assets/icons.reviews.json
+./assets/guide/demo4.logo.webp
+./assets/guide/demo2.logo.webp
+./assets/guide/demo5.logo.webp
+./assets/guide/demo3.logo.webp
+./assets/guide/demo6.logo.webp
+./assets/guide/demo1.logo.webp
+./assets/guide/demo7.logo.webp
+./assets/icons.json
+./assets/logo.png
+./assets/icons.guide.json
+./src/screens/splash.h
+./src/screens/splash.c
+./src/ui/icon.c
+./src/ui/icon.h
+./pkg/largeIcon.png
+./pkg/icon.png
+./androidtv/app/build/intermediates/assets/debug/mergeDebugAssets/icons.setpages.json
+./androidtv/app/build/intermediates/assets/debug/mergeDebugAssets/splashicon.png
+./androidtv/app/build/intermediates/assets/debug/mergeDebugAssets/icons.screens.json
+./androidtv/app/build/intermediates/assets/debug/mergeDebugAssets/icons.pstudio.json
+./androidtv/app/build/intermediates/assets/debug/mergeDebugAssets/icons.taste.json
+./androidtv/app/build/intermediates/assets/debug/mergeDebugAssets/icons.profiles.json
+./androidtv/app/build/intermediates/assets/debug/mergeDebugAssets/icons.coll.json
+./androidtv/app/build/intermediates/assets/debug/mergeDebugAssets/icons.player2.json
+./androidtv/app/build/intermediates/assets/debug/mergeDebugAssets/icon.png
+./androidtv/app/build/intermediates/assets/debug/mergeDebugAssets/icons.boards.json
+./androidtv/app/build/intermediates/assets/debug/mergeDebugAssets/icons.settings2.json
+./androidtv/app/build/intermediates/assets/debug/mergeDebugAssets/icons.studio.json
+./androidtv/app/build/intermediates/assets/debug/mergeDebugAssets/splashbg.jpg
+./androidtv/app/build/intermediates/assets/debug/mergeDebugAssets/icons.reviews.json
+./androidtv/app/build/intermediates/assets/debug/mergeDebugAssets/guide/demo4.logo.webp
+./androidtv/app/build/intermediates/assets/debug/mergeDebugAssets/guide/demo2.logo.webp
+./androidtv/app/build/intermediates/assets/debug/mergeDebugAssets/guide/demo5.logo.webp
+./androidtv/app/build/intermediates/assets/debug/mergeDebugAssets/guide/demo3.logo.webp
+./androidtv/app/build/intermediates/assets/debug/mergeDebugAssets/guide/demo6.logo.webp
+./androidtv/app/build/intermediates/assets/debug/mergeDebugAssets/guide/demo1.logo.webp
+./androidtv/app/build/intermediates/assets/debug/mergeDebugAssets/guide/demo7.logo.webp
+./androidtv/app/build/intermediates/assets/debug/mergeDebugAssets/icons.json
+./androidtv/app/build/intermediates/assets/debug/mergeDebugAssets/logo.png
+./androidtv/app/build/intermediates/assets/debug/mergeDebugAssets/icons.guide.json
+./androidtv/app/build/intermediates/packaged_res/debug/packageDebugResources/drawable-xhdpi-v4/banner.png
+./androidtv/app/build/intermediates/packaged_res/debug/packageDebugResources/drawable-nodpi-v4/channel_logo.png
+./androidtv/app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-xxxhdpi-v4/ic_launcher.png
+./androidtv/app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-xhdpi-v4/ic_launcher.png
+./androidtv/app/build/intermediates/packaged_res/debug/packageDebugResources/mipmap-xxhdpi-v4/ic_launcher.png
+./androidtv/app/build/intermediates/packaged_res/debug/packageDebugResources/drawable-xxhdpi-v4/banner.png
+./androidtv/app/build/intermediates/compressed_assets/debug/compressDebugAssets/out/assets/icons.reviews.json.jar
+./androidtv/app/build/intermediates/compressed_assets/debug/compressDebugAssets/out/assets/icons.coll.json.jar
+./androidtv/app/build/intermediates/compressed_assets/debug/compressDebugAssets/out/assets/icons.player2.json.jar
+./androidtv/app/build/intermediates/compressed_assets/debug/compressDebugAssets/out/assets/icons.screens.json.jar
+./androidtv/app/build/intermediates/compressed_assets/debug/compressDebugAssets/out/assets/splashbg.jpg.jar
+./androidtv/app/build/intermediates/compressed_assets/debug/compressDebugAssets/out/assets/icons.json.jar
+./androidtv/app/build/intermediates/compressed_assets/debug/compressDebugAssets/out/assets/icons.boards.json.jar
+./androidtv/app/build/intermediates/compressed_assets/debug/compressDebugAssets/out/assets/icons.studio.json.jar
+./androidtv/app/build/intermediates/compressed_assets/debug/compressDebugAssets/out/assets/icon.png.jar
+./androidtv/app/build/intermediates/compressed_assets/debug/compressDebugAssets/out/assets/icons.settings2.json.jar
+./androidtv/app/build/intermediates/compressed_assets/debug/compressDebugAssets/out/assets/icons.guide.json.jar
+./androidtv/app/build/intermediates/compressed_assets/debug/compressDebugAssets/out/assets/icons.profiles.json.jar
+./androidtv/app/build/intermediates/compressed_assets/debug/compressDebugAssets/out/assets/icons.pstudio.json.jar
+./androidtv/app/build/intermediates/compressed_assets/debug/compressDebugAssets/out/assets/logo.png.jar
+./androidtv/app/build/intermediates/compressed_assets/debug/compressDebugAssets/out/assets/splashicon.png.jar
+./androidtv/app/build/intermediates/compressed_assets/debug/compressDebugAssets/out/assets/icons.taste.json.jar
+
+=== MANIFEST / BUILD FILES ===
+./androidtv/build.gradle
+./androidtv/app/build/intermediates/packaged_manifests/debug/processDebugManifestForPackage/AndroidManifest.xml
+./androidtv/app/build/intermediates/merged_manifest/debug/processDebugMainManifest/AndroidManifest.xml
+./androidtv/app/build/intermediates/merged_manifests/debug/processDebugManifest/AndroidManifest.xml
+./androidtv/app/build.gradle
+./androidtv/app/src/main/AndroidManifest.xml
+./androidtv/app/src/main/res/values/strings.xml
+
+=== ABOUT / SETTINGS / VERSION TEXT ===
+src/core/prevsrc.c:52:    if (filmUrl && PS.phase >= 2 && PS.phase <= 3 && (!strcmp(PS.c[PS.ci].url, filmUrl) || (filmSize > 0 && !(PS.c[PS.ci].size > 0 && PS.c
+src/core/stremio.c:344:   except where the list is about now (#81: live sports' times and ids went stale): an events or sport catalog, or an
+src/core/stremio.c:633:unsigned lib_version(void) { return libVer; }
+src/core/sbdts.h:9:#define SBD_API_VERSION 2
+src/core/sbdts.h:26:  const char *(*version)(void);
+src/core/sbdts.h:41:   loading; absent: no previews, the sound conversion above unchanged either way). One keyframe in, one small picture
+src/core/sbdts.h:44:#define SBD_PREV_VERSION 1
+src/core/sbdts.h:62:#define SBD_SUB_VERSION 1
+src/core/p2p.c:112:  if (!get || !get() || get()->api() != SBE_API_VERSION) { fprintf(stderr, "[p2p] engine library does not match\n"); return 0; }
+src/core/p2p.c:113:  E = get(); fprintf(stderr, "[p2p] engine %s\n", E->version());
+src/core/p2p.c:174:/* the window a film wants: about 40 s in front at its bitrate, the same again for the trims' slack, plus head, tail
+src/core/p2p.c:236:   it to every peer's socket, and 256 KB already carries about 20 Mb/s a peer at a 5G router's 100 ms */
+src/core/p2p.c:298:  for (int i = 0; i < 2; i++) { struct stat st; const char *old = i ? "/dev/shm/sb-engine" : "/tmp/sb-engine"; /* the shared name earlier ver
+src/core/applog.c:63:static char filePath[1100], crashVer[32] = "?"; /* (the version read before any crash: nothing is read in the handler) */
+src/core/applog.c:89:   about its folder once a run (it came at every sound) */
+src/core/applog.c:179:/* the record of a crash or a freeze: head (its first line, "[crash] signal N" or "[crash] freeze main"), the version,
+src/core/applog.c:186:  { ucontext_t *u = uc; char b[600]; int n = snprintf(b, sizeof b, "[crash] version %s build %.12s addr %p pc %p lr %p\n", crashVer, applo
+src/core/applog.c:309:__attribute__((weak)) const char *plat_log_header(void) { return ""; } /* (a platform with more to say about itself gives it) */
+src/core/applog.c:329:  { static char cx[4096]; if (crashrep_ctx_dump(cx, sizeof cx) > 0) { b_add(&b, "\n== device and playback (latest of each) ==\n"); b_add(&
+src/core/applog.c:388:    /* this run's first lines (version, the TV, its memory, what it plays, the first sync) whenever the window starts after them */
+src/core/applog.c:403:  /* what the TV itself said about this app: its memory manager's lists (which apps were biggest when it ended one)
+src/core/applog.c:456:void applog_share_about(const char *reason, const char *screen) { pthread_mutex_lock(&mu); snprintf(shReason, sizeof shReason, "%s", reaso
+src/core/applog.c:469:  snprintf(h[3], 160, "X-SB-Version: %s", ver); snprintf(h[4], 160, "X-SB-Build: %.12s", applog_build_id()); snprintf(h[5], 160, "X-SB-Cod
+src/core/applog.c:477:     writer has taken in the share's own mark, so the newest lines, the ones a report is about, are never left out */
+src/core/applog.c:488:    fprintf(stderr, "[logs] the relay did not take it (%d): the old way\n", st); } /* (full for today, a stopped version, no answer: the c
+src/core/bgtrailer.h:40:void bgt_release_now(void);         /* the player is about to load: hidden and unloaded now, no fade */
+src/core/subs.c:244:/* the hash worked out for the stream last asked about (the reference Auto-sync uses asks again with it) */
+src/core/prevspike.c:64:  const sbd_prev_api *a = get ? get() : NULL; if (!a || a->api() != SBD_PREV_VERSION) { fprintf(stderr, "[prev] the library has no previ
+src/core/net.c:31:static CURLSH *(*f_share_init)(void); static CURLSHcode (*f_share_setopt)(CURLSH *, CURLSHoption, ...); static curl_version_info_data *(*f_ver
+src/core/net.c:41:  unsigned ver = 0; const char *vs = "?", *ssl = "?"; if (f_version_info) { curl_version_info_data *v = f_version_info(CURLVERSION_NOW); if (v
+src/core/net.c:46:/* "StremioOrigin/1.0.0 (webOS; native)": the running version, the platform it runs on */
+src/core/net.c:60:  *(void **)(&f_share_init) = dlsym(h, "curl_share_init"); *(void **)(&f_share_setopt) = dlsym(h, "curl_share_setopt"); *(void **)(&f_version_
+src/core/net.c:170:   for TLS 1.3, about three times quicker in software on these boxes' cores; the AES suites follow, and TLS 1.2 keeps all
+src/core/seekprev.c:34:#define RING 64     /* pictures kept ready to draw (64 x 256 x 144: about 7 MB) */
+src/core/seekprev.c:36:#define RING 24     /* a TV: pictures kept ready to draw (24 x 384 x 216: about 6 MB) */
+src/core/seekprev.c:69:  const sbd_prev_api *a = get ? get() : NULL; if (a && a->api() == SBD_PREV_VERSION) api = a; }
+src/core/seekprev.c:96:   (1 GB) two decoders on a 4K HEVC remux took the app from about 120 MB to 245-270 MB and the TV down to 14 MB free,
+src/core/seekprev.c:104:/* a conversion opening (DTS, Dolby Vision): nothing read or made beside it but the finger's pictures until its stream
+src/core/seekprev.c:106:void sp_hold(int on) { if (spHold != on) { spHold = on; fprintf(stderr, "[seekprev] %s\n", on ? "a conversion opening: the pictures wait
+src/core/seekprev.c:183:   well ahead (60 % of the most seen) and not falling, at the pace the decodes cost (about a fifth of a small core) */
+src/core/seekprev.c:185:  if (spHold) return 0; /* (a conversion opening: sp_hold) */
+src/core/seekprev.c:238:      long tot = 0; /* (a batch of about 4 MB at most, so it ends in seconds and a seek never waits on one) */
+src/core/seekprev.c:444:static void ctx_close(void) { spHold = 0; /* (the film gone: no conversion of it to wait for) */ pthread_mutex_lock(&gmu); Ctx *c = cur;
+src/core/seekprev.c:460:  c->W = mb >= 1500 ? 480 : 384; /* (a TV: a picture of about a third of the screen: 256 px came out blurred, magnified 2.7x) */
+src/core/seekprev.c:463:  { const char *dv = getenv("SB_PREV_MEM"); long m = dv ? atol(dv) : mb <= 0 ? 32 : mb < 800 ? 16 : mb < 1100 ? 24 : mb < 1600 ? 32 : mb
+src/core/coll.h:23:unsigned coll_version(void);
+src/core/update.h:3:   running version; a newer one shows the notice from the Settings icon, and Settings > About installs it
+src/core/update.h:12:const char *update_current(void);           /* the running version (appinfo.json) */
+src/core/update.h:13:const char *update_avail(void);             /* the newer version, or NULL */
+src/core/update.h:27:void  update_open(void);                    /* Settings > About */
+
+=== SRC TREE (depth 2) ===
+src
+src/core
+src/core/prevsrc.c
+src/core/castlink.h
+src/core/stremio.c
+src/core/sbdts.h
+src/core/store.h
+src/core/p2p.c
+src/core/mp4chap.h
+src/core/applog.c
+src/core/credits.h
+src/core/addons.c
+src/core/bgtrailer.h
+src/core/subs.c
+src/core/prevspike.h
+src/core/httpd.c
+src/core/traktwatch.h
+src/core/traktwatch.c
+src/core/theme.c
+src/core/audorig.h
+src/core/prevspike.c
+src/core/usb.c
+src/core/net.c
+src/core/traktrows.c
+src/core/rating.c
+src/core/seekprev.c
+src/core/i18n.h
+src/core/reviews.h
+src/core/subsync.c
+src/core/sbx.h
+src/core/away.h
+src/core/trailer.h
+src/core/coll.h
+src/core/stress.h
+src/core/homeslots.c
+src/core/trakt.h
+src/core/anim.h
+src/core/picsubs.h
+src/core/update.h
+src/core/sbengine.h
+src/core/cast.h
+src/core/cast.c
+src/core/httpd.h
+src/core/i18n.c
+src/core/taste.h
+src/core/taste.c
+src/core/tastectx.c
+src/core/forcedsubs.h
+src/core/app.c
+src/core/store.c
+src/core/traktrows.h
+src/core/subs.h
+src/core/sync.c
+src/core/sbx.c
+src/core/tmdb.h
+src/core/profiles.c
+src/core/textenc.h
+src/core/scrobble.h
+src/core/parental.h
+src/core/tastectx.h
+src/core/rating.h
+src/core/json.h
+src/core/homeslots.h
+src/core/sbrand.h
+src/core/waitlines.c
+src/core/sbrand.c
+src/core/theme.h
+src/core/crashrep.c
+src/core/addons.h
+src/core/scrobble.c
+src/core/notify.c
+src/core/profcarry.h
+src/core/stress.c
+src/core/video.h
+src/core/best.c
+src/core/waitlines.h
+src/core/logseal.c
+src/core/profcarry.c
+src/core/best.h
+src/core/keys.h

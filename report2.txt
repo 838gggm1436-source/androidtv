@@ -1,0 +1,152 @@
+=== اسم المطور / روابطه ===
+./setup-deps.sh:6:curl -fLO https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-3.6.2/mbedtls-3.6.2.tar.bz2
+./setup-deps.sh:8:curl -fL https://github.com/libsdl-org/SDL/releases/download/release-2.30.12/SDL2-2.30.12.tar.gz | tar -xz -C $P/mac
+./.github/workflows/build.yml:41:          curl -fsSL -O https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-3.6.2/mbedtls-3.6.2.tar.bz2
+./.github/workflows/build.yml:43:          curl -fsSL -O https://github.com/libsdl-org/SDL/releases/download/release-2.30.12/SDL2-2.30.12.tar.gz
+./assets/whatsnew.json:39:    "url": "https://ko-fi.com/simussu",
+./assets/whatsnew.json:40:    "github": "https://github.com/stremio-origin/androidtv"
+./README.md:13:<p align="center"><em>Stremio™ is a trademark of its owner. Stremio Origin is independent and unofficial, and is not affiliated with, endorsed by or sponsored by Stremio. Android is a
+./README.md:51:Install with the Downloader app, code **2557412**. Or open the APK from [Releases](https://github.com/stremio-origin/androidtv/releases) on your Android TV. Allow installs from unknown 
+./README.md:67:- <img src="docs/heart.svg" height="18" align="top"> Support the project / Request a feature: [Ko-fi](https://ko-fi.com/simussu) <img src="docs/heart.svg" height="18" align="top">
+./README.md:68:- Report bugs/issues: [stremio-origin/androidtv/issues](https://github.com/stremio-origin/androidtv/issues)
+./README.md:72:- The glass look: [liquid-glass-react](https://github.com/rdev/liquid-glass-react) by rdev; the app ships a modified version.
+./README.md:73:- Torrents: [Nuvio Engine](https://github.com/NuvioMedia/nuvio-engine) (GPL-3.0); the app ships a modified version.
+./README.md:74:- Country flags: [Twemoji](https://github.com/jdecked/twemoji) by Twitter, Inc. and other contributors (CC-BY 4.0).
+./README.md:75:- Video: [AndroidX Media3](https://github.com/androidx/media) (Apache-2.0), with [Jellyfin's FFmpeg audio decoder](https://github.com/jellyfin/jellyfin-androidx-media).
+./tests/dovi/README.txt:1:Dolby Vision RPU samples (metadata only, no picture or sound) from https://github.com/quietvoid/dovi_tool
+./src/core/update.c:39:/* this fork looks for its updates in its own GitHub repository (Fh4h7/<SB_REPO>), never in the original project's: the original's release would replace this build */
+./src/core/update.c:40:#define SB_UPD_OWNER "Fh4h7"
+./src/core/update.c:41:#define UPD_GH "https://api.github.com/repos/" SB_UPD_OWNER "/" SB_REPO "/releases?per_page=8"
+./src/screens/welcome.c:963:  const char *ok = codes ? (W.tipWant ? T("Support on Ko-fi") : T("Star on GitHub")) : at_keys() ? T("Show the code") : ctl && !best_on() ? (best_speed_busy() ? T("Measurin
+./src/screens/logcard.c:34:static const char *issues_url(void) { return strstr(plat_device_name(), "Android") ? "https://github.com/stremio-origin/androidtv/issues/new" : "https://github.com/stremio-o
+./src/screens/settings.c:1026:  if (gh[0]) key_hint(L, ty + th + 16 + 20, K_OK, supWant ? T("Support on Ko-fi") : T("Star on GitHub"), f ? ACC_FG : WHITE_A(200), rtl);
+./src/ui/support.h:1:/* The project's two codes in one place: a coffee (Ko-fi) and the star on GitHub, one at a time (some phones read only
+./androidtv/app/src/main/java/org/libsdl/app/SDL.java:58:            // https://github.com/KeepSafe/ReLinker for ReLinker's repository.
+./tools/dovi/Cargo.lock:8:source = "registry+https://github.com/rust-lang/crates.io-index"
+./tools/dovi/Cargo.lock:14:source = "registry+https://github.com/rust-lang/crates.io-index"
+./tools/dovi/Cargo.lock:20:source = "registry+https://github.com/rust-lang/crates.io-index"
+./tools/dovi/Cargo.lock:32:source = "registry+https://github.com/rust-lang/crates.io-index"
+./tools/dovi/Cargo.lock:41:source = "registry+https://github.com/rust-lang/crates.io-index"
+./tools/dovi/Cargo.lock:50:source = "registry+https://github.com/rust-lang/crates.io-index"
+./tools/dovi/Cargo.lock:56:source = "registry+https://github.com/rust-lang/crates.io-index"
+./tools/dovi/Cargo.lock:69:source = "registry+https://github.com/rust-lang/crates.io-index"
+./tools/dovi/Cargo.lock:75:source = "registry+https://github.com/rust-lang/crates.io-index"
+./tools/dovi/Cargo.lock:88:source = "registry+https://github.com/rust-lang/crates.io-index"
+./tools/dovi/Cargo.lock:94:source = "registry+https://github.com/rust-lang/crates.io-index"
+./tools/dovi/Cargo.lock:100:source = "registry+https://github.com/rust-lang/crates.io-index"
+./tools/build-ffmpeg.sh:106:echo "libdovi (dolby_vision 3.3.2, MIT, https://github.com/quietvoid/dovi_tool) and its dependencies, linked statically into libsbdts; their licenses are here. Exact versio
+./tools/homebrew/full_description.html:12:<p>Support the project / Request a feature: ko-fi.com/simussu</p>
+./tools/release.sh:17:SRC="https://github.com/stremio-origin/webos"
+./tools/build-engine.sh:21:if [ ! -d "$SRC/.git" ]; then git clone -q https://github.com/NuvioMedia/nuvio-engine "$SRC"; fi
+./tools/build-engine.sh:31:  git clone -q https://github.com/arvidn/libtorrent.git "$DEPS/nuvio_libtorrent-src"
+./scan2.sh:5:grep -rnIiE $EX "Fh4h7|github\.com/|gitlab\.com/|ko-fi|patreon|paypal|buymeacoffee|donate|sponsor" . | cut -c1-200 | head -60
+
+=== بطاقة الدعم: من يستدعيها ===
+src/core/app.c:315:  { extern int welcome_is_open(void), supportcard_covers(void), crashcard_covers(void); if (welcome_is_open() || supportcard_covers() || crashcard_covers()) y -= 92; } /* (with the 
+src/core/app.c:1183:  btr_tick(dt); lpk_tick(dt); { extern void profiles_tick(void), profcarry_tick(void), face_tick(float); profiles_tick(); profcarry_tick(); face_tick(dt); } whos_tick(); welcome_ti
+src/core/app.c:1308:  { extern int supportcard_covers(void), crashcard_covers(void); if ((supportcard_covers() || crashcard_covers()) && app_overlay && app_overlay->draw) { app_overlay->draw(); return
+src/core/supcard.c:1:/* The support card's timing (see supcard.h) */
+src/core/supcard.c:2:#include "core/supcard.h"
+src/core/supcard.h:3:   +50, then +100 every time (the table GAPS in supcard.c). It stays due until it has shown; "Don't show again" ends
+src/screens/welcome.c:17:#include "screens/supportcard.h"
+src/screens/welcome.c:830:/* the codes to support it and to star it: the support card as the app shows it (supportcard.c, drawn by itself), larger
+src/screens/welcome.c:834:  float k = 1.16f, e = eo(0, 0.6f, t); gfx_scale_push(k, k, SB_W / 2, SB_H / 2); gfx_opacity_push(e); supportcard_picture(W.tipK.v, t); gfx_opacity_pop(); gfx_scale_pop();
+src/screens/supportcard.h:1:/* The support card: a thank-you with the project's two codes, on Home every 5th start (see supportcard.c) */
+src/screens/supportcard.h:4:void supportcard_start(int autoReload); /* once, at start: counts a real start */
+src/screens/supportcard.h:5:void supportcard_tick(void);            /* every frame: shows it when due and Home is still */
+src/screens/supportcard.h:6:int  supportcard_open(void);
+src/screens/supportcard.h:7:int  supportcard_covers(void);      /* fully in: the page under it is hidden (not drawn) */
+src/screens/supportcard.h:8:void supportcard_picture(float sel, double t); /* the guide's picture of it: the card alone, sel the code showing (0 the coffee, 1 GitHub), t s since it came in */
+src/screens/supportcard.h:9:int  supportcard_fit_check(const char *assetDir); /* development: every language measured against the card; returns how many don't fit */
+src/screens/supportcard.c:1:/* The support card (core/supcard.c says when): on Home once the app has been still a moment, never over a film, a
+src/screens/supportcard.c:5:   between the coffee and GitHub (Left / Right pick a side too), Back closes (core/supcard.c walks the keys,
+src/screens/supportcard.c:6:   tests/supcard checks them). The same on every platform: the phone draws it with its own scale. */
+src/screens/supportcard.c:7:#include "screens/supportcard.h"
+src/screens/supportcard.c:11:#include "core/supcard.h"
+src/screens/supportcard.c:43:static struct { SupFocus fs; int open, closing, shown; double openAt, closeAt, forceAt, pressAt; Tween sel, in, ringA, nvA; Nudge nudge; Orbs co; char url[300], urlS[160],
+src/screens/supportcard.c:60:void supportcard_start(int autoReload) { supc_start(supc_store(), autoReload); if (getenv("SB_SUPPORTCARD")) C.forceAt = 3; } /* (development: SB_SUPPORTCARD=1, on Home af
+src/screens/supportcard.c:61:int  supportcard_open(void) { return C.open; }
+src/screens/supportcard.c:64:int  supportcard_covers(void) { return C.open && !C.closing && C.in.v >= 0.999f && glass.ok && glass.a.v >= 0.999f; }
+src/screens/supportcard.c:73:    fprintf(stderr, "[supcard-selftest] %s: the close fade drew %d frames; closed, it added %d hit areas\n", ok ? "passed" : "FAILED", fadeDraws, added); exit(ok ? 0 : 3);
+src/screens/supportcard.c:74:  else if (app_now() > 40) { fprintf(stderr, "[supcard-selftest] FAILED: the card did not show and close\n"); exit(3); } }
+src/screens/supportcard.c:75:void supportcard_tick(void) {
+src/screens/supportcard.c:167:void supportcard_picture(float sel, double t) {
+src/screens/supportcard.c:176:int supportcard_fit_check(const char *assetDir) {
+
+=== التحديثات ===
+src/core/seekprev.c:772:   releases (another encode: another keyframe count, so another file), each kept with its keyframe times beside it
+src/core/seekprev.c:855:/* the same-cut rules and the reuse across releases, on made-up releases of a 40-minute episode: its scene cuts
+src/core/update.h:10:void        update_check(int manual);       /* manual: now, with a toast for "latest" / "could not check" */
+src/core/update.h:13:const char *update_avail(void);             /* the newer version, or NULL */
+src/core/update.h:27:void  update_open(void);                    /* Settings > About */
+src/core/app.c:580:  if (i == NAV_SET && update_avail()) { float bx = rtl ? hc - 20 : hc + 20, by = 50 + 18; gfx_circle(bx, by, 7.5f, PAGE); gfx_circle(bx, by, 4.5f, ACC2); } /* an update is waiting *
+src/core/video.h:16:void   video_unload(void);                   /* releases the decoder now */
+src/core/update.c:41:#define UPD_GH "https://api.github.com/repos/" SB_UPD_OWNER "/" SB_REPO "/releases?per_page=8"
+src/core/update.c:71:const char *update_avail(void) { return U.has ? U.avail.ver : NULL; }
+src/core/update.c:150:static void on_releases(int st, const unsigned char *body, size_t len, void *ud) {
+src/core/update.c:172:  done(has ? &best : NULL, manual); (void)on_manifest; /* (Android TV: its releases only; the Homebrew manifest holds a webOS package) */
+src/core/update.c:177:void update_check(int manual) {
+src/core/update.c:183:  net_get_timeout(gh ? gh : UPD_GH, 15000, on_releases, (void *)(size_t)manual);
+src/core/update.c:229:  if (!U.has) { update_check(1); return; }
+src/core/update.c:252:void update_open(void) {
+src/core/update.c:258:int update_notice_key(void) { if (!U.pill || U.pa.v < 0.5f) return 0; if (U.kind == 1) notice_ok(); else update_open(); return 1; } /* the red key while a notice is out: straight
+src/core/update.c:269:    if (k == K_OK) { if (U.kind == 1) notice_ok(); else update_open(); return 1; }
+src/core/update.c:277:static void pill_click(int a, int b) { (void)a; (void)b; if (U.kind == 1) notice_ok(); else update_open(); }
+src/core/update.c:328:  if (!U.started && app_now() > 8 && app_splash_done && !player_open() && app_idle() > 1) { U.started = 1; nextAt = app_now() + 6 * 3600; forceCheck = 1; update_check(0); forceCh
+src/core/update.c:329:  else if (U.started && nextAt && app_now() >= nextAt && !player_open() && app_idle() > 1 && U.state != UPD_CHECKING && U.state != UPD_INSTALLING) { nextAt = app_now() + 6 * 3600
+src/platform/androidtv/plat_atv.c:41:  (*e)->ReleaseStringUTFChars(e, s, u);
+src/platform/androidtv/plat_atv.c:50:  crashrep_ctx("audio", "%s", l); (*e)->ReleaseStringUTFChars(e, s, l); return JNI_TRUE; }
+src/platform/androidtv/plat_atv.c:53:  crashrep_set_net(l); (*e)->ReleaseStringUTFChars(e, s, l); return JNI_TRUE; }
+src/platform/androidtv/plat_atv.c:111:void atv_jstr(JNIEnv *e, jstring s, char *out, size_t cap) { out[0] = 0; if (!s) return; const char *c = (*e)->GetStringUTFChars(e, s, NULL); if (c) { snprintf(ou
+src/platform/androidtv/iptv_atv.c:32:  const char *c = (*e)->GetStringUTFChars(e, s, NULL); char *out = c && *c ? strdup(c) : NULL; if (c) (*e)->ReleaseStringUTFChars(e, s, c); (*e)->DeleteLocalRef(e,
+src/screens/settings.c:229:  int n = 0; const char *av = update_avail(); int st = update_state(); aboutSeen = update_serial();
+src/screens/settings.c:633:      else if (!strcmp(op->k, "__support")) { if (welcome_github_url()[0]) { supWant = !supWant; tween_to(&supK, (float)supWant, 0.5f, EASE_IN_OUT); orbs_pulse(supWant ? ORB
+src/screens/settings.c:976:  int rtl = app_rtl(), al = rtl ? ALIGN_RIGHT : ALIGN_LEFT; float h = about_h(); const char *av = update_avail(); int st = update_state();
+src/screens/settings.c:1144:    line(T(c->lb), (rtl ? cx + CATW - 70 : cx + 70) + nx, y + ny, 64, 27, 600, tc, -0.2f, CATW - 90 - (c->opts == supS && update_avail() ? 30 : 0), al);
+src/screens/settings.c:1145:    if (c->opts == supS && update_avail()) gfx_circle((rtl ? cx + 22 + 5 : cx + CATW - 22 - 5) + nx, y + 32 + ny, 5, f ? ACC_FG : ACC2); /* an update is waiting */
+
+=== رفع السجلات للمطور ===
+src/core/applog.c:53:   exact build its addresses belong to (getlogs.js names them only from that build's symbols) */
+src/core/applog.c:60:  static char rev[16]; if (buildId[10] == '.') { if (!rev[0]) { int n = 0; for (const char *c = SB_GITREV; *c && n < 12 && ((*c >= '0' && *c <= '9') || (*c >= 'a' && *c <= 'f')); 
+src/core/applog.c:423:static const char *api_base(void) { const char *r = getenv("SB_LOGS_RELAY"); return r ? r : "https://api.telegra.ph"; } /* development: a local stand-in */
+src/core/applog.c:443:  else { const char *why = r || status == 200 ? "relay" : "net"; fprintf(stderr, "[logs] share failed: %s (%d)\n", why, status); share_set(-1, why); } /* (the site answered but r
+src/core/applog.c:448:  if (!cJSON_IsString(t) || !*t->valuestring) { cJSON_Delete(r); const char *why = status == 200 ? "relay" : "net"; fprintf(stderr, "[logs] share failed: %s (%d)\n", why, status)
+src/core/applog.c:460:static void os_label(char *out, size_t cap) { /* "webOS 6.3.1" for the relay's list (the full line is in the sealed text) */
+src/core/applog.c:463:/* the sealed logs straight to the developer's relay (<relay>/l), with the code the viewer sees and what they picked;
+src/core/applog.c:465:static int relay_post(const char *url, const char *code, const char *page) {
+src/core/applog.c:468:  snprintf(h[0], 160, "Content-Type: text/plain"); snprintf(h[1], 160, "X-SB-App: stremio-origin"); snprintf(h[2], 160, "X-SB-Platform: %s", crashrep_platform());
+src/core/applog.c:469:  snprintf(h[3], 160, "X-SB-Version: %s", ver); snprintf(h[4], 160, "X-SB-Build: %.12s", applog_build_id()); snprintf(h[5], 160, "X-SB-Code: %s", code);
+src/core/applog.c:470:  snprintf(h[6], 160, "X-SB-Device: %s", dev); snprintf(h[7], 160, "X-SB-Reason: %s", rs); snprintf(h[8], 160, "X-SB-Screen: %s", sc); snprintf(h[9], 160, "X-SB-OS: %s", os);
+src/core/applog.c:471:  snprintf(h[10], 160, "X-SB-Arch: %s", crashrep_arch()); snprintf(h[11], 160, "X-SB-Form: %s", crashrep_form()); /* (as the crash reports say them) */
+src/core/applog.c:486:  if (lu[0]) { int st = relay_post(lu, SH.code, page); /* (SH.code: set before the job, only it writes it) */
+src/core/applog.c:488:    fprintf(stderr, "[logs] the relay did not take it (%d): the old way\n", st); } /* (full for today, a stopped version, no answer: the code still works, the old way) */
+src/core/crashrep.c:4:   (the relay asked this version to stop). The consent: the setting "crashReports" ("true", "false", absent = never
+src/core/crashrep.c:6:#include "sbkeys.h" /* SB_CRASH_URL: the relay's address, from the private keys file (tools/build.sh); empty: off */
+src/core/crashrep.c:31:#define SB_CRASH_URL "" /* the relay's address (tools/crashrelay/README.md); empty: no reports from this build */
+src/core/crashrep.c:33:/* the platform as the relay knows it, from the build's target (never "unknown": the relay refuses that) */
+src/core/crashrep.c:79:static char sig[80], crashLine[40], kind[8] = "crash"; /* kind: crash, hang, kill or start (the relay groups them apart) */
+src/core/crashrep.c:83:/* Share logs' address on the same relay (its /l beside the reports' /r); "" when this build has none. A run that
+
+=== welcome.c حول الأسطر 110-118 ===
+    { "Open Search: the code is under the keyboard", "Scan it with your phone\xe2\x80\x99s camera", "Type there and it lands on the TV" },
+    { "nav_search", "g_phone", "g_wifi" }, PV_PHONE, 0 },
+  { "Your keys", "Two keys bring more. OK shows the code for one; you can always add them later in Settings \xe2\x80\xba Keys.",
+    { "TMDB: titles and descriptions in your language, and its reviews", "Trakt: the rating, how people spread theirs, and their comments" },
+    { "set_lang", "reviews" }, PV_YOURKEYS, 0 },
+  { "Thank you", "Made by one person in free time. No ads and no tracking.",
+    { "Something wrong? Settings \xe2\x80\xba About \xe2\x80\xba Share logs", "Enjoying it? Support it, or star it on GitHub" },
+    { "g_bug", "g_heart" }, PV_THANKS, 0 },
+};
+#define NTOUR (int)(sizeof TOUR / sizeof TOUR[0])
+static int ykOff; /* the keys page's first step, when TMDB is built in: Trakt's */
+typedef struct { char t[120], x[300]; const char *ic; char icn[24]; int nt, nx; } News;
+static struct {
+
+=== أسماء في appinfo / pkg ===
+2:  "id": "tv.stremioorigin.app",
+4:  "vendor": "F1",
+
+=== حزمة الأندرويد ===
+androidtv/app/build.gradle:17:    namespace 'app.stremioorigin.tv'
+androidtv/app/build.gradle:21:        applicationId APP_ID
+androidtv/app/src/main/AndroidManifest.xml:85:        <provider android:name="app.stremioorigin.tv.ApkProvider" android:authorities="${applicationId}.apk" android:exported="false" android:grantUriPerm
