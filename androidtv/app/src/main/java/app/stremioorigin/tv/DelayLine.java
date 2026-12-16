@@ -88,7 +88,7 @@ final class DelayLine {
                     System.arraycopy(in, off + done, ring, w, count);
                     done += count; w = (w + count) % cap;
                 } else {
-                    int count = Math.min(Math.min(n - done, cap - w), cap - r);
+                    int count = Math.min(Math.min(Math.min(n - done, delayBytes), cap - w), cap - r);
                     System.arraycopy(ring, r, out, outOff + done, count);
                     System.arraycopy(in, off + done, ring, w, count);
                     done += count; w = (w + count) % cap; r = (r + count) % cap;
