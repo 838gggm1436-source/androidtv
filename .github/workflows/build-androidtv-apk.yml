@@ -1,6 +1,9 @@
 name: Build Android TV APK
 
 on:
+  push:
+    branches:
+      - iptv-only
   workflow_dispatch:
 
 permissions:
