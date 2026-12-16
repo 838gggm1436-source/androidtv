@@ -68,10 +68,32 @@ final class DelayLine {
         long src0 = total - delayBytes;                         /* where the first byte out is read from (negative: before the start) */
         int silent = (int) Math.max(0L, Math.min((long) n, -src0));
         int r = src0 + silent >= 0 ? (int) ((src0 + silent) % cap) : 0;
-        for (int i = 0; i < n; i++) {
-            ring[w] = in[off + i]; if (++w == cap) w = 0;       /* the new byte is kept, */
-            if (i < silent) out[outOff + i] = 0;                /* and the one from delayBytes ago leaves (or silence, before there is one) */
-            else { out[outOff + i] = ring[r]; if (++r == cap) r = 0; }
+        if (delayBytes == 0) {
+            /* No shift: pass the samples through, but keep history so a later shift can take effect immediately. */
+            System.arraycopy(in, off, out, outOff, n);
+            int done = 0;
+            while (done < n) {
+                int count = Math.min(n - done, cap - w);
+                System.arraycopy(in, off + done, ring, w, count);
+                done += count; w = (w + count) % cap;
+            }
+        } else {
+            /* Copy whole contiguous spans instead of looping once per byte on the audio thread. The ring has headroom
+               beyond the requested delay, so each source span is copied out before its destination span is overwritten. */
+            int done = 0;
+            while (done < n) {
+                if (done < silent) {
+                    int count = Math.min(Math.min(n - done, silent - done), cap - w);
+                    java.util.Arrays.fill(out, outOff + done, outOff + done + count, (byte) 0);
+                    System.arraycopy(in, off + done, ring, w, count);
+                    done += count; w = (w + count) % cap;
+                } else {
+                    int count = Math.min(Math.min(n - done, cap - w), cap - r);
+                    System.arraycopy(ring, r, out, outOff + done, count);
+                    System.arraycopy(in, off + done, ring, w, count);
+                    done += count; w = (w + count) % cap; r = (r + count) % cap;
+                }
+            }
         }
         if (fadeLeft > 0) {   /* the first bytes after a change: the old place's sound fading out under the new one's */
             long t0 = total; int m = Math.min(n, fadeLeft);
