@@ -32,12 +32,13 @@
 #define SCOLS 6
 #define SMAX 60
 #define NCAT 24
-#define SGC 4
-#define SROWH 456.0f   /* the scroll step per row (the web's; its rows lie 420 apart) */
+#define SGC 7
+#define SROWH 420.0f   /* the scroll step per row (the web's; its rows lie 420 apart) */
 #define SPITCH 420.0f  /* a poster (354) and the space under it (66) */
 #define LEFT_X 72.0f
 #define TOP_Y 132.0f
-#define RIGHT_X (72.0f + 620)
+#define RIGHT_X LEFT_X
+#define COLP ((SB_W - 144.0f - 236) / (SGC - 1))
 #define GRID_W (SB_W - 72 - RIGHT_X)
 static struct {
   int zone; /* 0 kb (kr -1: the bar's keyboard button), 1 sug, 2 res */ int typing; /* the system keyboard types into the field */ int kr, kc, si, ri; char q[48]; unsigned tok; int built;
@@ -93,13 +94,13 @@ static void type_key(int ki) {
   else if (ki == NK + 2) q[0] = 0;                                                  /* clear */
   set_q(q);
 }
-static void slot_xy(int i, float *x, float *y) { *x = app_rtl() ? SB_W - RIGHT_X - 236 - (i % SGC) * 272 : RIGHT_X + (i % SGC) * 272; *y = (i / SGC) * SPITCH; }
+static void slot_xy(int i, float *x, float *y) { *x = app_rtl() ? SB_W - RIGHT_X - 236 - (i % SGC) * COLP : RIGHT_X + (i % SGC) * COLP; *y = (i / SGC) * SPITCH; }
 static void card_xy(int i, float *x, float *y) { float tx, ty; slot_xy(i, &tx, &ty); if (!S.cs[i].moveAt) { *x = tx; *y = ty; return; }
   float p = (float)((app_now() - S.cs[i].moveAt) / 0.3); if (p >= 1) { S.cs[i].moveAt = 0; *x = tx; *y = ty; return; } p = 1 - powf(1 - p, 3); *x = S.cs[i].x0 + (tx - S.cs[i].x0) * p; *y = S.cs[i].y0 + (ty - S.cs[i].y0) * p; }
 static int is_coll(const Item *it) { return !strcmp(it->type, "collection"); }
 static void results_draw_state(void) {
   if (S.ri >= S.items.n) S.ri = S.items.n ? S.items.n - 1 : 0; if (S.si >= S.nsug) S.si = S.nsug ? S.nsug - 1 : 0;
-  if (S.zone == 2 && !S.items.n) S.zone = 0; if (S.zone == 1 && !S.nsug) S.zone = 0;
+  if (S.zone == 2 && !S.items.n) S.zone = 0; if (S.zone == 0) S.kr = -1; if (S.zone == 1 && !S.nsug) S.zone = 0;
 }
 /* the same title from two sources (an IMDb id and another addon's id): the same kind, name and year */
 static int same_title(const Item *a, const Item *b) { return !strcmp(a->id, b->id) || (!strcmp(a->type, b->type) && !strcasecmp(a->name, b->name) && !strncmp(a->metaLine, b->metaLine, 4)); }
@@ -125,7 +126,7 @@ static int build(Item *out) { int n = 0;
 static void show(Item *out, int n) { double now = app_now(); __typeof__(S.cs) ncs; double nb[SMAX];
   for (int i = 0; i < n; i++) { int j = -1; for (int q = 0; q < S.items.n; q++) if (!strcmp(out[i].id, S.items.items[q].id)) { j = q; break; }
     if (j >= 0) { float x, y, tx, ty; card_xy(j, &x, &y); slot_xy(i, &tx, &ty); ncs[i] = S.cs[j]; ncs[i].x0 = x; ncs[i].y0 = y; ncs[i].moveAt = (fabsf(x - tx) > 1 || fabsf(y - ty) > 1) ? now : 0; nb[i] = S.born[j]; }
-    else { memset(&ncs[i], 0, sizeof ncs[i]); nb[i] = now + 0.035 * i; } } /* (new ones: one after another, from the first) */
+    else { memset(&ncs[i], 0, sizeof ncs[i]); nb[i] = now; } } /* (new ones: one after another, from the first) */
   for (int q = 0; q < S.items.n; q++) { int stay = 0; for (int i = 0; i < n; i++) if (!strcmp(out[i].id, S.items.items[q].id)) stay = 1;
     if (!stay && S.ngh < SMAX && now >= S.born[q]) { float x, y; card_xy(q, &x, &y); S.gh[S.ngh].it = S.items.items[q]; snprintf(S.gh[S.ngh].pu, sizeof S.gh[S.ngh].pu, "%s", S.pu[q]); S.gh[S.ngh].x = x; S.gh[S.ngh].y = y; S.gh[S.ngh].goneAt = now; S.ngh++; } }
   memcpy(S.cs, ncs, sizeof(ncs[0]) * (size_t)n); memcpy(S.born, nb, sizeof(double) * (size_t)n);
@@ -136,7 +137,7 @@ static void merge(void) {
   Item *out = calloc(SMAX, sizeof(Item)); int n = build(out);
   int all = S.topDone && !S.catPending && S.collDone; for (int c = 0; c < S.ncat; c++) all = all && S.catDone[c];
   if (S.staged) { char pu[512]; for (int i = 0; i < n && i < 12; i++) { sb_poster_of(&out[i], pu, sizeof pu); if (pu[0]) img_prefetch(pu, 236, 354); } /* (the posters on their way in reading order, before they show) */
-    if (!(S.topDone && (all || (S.firstAt > 0 && app_now() - S.firstAt >= 0.35)))) { free(out); S.loading = 1; S.final = 0; return; }
+    if (!(all || n > 0)) { free(out); S.loading = 1; S.final = 0; return; }
     S.staged = 0; show(out, n); }
   else { Item *keep = calloc(SMAX, sizeof(Item)); int m = 0; for (int i = 0; i < S.items.n && m < SMAX; i++) keep[m++] = S.items.items[i]; /* (shown already: late answers only add at the end) */
     for (int i = 0; i < n && m < SMAX; i++) { int dup = 0; for (int d = 0; d < m; d++) if (same_title(&keep[d], &out[i])) dup = 1; if (!dup) keep[m++] = out[i]; }
@@ -231,38 +232,33 @@ static int key(int k) {
   if (S.typing) { /* the system keyboard: Enter to the results, Backspace a letter (none left: done), an arrow done */
     if (k == K_OK) { kbd_stop(); if (S.items.n) { S.zone = 2; S.ri = 0; } return 1; }
     if (k == K_BACK) { if (S.q[0]) { type_key(NK + 1); return 1; } kbd_stop(); return 1; }
+    if (k == K_PLAYPAUSE) return 1; /* the space bar: its letter arrives through text_in, it must not close the keyboard */
     kbd_stop(); }
-  if (S.zone == 0 && S.kr < 0) { /* the bar's keyboard button */
-    if (k == K_OK) { kbd_start(); return 1; }
-    if (k == K_DOWN) { S.kr = 0; return 1; }
-    if (k == K_UP) { topnav_focus(); return 1; }
-    if (k == K_BACK) return 0;
-    nudge_start(&S.nudge, k); return 1; }
-  if (S.zone == 0) { kbd_start(); return 1; }
+  (void)rows; (void)kr0; (void)kc0;
   if (S.zone == 0) {
-    if (k == K_LEFT) { if (S.kr == rows) S.kc = S.kc >= 2 ? S.kc - 2 : 0; else S.kc = S.kc > 0 ? S.kc - 1 : 0; }
-    else if (k == K_RIGHT) { int edge = S.kr == rows ? S.kc >= 4 : S.kc >= SCOLS - 1; if (edge) { if (S.nsug) { S.zone = 1; S.si = 0; } else if (S.items.n) { S.zone = 2; S.ri = 0; } } else S.kc = S.kc + (S.kr == rows ? 2 : 1) < SCOLS ? S.kc + (S.kr == rows ? 2 : 1) : SCOLS - 1; }
-    else if (k == K_UP) { if (S.kr > 0) S.kr--; else S.kr = -1; } /* (the top row: up to the bar's keyboard button) */
-    else if (k == K_DOWN) { if (S.kr < rows) S.kr++; }
-    else if (k == K_OK) type_key(key_at(S.kr, S.kc));
+    S.kr = -1;
+    if (k == K_OK) kbd_start();
+    else if ((k == K_RIGHT || k == K_DOWN) && S.items.n) { S.zone = 2; S.ri = 0; }
+    else if (k == K_UP) topnav_focus();
     else if (k == K_BACK) return 0;
-    if (k != K_OK && z0 == S.zone && kr0 == S.kr && kc0 == S.kc) nudge_start(&S.nudge, k); /* the key with its ring */
-  } else if (S.zone == 1) {
+    else nudge_start(&S.nudge, k);
+    return 1; }
+  if (S.zone == 1) {
     if (k == K_LEFT) { if (S.si > 0) S.si--; else S.zone = 0; }
     else if (k == K_RIGHT) { if (S.si < S.nsug - 1) S.si++; }
     else if (k == K_DOWN) { if (S.items.n) { S.zone = 2; S.ri = 0; } }
     else if (k == K_UP) { topnav_focus(); return 1; }
     else if (k == K_OK) { snprintf(S.q, sizeof S.q, "%.40s", S.sug[S.si]); S.livePending = 0; live(); }
-    else if (k == K_BACK) { S.zone = 0; return 1; }
+    else if (k == K_BACK) { S.zone = 0; S.kr = -1; return 1; }
     if (k != K_OK && z0 == S.zone && si0 == S.si) nudge_start(&S.nudge, k);
   } else {
     int r = S.ri / C, c = S.ri % C;
-    if (k == K_LEFT) { if (c > 0) S.ri--; else S.zone = 0; }
+    if (k == K_LEFT) { if (c > 0) S.ri--; else { S.zone = 0; S.kr = -1; } }
     else if (k == K_RIGHT) { if (c < C - 1 && S.ri < S.items.n - 1) S.ri++; }
-    else if (k == K_UP) { if (r > 0) S.ri -= C; else if (S.nsug) S.zone = 1; }
+    else if (k == K_UP) { if (r > 0) S.ri -= C; else if (S.nsug) S.zone = 1; else { S.zone = 0; S.kr = -1; } }
     else if (k == K_DOWN) { if (S.ri + C < S.items.n) S.ri += C; else if (r < (S.items.n - 1) / C) S.ri = S.items.n - 1; }
     else if (k == K_OK) { const Item *it = &S.items.items[S.ri]; if (is_lnk(it)) { play_link(); return 1; } if (is_coll(it)) { DetailParams dp; memset(&dp, 0, sizeof dp); dp.it = *it; app_go(SCR_SIM, &dp, 0); } else app_open_item(it); return 1; }
-    else if (k == K_BACK) { S.zone = 0; return 1; }
+    else if (k == K_BACK) { S.zone = 0; S.kr = -1; return 1; }
     if (z0 == S.zone && ri0 == S.ri) nudge_start(&S.nudge, k);
   }
   return 1;
@@ -289,7 +285,7 @@ static void tick(float dt) {
   float x, y, w; key_rect(key_at(S.kr, S.kc), &x, &y, &w);
   if (!S.kfShown) { tween_set(&S.kfx, x); tween_set(&S.kfy, y); tween_set(&S.kfw, w); S.kfShown = 1; } else { tween_to(&S.kfx, x, 0.14f, EASE_OUT); tween_to(&S.kfy, y, 0.14f, EASE_OUT); tween_to(&S.kfw, w, 0.14f, EASE_OUT); }
   int row = S.ri / SGC; tween_to(&S.gridY, -(row > 1 ? (row - 1) * SROWH : 0), 0.3f, EASE_OUT);
-  if (act && S.zone == 2 && S.ri < S.items.n) { float gx = (app_rtl() ? SB_W - RIGHT_X - 236 - (S.ri % SGC) * 272 : RIGHT_X + (S.ri % SGC) * 272), gy = row * SPITCH; ring_to(&S.ring, gx, gy, 0); } else ring_hide(&S.ring);
+  if (act && S.zone == 2 && S.ri < S.items.n) { float gx = (app_rtl() ? SB_W - RIGHT_X - 236 - (S.ri % SGC) * COLP : RIGHT_X + (S.ri % SGC) * COLP), gy = row * SPITCH; ring_to(&S.ring, gx, gy, 0); } else ring_hide(&S.ring);
 }
 static void ptr_off(void) { if (topNav.active) topNav.active = 0; }
 static void key_focus(int ki, int b) { (void)b; int kr = ki < NK ? ki / SCOLS : rows_of(), kc = ki < NK ? ki % SCOLS : (ki - NK) * 2; ptr_off(); if (S.zone != 0 || S.kr != kr || S.kc != kc) { S.zone = 0; S.kr = kr; S.kc = kc; } }
@@ -325,7 +321,7 @@ static void draw(void) {
     else if (i == NK) text_draw(T("Space"), x + w / 2 + nx, y + (66 - text_line_height(24)) / 2 + ny, 24, 700, fg, 0.4f, w - 16, ALIGN_CENTER);
     else icon_draw("backspace", x + w / 2 - 15 + nx, y + 18 + ny, 30, fg); }
   /* the QR for typing on the phone, under the keyboard (the code only where the TV has a network address) */
-  if (S.qrOk) { float qy = TOP_Y + 76 + 18 + (rows_of() + 1) * 74 + 30, qx = rtl ? SB_W - LEFT_X - 150 : LEFT_X;
+  if (S.qrOk && !S.items.n && !S.q[0]) { float qy = TOP_Y + 76 + 60, qx = rtl ? SB_W - LEFT_X - 150 : LEFT_X;
     if (!qr_draw(S.qrUrl, qx, qy, 150, 14, 8)) gfx_rrect(qx, qy, 150, 150, 14, WHITE_A(20));
     const char *t1 = T("Type on your phone"), *t2 = T("Scan with your phone's camera, then type there"); float tw = 552 - 150 - 22, lh2 = 31;
     static int n2; static unsigned n2Lg; if (n2Lg != i18n_gen()) { n2Lg = i18n_gen(); n2 = text_wrap_count(t2, tw, 3, 23, 400, 0); } /* once per language */
@@ -333,7 +329,7 @@ static void draw(void) {
     text_draw(t1, tx, ty, 24, 700, WHITE_A(255), 0, tw, rtl ? ALIGN_RIGHT : ALIGN_LEFT);
     text_draw_wrapped(t2, tx, ty + text_line_height(24) + 6 + (lh2 - text_line_height(23)) / 2, tw, 3, 23, 400, WHITE_A(191), 0, rtl ? ALIGN_RIGHT : ALIGN_LEFT, lh2); }
   /* the right side: hint, suggestions, the grid */
-  float rx = rtl ? SB_W - RIGHT_X : RIGHT_X, ry = TOP_Y; int al = rtl ? ALIGN_RIGHT : ALIGN_LEFT;
+  float rx = rtl ? SB_W - (LEFT_X + 584) : LEFT_X + 584, ry = TOP_Y + (76 - text_line_height(24)) / 2; int al = rtl ? ALIGN_RIGHT : ALIGN_LEFT;
   if (S.q[0] && (S.staged || (!S.items.n && !S.final))) { /* the loading line (a new query gathering: the results shown stay under it) */
     float lx = rtl ? rx - 220 : rx, ly = ry + 14; gfx_rrect(lx, ly, 220, 3, 2, WHITE_A(31)); gfx_clip_push(lx, ly, 220, 3);
     float ph = fmodf((float)app_now() / 1.1f, 1), p = ease_apply(EASE_IN_OUT, ph), sx = lx + 220 * 0.4f * (-1 + 3.5f * p);
@@ -343,8 +339,8 @@ static void draw(void) {
     if (hLg != i18n_gen() || hn != hs || strcmp(hq, S.shownQ)) { hLg = i18n_gen(); hn = hs; snprintf(hq, sizeof hq, "%s", S.shownQ);
       if (!S.q[0]) snprintf(h, sizeof h, "%s", T("Type to search films and series")); else if (hs == 2) snprintf(h, sizeof h, "%s", T("Search is unavailable right now. Try again in a moment"));
       else snprintf(h, sizeof h, "%s", T1(S.items.n ? "Results for “{q}”" : "No results for “{q}”", "q", S.shownQ)); }
-    text_draw(h, rx, ry, 24, 600, WHITE_A(191), 0, GRID_W, al); }
-  ry += text_line_height(24) + 18;
+    text_draw(h, rx, ry, 24, 600, WHITE_A(191), 0, GRID_W - 584, al); }
+  ry = TOP_Y + 76 + 4; rx = rtl ? SB_W - RIGHT_X : RIGHT_X;
   if (S.nsug) { float cx = 0, xs[6], ws[6]; static char sw[6][128]; static float swW[6]; /* each suggestion measured once */
     for (int i = 0; i < S.nsug; i++) { if (strcmp(sw[i], S.sug[i])) { snprintf(sw[i], sizeof sw[i], "%s", S.sug[i]); swW[i] = text_width(S.sug[i], 24, 600, 0); } ws[i] = swW[i] + 40; if (ws[i] > 340) ws[i] = 340; xs[i] = cx; cx += ws[i] + 12; }
     float want = S.sugX.v; if (S.zone == 1) { float L = xs[S.si] + want; if (L < 0) want -= L; else if (L + ws[S.si] > GRID_W) want -= L + ws[S.si] - GRID_W; } tween_to(&S.sugX, want, 0.25f, EASE_OUT); /* the focused one whole */
@@ -353,7 +349,7 @@ static void draw(void) {
       float nx = f ? nudge_x(&S.nudge) : 0; hit_add(x, ry, ws[i], h, sug_focus, NULL, i, 0); gfx_rrect(x + nx, ry, ws[i], h, 24, f ? WHITE_A(255) : WHITE_A(18)); text_draw(S.sug[i], x + 20 + nx, ry + 10, 24, 600, f ? RGB(17, 17, 17) : WHITE_A(209), 0, ws[i] - 40, ALIGN_LEFT); }
     gfx_clip_pop(); ry += 60; }
   gfx_offset_pop(); gfx_offset_push(0, 0); /* the grid: no rise, it only fades in with the screen */
-  float gy = ry + 10; gfx_clip_push(rtl ? rx - GRID_W - 22 : rx - 22, gy - 8, GRID_W + 44, 828); /* (room for the focused poster to grow) */
+  float gy = ry + 10; gfx_clip_push(rtl ? rx - GRID_W - 22 : rx - 22, gy - 8, GRID_W + 44, SB_H - gy + 8); /* (room for the focused poster to grow) */
   gfx_opacity_push(1); gfx_offset_push(nudge_x(&S.nudge) * (S.zone == 2), nudge_y(&S.nudge) * (S.zone == 2) + gy + 12 + S.gridY.v);
   int fi = act && S.zone == 2 && S.ri < S.items.n ? S.ri : -1; float hp = app_hold_progress(); double now = app_now();
   /* the posters show in reading order: each once it is in and the one before it shows (1.2 s after the results came,
@@ -362,16 +358,16 @@ static void draw(void) {
   for (int i = 0; i < S.items.n && i < SMAX; i++) { const Item *it = &S.items.items[i]; const TmdbLoc *L = is_coll(it) || is_lnk(it) ? NULL : tmdb_loc(it->type, it->id, 1); /* translated poster and name, in place when they land */
     srcs[i] = is_lnk(it) ? "" : L && L->poster && L->poster[0] ? L->poster : S.pu[i]; tex[i] = srcs[i][0] ? img_get_shaped(srcs[i], 236, 354, 16, 0) : 0;
     int in = tex[i] || !srcs[i][0] || img_shaped_failed(srcs[i], 236, 354, 16, 0);
-    if (!S.cs[i].revealAt && in) { double prev = i ? S.cs[i - 1].revealAt : 0; if (!i || prev > 0 || now - S.swapAt > 1.2) S.cs[i].revealAt = fmax(fmax(now, S.born[i]), prev + 0.05); } }
+    if (!S.cs[i].revealAt && in) S.cs[i].revealAt = fmax(now, S.born[i]); }
   for (int g = 0; g < S.ngh; g++) { float ga = 1 - (float)((now - S.gh[g].goneAt) / 0.18); if (ga <= 0) continue; /* (leaving: a short fade where it was) */
     gfx_opacity_push(ga); GLuint t = S.gh[g].pu[0] ? img_get_shaped(S.gh[g].pu, 236, 354, 16, 0) : 0; if (t) ph_picture(t, S.gh[g].x, S.gh[g].y, 236, 354, 16, WHITE_A(255)); else ph_surface(S.gh[g].x, S.gh[g].y, 236, 354, 16);
     text_draw(S.gh[g].it.name, rtl ? S.gh[g].x + 236 - 2 : S.gh[g].x + 2, S.gh[g].y + 354 + 12, 25, 600, WHITE_A(217), 0, 232, al); gfx_opacity_pop(); }
   for (int pass = 0; pass < 2; pass++) for (int i = 0; i < S.items.n && i < SMAX; i++) { if ((i == fi) != pass) continue; /* the focused poster last, over its neighbours as it grows */
     float x, y; card_xy(i, &x, &y); const Item *it = &S.items.items[i]; const TmdbLoc *L = is_coll(it) || is_lnk(it) ? NULL : tmdb_loc(it->type, it->id, 1);
-    float ba = (float)((now - S.born[i]) / 0.24); if (ba <= 0) continue; ba = ba >= 1 ? 1 : 1 - powf(1 - ba, 2); if (ba < 1) gfx_opacity_push(ba); /* (its own fade, once, after the one before) */
+    float ba = (float)((now - S.born[i]) / 0.1); if (ba <= 0) continue; ba = ba >= 1 ? 1 : 1 - powf(1 - ba, 2); if (ba < 1) gfx_opacity_push(ba); /* (its own fade, once, after the one before) */
     if (pass) x += app_card_shake_dx(); /* (a collection held: it shakes softly) */
     unsigned long long lk = lift_key(&S, i); lift_begin(lk, pass, pass && !is_coll(it) ? hp : 0, x, y, 236, 354, 16);
-    float ra = S.cs[i].revealAt > 0 ? (float)((now - S.cs[i].revealAt) / 0.22) : 0; ra = ra <= 0 ? 0 : ra >= 1 ? 1 : ra * ra * (3 - 2 * ra);
+    float ra = S.cs[i].revealAt > 0 ? (float)((now - S.cs[i].revealAt) / 0.1) : 0; ra = ra <= 0 ? 0 : ra >= 1 ? 1 : ra * ra * (3 - 2 * ra);
     int gone = !srcs[i][0] || (tex[i] == 0 && img_shaped_failed(srcs[i], 236, 354, 16, 0)); /* (no poster to be had: its stand-in, never an empty card) */
     if (is_lnk(it)) { char nm[200]; link_label(nm, sizeof nm); /* a link: the play mark on the app's glass, what it is under it */
       gfx_rrect(x, y, 236, 354, 16, WHITE_A(pass ? 40 : 24)); gfx_ring(x, y, 236, 354, 16, 1.2f, WHITE_A(40));

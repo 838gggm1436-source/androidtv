@@ -623,10 +623,10 @@ static void set_emb_sub(int n) {
     picPend = n + 1; fprintf(stderr, "[subs] chose embedded #%d (pictures): a moment, the decoders are being looked for\n", n); refresh_tray(4); return; }
   if (pic && P.dts.conv && !ours) { toast(T("Couldn\xe2\x80\x99t load these subtitles"), 3000, NULL); return; } /* (converted here: that stream carries no subtitle track; what is on stays, untouched) */
   sync_stop(0); snprintf(P.curSub, sizeof P.curSub, "emb:%d", n); subs_free(P.cues, P.ncues); P.cues = NULL; P.ncues = 0; sub_begin();
-  if (ours) { SL.mkv = 1; SL.tv = 0; P.txtAgain = 0; video_select_text(-1); mkv_select(mkv, n); fprintf(stderr, "[subs] chose embedded #%d (pictures): read from the file, drawn here\n", n); } /* (pics_sync opens the decoder) */
-  else if (P.mkvTracksOk && mkv && !pic) { SL.mkv = 1; video_select_text(-1); mkv_select(mkv, n); fprintf(stderr, "[subs] chose embedded #%d: read from the file\n", n); } /* shown once its lines are read */
+  if (ours && !tv_has_text(n)) { SL.mkv = 1; SL.tv = 0; P.txtAgain = 0; video_select_text(-1); mkv_select(mkv, n); fprintf(stderr, "[subs] chose embedded #%d (pictures): read from the file, drawn here\n", n); } /* (pics_sync opens the decoder) */
+  else if (P.mkvTracksOk && mkv && !pic && !tv_has_text(n)) { SL.mkv = 1; video_select_text(-1); mkv_select(mkv, n); fprintf(stderr, "[subs] chose embedded #%d: read from the file\n", n); } /* shown once its lines are read */
   else if (pic && !tv_has_text(n)) { if (mkv) mkv_select(mkv, -1); SL.wait = 0; SL.tv = 1; video_select_text(-1); P.txtAgain = n + 1; P.txtAgainAt = now_(); P.txtAgainAuto = inAuto; fprintf(stderr, "[subs] chose embedded #%d (pictures): the TV draws it once it lists it\n", n); } /* (never asked for before the TV lists it: a choice sooner can stall its pipeline, or be lost) */
-  else { if (pic && mkv) mkv_select(mkv, -1); SL.wait = 0; SL.tv = 1; video_select_text(n); fprintf(stderr, "[subs] chose embedded #%d: drawn by the TV%s\n", n, pic ? " (pictures)" : ""); }
+  else { if (mkv) mkv_select(mkv, -1); SL.wait = 0; SL.tv = 1; video_select_text(n); fprintf(stderr, "[subs] chose embedded #%d: drawn by the TV%s\n", n, pic ? " (pictures)" : ""); }
   refresh_tray(4);
 }
 /* the reader's progress for the chosen embedded track, a few times a second: ready (the TV lets go if it was drawing
