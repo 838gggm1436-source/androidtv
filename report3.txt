@@ -1,0 +1,104 @@
+=== About ===
+59:static int wnBtn; /* About: What's new, beside the update pill, has the focus (Up from the first row) */
+234:  set_act(&supS[n++], "__logs", "Report a bug / Share logs", "");
+591:    else { if (k == K_OK) welcome_show_whatsnew(); else if (k == K_DOWN) wnBtn = 0; else if (k == K_LEFT || k == K_BACK) { wnBtn = 0; S.zone = 0; } else nudge_start(&S.nudge, k); return 1; } }
+592:  if (k == K_UP && S.idx == 0 && cat->opts == supS) { wnBtn = 1; return 1; } /* up from About's first row: What's new */
+632:      if (!strcmp(op->k, "__sync")) sync_now(); else if (!strcmp(op->k, "__logs")) logcard_show(); else if (!strcmp(op->k, "__guide")) welcome_show_guide();
+974:static void wn_act(int a, int b) { (void)a; (void)b; welcome_show_whatsnew(); }
+1166:      float ry = S.optY[i] + S.ra[i].dy.v; int f = inZ && i == S.idx && !wnBtn; /* (What's new holding the focus: no row drawn focused, its highlight hidden, so none drawn in its colours) */
+
+  if (profiles_count() < PROF_MAX) set_act(&profS[n++], "__profAdd", "Add", "");
+  if (profiles_on()) set_s(&profS[n++], "__profAsk", "Ask at start", "", OO, 2, "true");
+  return n; }
+static int about_opts(void) {
+  int n = 0; const char *av = update_avail(); int st = update_state(); aboutSeen = update_serial();
+  /* the rows say what they do and no more: only the support row has words under it (an install says how it goes, while it goes) */
+  if (welcome_support_url()[0]) set_act(&supS[n++], "__support", "Support the project / Request a feature", "Your support keeps it going, and feature requests are welcome there. A star helps others find it"); /* first (owner, 2026
+  if (av) { Setting *s = &supS[n++]; set_act(s, "__upd", st == UPD_INSTALLING ? T1("Installing version {v}…", "v", av) : T1("Install version {v}", "v", av), update_msg()); s->raw = 1; }
+  { Setting *s = &supS[n++]; set_act(s, "__check", T("Check for updates"), ""); s->raw = 1; } /* (its answer comes as a toast) */
+  set_act(&supS[n++], "__logs", "Report a bug / Share logs", "");
+  { extern int crashrep_available(void); if (crashrep_available()) { extern int crashrep_summaries_built(void); int sm = crashrep_summaries_built(); set_s(&supS[n++], "crashReports", sm ? "Send crash and device reports" : "Send cr
+  set_s(&supS[n++], "nerdStats", "Stats for nerds", "", OO, 2, "false"); /* under it: the list scrolls to it */
+  return n;
+}
+/* Cache torrents on USB: a switch for the drive there (kept per drive), greyed with "No drive" when there is none */
+static unsigned usbSeen;
+/* the pages' rows as shown: Playback (the best stream, the next episode, the intro skip, the picture size, Dolby Vision
+   for Blu-ray copies only on a TV with Dolby Vision); Seek bar (its step, chapters, previews and waiting for them while
+   they are on); Appearance's last rows (Home's trailers, their volume under them while they are on); Trakt; the USB
+   cache with About's rows (about_opts) */
+static void set_count(const Setting *opts, int n) { for (int i = 0; i < ncat; i++) if (cats[i].opts == opts) { cats[i].n = n; if (S.cat == i && S.idx >= n) S.idx = n > 0 ? n - 1 : 0; } }
+/* Settings > Playback > Torrent server: a stremio-service elsewhere downloads the torrents (this device only, never synced) */
+static void ts_row(void) { const char *v = store_get("torrentServer", ""); set_act(&playBase[14], "__tserver", "Torrent server", v[0] ? "" : "Torrents download on another computer. This TV only");
+  if (v[0]) { snprintf(playBase[14].ds, sizeof playBase[14].ds, "%s  \xc2\xb7  %s", v, T("This device only")); playBase[14].raw = 1; } }
+static void ts_closed(void *ud) { (void)ud; play_layout(); S.dirty = 1; }
+static int theme_rows(void) { return strcmp(store_get("themeLiquid", "true"), "false") ? 6 : 5; } /* (the glass's strength: under its switch, while it is on) */
+static void play_layout(void) {
+  int on = strcmp(store_get("bgTrailer", "true"), "false") != 0, n = 0;
+  playS[n++] = playBase[4]; if (best_on() && !home_rows_only()) playS[n++] = playBase[15]; /* (Play from Home: under the best stream, while it is on) */ playS[n++] = playBase[1]; /* (picture size, the next episode card and skip in
+  playS[n++] = playBase[13]; /* torrents: how they connect, where they download, then their USB cache, last */
+  ts_row(); playS[n++] = playBase[14];
+  iUsb = n; playS[n++] = playBase[5]; /* the USB cache, last */
+  set_count(playS, n);
+  if (0 && home_edit_available() && !lookList) { /* (never in this fork: no Home to edit) two rows: the studio on Home (at its far end: Press [yellow] on Home), and every setting as a list (screen readers, an empty Home, a remote 
+    n = 0; set_act(&lookS[n++], "__homeEdit", home_rows_only() ? "Arrange rows" : "Home Studio", home_rows_only() ? "" : "Change how Home looks, on Home itself"); set_act(&lookS[n++], "__lookList", "All options as a list", "");
+    for (int i = 0; i < ncat; i++) if (cats[i].opts == lookS) cats[i].prev = NULL; set_count(lookS, n); }
+
+=== splash.c ===
+17:   as it fades in, and the mark: the circle settling from 0.96, then the play, then
+43:/* the mark, drawn (no tile): the circle in its violet, the rounded play in white, ORIGIN spaced out under it */
+57:  { float S = 2 * R * 512 / 264.0f; gfx_opacity_push(kp); icon_draw("o_play", cx - S * 256 / 512 + 6 * (1 - kp), cy - S * 226 / 512, S, WHITE_A(255)); gfx_opacity_pop(); }
+
+=== android res ===
+androidtv/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+androidtv/app/src/main/res/drawable-nodpi/channel_logo.png
+androidtv/app/src/main/res/drawable-xxhdpi/banner.png
+androidtv/app/src/main/res/mipmap-xhdpi/ic_launcher.png
+androidtv/app/src/main/res/drawable-xhdpi/banner.png
+androidtv/app/src/main/res/values/themes.xml
+androidtv/app/src/main/res/values/strings.xml
+androidtv/app/src/main/res/xml/whisperplay.xml
+androidtv/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.OriginTV" parent="@android:style/Theme.Black.NoTitleBar.Fullscreen">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowFullscreen">true</item>
+    </style>
+</resources>
+40:        android:theme="@style/Theme.OriginTV">
+75:            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+81:            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" />
+
+=== profiles picker ===
+src/core/cast.c:163:    else if (!strcmp(t, "pswitch")) { if (H.pswitch && H.prof) H.pswitch(js(j, "id"), c->pname); } /* the phone switched person: the TV follows (whos_remote_switch) */
+src/core/app.c:408:  if (wf) { float fd = CLOCK_FACE, fy = fpy + fph / 2, fx = app_rtl() ? fpx + fpw - CLOCK_IN - fd / 2 : fpx + CLOCK_IN + fd / 2; whos_bar_face(fx, fy, fd, 0); /* (where the glass drawn puts it: the bar
+src/core/app.c:445:  { float cx, cy, d; whos_bar_target(&cx, &cy, &d); topNav.chipX[NAV_FACE] = cx - d / 2; topNav.chipW[NAV_FACE] = d; } /* (drawn only with profiles) */
+src/core/app.c:494:    else if (k == K_OK) { whos_strip_open(); return 1; }
+src/core/app.c:601:static void face_act(int i, int b) { (void)i; (void)b; app_overlay_close(); face_focus(0, 0); whos_strip_open(); }
+src/core/app.c:1145:  accent_apply(); accent_tick(0); sync_init(); btr_init(); castlink_start(); whos_init();
+src/core/app.c:1160:   once Home is there with nothing over it, after the start's Who's watching, so it plays as the person chosen */
+src/core/app.c:1162:  if (!launchLink[0] || !app_splash_done || SCR != SCR_HOME || app_overlay || player_open() || !whos_start_done() || whos_is_open() || welcome_is_open()) return;
+src/core/app.c:1183:  btr_tick(dt); lpk_tick(dt); { extern void profiles_tick(void), profcarry_tick(void), face_tick(float); profiles_tick(); profcarry_tick(); face_tick(dt); } whos_tick(); welcome_tick(); { extern void 
+src/core/app.c:1310:  if (whos_covers() && app_overlay && app_overlay->draw) { app_overlay->draw(); return; } /* Who's watching's own page hides all of it */ /* the support card's frosted picture hides all of it */
+src/core/app.c:1362:      else { if (pa < 0.999f) gfx_opacity_push(pa); if (pa > 0.003f) page_draw(); if (pa < 0.999f) gfx_opacity_pop(); } } sx_layer(1); player_draw(); whos_player_badge(); streams_over_frame(app_dt());
+src/core/profiles.c:184:     Back on Who's watching, a phone's play or a home-screen card at the start left them in use without it) */
+src/core/profiles.h:1:/* Profiles ("Who's watching?"): several people on one Stremio account, each with a face, a name, an optional lock,
+src/core/profiles.h:7:      the account); Who's watching shows at start even with one (the owner's call, 2026-11-18, as Netflix does).
+src/core/profiles.h:42:int  profiles_ask_at_start(void);           /* show Who's watching at start (when profiles_on) */
+src/core/castlink.c:82:  if (CA.stage == 0) { snprintf(CA.back, sizeof CA.back, "%s", profiles_active()); CA.picking = whos_is_open(); } /* (a session already on as a caster: the TV still goes back to its own) */
+src/core/castlink.c:86:static void on_pswitch(const char *id, const char *phone) { app_activity(); if (!sb_signed_in() || SCR == SCR_LOGIN) return; if (CA.stage) { CA.back[0] = 0; CA.picking = 0; } whos_remote_switch(id,
+src/core/castlink.c:93:    CA.stage = 2; CA.at = app_now(); if (strcmp(CA.who, CA.back) && !CA.picking) whos_cast_badge(CA.who); /* (someone else's TV: the room sees whose session it is) */
+src/core/castlink.c:97:    if (CA.picking) { whos_open_on(CA.who); return; } /* (nobody had chosen: Who's watching, the caster in focus) */
+src/core/castlink.c:109:    if (ch > 0) whos_person_refresh(); /* (the one in use may have new preferences: language, accent, boards) */
+src/core/castlink.c:159:  if (pendingProf && sb_signed_in() && SCR != SCR_LOGIN) { int rep = 0; if (profsync_take(pendingProf, &rep) > 0) whos_person_refresh(); cJSON_Delete(pendingProf); pendingProf = NULL; } tween_to(&
+src/platform/androidtv/homerows_atv.c:90:  if (whos_is_open()) { pend.at = now; return; } /* (Who's watching first: the card plays as the person chosen, a locked one after its code; the wait is not counted) */
+src/platform/androidtv/homerows_atv.c:104:  /* the rows follow the person the TV is using: held while nobody is chosen yet (Who's watching), during a switch, and
+src/platform/androidtv/homerows_atv.c:107:  if (profiles_on() && (whos_is_open() || profiles_switching() || castlink_as_caster())) return;
+src/screens/whos.c:1:/* Who's watching? (see whos.h). One overlay with three faces of its own: the row of faces (and Manage), the lock's pad,
+src/screens/whos.c:38:enum { LP_CHOOSE, LP_EDIT, LP_SET, LP_ACT };               /* what a right code opens (LP_ACT: an action asked for elsewhere, whos_lock_then) */
+src/screens/whos.c:88:void whos_open(int manage) { (void)manage; if (player_open()) return; W.from = 1; W.sel = index_of(profiles_active()); W.onManage = 0; W.manage = 0; open_page(M_PICK); }
+src/screens/whos.c:89:int whos_is_open(void) { return W.open; }
+src/screens/whos.c:90:int whos_start_done(void) { return W.startShown; } /* (the start's Who's watching settled: shown, or not to be shown) */
+src/screens/whos.c:91:int whos_covers(void) { return W.open && !W.closing && !W.choosing && W.in.v >= 0.999f; }

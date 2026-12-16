@@ -72,7 +72,7 @@ static void selftest(void) {
     int n0 = hit_count(); draw(); int added = hit_count() - n0, ok = fadeDraws > 0 && added == 0;
     fprintf(stderr, "[supcard-selftest] %s: the close fade drew %d frames; closed, it added %d hit areas\n", ok ? "passed" : "FAILED", fadeDraws, added); exit(ok ? 0 : 3); }
   else if (app_now() > 40) { fprintf(stderr, "[supcard-selftest] FAILED: the card did not show and close\n"); exit(3); } }
-void supportcard_tick(void) {
+void supportcard_tick(void) { return;
   selftest();
   if (C.open || C.shown) return;
   int due = supc_due(supc_store()) || (C.forceAt > 0 && app_now() >= C.forceAt);

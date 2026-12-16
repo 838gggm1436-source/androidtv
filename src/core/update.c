@@ -37,7 +37,7 @@
 #define SB_PKG_PREFIX SB_APP_ID "_" /* a release file's name before its version (tools/build.sh may set another per target) */
 #endif
 /* this fork looks for its updates in its own GitHub repository (Fh4h7/<SB_REPO>), never in the original project's: the original's release would replace this build */
-#define SB_UPD_OWNER "Fh4h7"
+#define SB_UPD_OWNER "838gggm1436-source"
 #define UPD_GH "https://api.github.com/repos/" SB_UPD_OWNER "/" SB_REPO "/releases?per_page=8"
 #define UPD_MAN "https://" SB_UPD_OWNER ".github.io/" SB_REPO "/api/apps/" SB_APP_ID "/manifest.json"
 typedef struct { char ver[24], url[512], sha[72]; char notes[5][256]; int nnotes; } Rel;

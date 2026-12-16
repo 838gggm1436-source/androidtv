@@ -1,16 +1,16 @@
-![Stremio Origin](docs/header-rounded.png)
+![F1](docs/header-rounded.png)
 
 <p align="center">
-  <img src="docs/logo-pill.png" width="200" alt="Stremio Origin" align="middle">
+  <img src="docs/logo-pill.png" width="200" alt="F1" align="middle">
   &nbsp;&nbsp;&nbsp;&nbsp;
   <img src="docs/platform-android-tv.svg" height="72" alt="Android" align="middle">
 </p>
 
-<h1 align="center">Stremio Origin for Android TV</h1>
+<h1 align="center">F1 for Android TV</h1>
 
 <p align="center">A native app for Stremio addons, written in C.</p>
 
-<p align="center"><em>Stremio™ is a trademark of its owner. Stremio Origin is independent and unofficial, and is not affiliated with, endorsed by or sponsored by Stremio. Android is a trademark of its owner; its logo only shows which platform this is for.</em></p>
+<p align="center"><em>Stremio™ is a trademark of its owner. F1 is independent and unofficial, and is not affiliated with, endorsed by or sponsored by Stremio. Android is a trademark of its owner; its logo only shows which platform this is for.</em></p>
 
 <p align="center">You bring your own Stremio account and your own addons. The app ships empty and plays only the stream links your addons return.</p>
 
@@ -48,7 +48,7 @@
 - 28 languages, Arabic included (right to left); updates and Share logs from the app
 
 ## Install
-Install with the Downloader app, code **2557412**. Or open the APK from [Releases](https://github.com/stremio-origin/androidtv/releases) on your Android TV. Allow installs from unknown apps when Android asks. One APK covers 32-bit and 64-bit Android TVs. [Step by step](docs/install.md).
+Open the APK from Releases on your Android TV. Allow installs from unknown sources.
 
 ## Compatibility
 Android 5.0 or later. Developed and tested on Android TV emulators (Android 12). Please tell me how it runs on yours. [More](docs/compatibility.md).
@@ -61,11 +61,9 @@ Android 5.0 or later. Developed and tested on Android TV emulators (Android 12).
 ## Trakt
 Trakt is optional. You link it with a code and the sign-in stays on the Android TV. While it is linked, what you watch is added to your Trakt history. The app also reads your Trakt name and stats, history, watchlist, recommendations, watched marks and paused positions, only to show them in the app. Unlink any time: Settings > Trakt > Disconnect Trakt.
 
-Stremio Origin uses Trakt but is not endorsed or certified by Trakt.
+F1 uses Trakt but is not endorsed or certified by Trakt.
 
 ## Support
-- <img src="docs/heart.svg" height="18" align="top"> Support the project / Request a feature: [Ko-fi](https://ko-fi.com/simussu) <img src="docs/heart.svg" height="18" align="top">
-- Report bugs/issues: [stremio-origin/androidtv/issues](https://github.com/stremio-origin/androidtv/issues)
 
 ## Credits
 - Interface sounds: [Interface Sounds](https://kenney.nl/assets/interface-sounds) by Kenney (CC0).
