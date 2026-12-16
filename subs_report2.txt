@@ -1,0 +1,388 @@
+
+
+==================== A) FILES (src, c/h/java) ====================
+src/core/prevsrc.c
+src/core/stremio.c
+src/core/sbdts.h
+src/core/p2p.c
+src/core/applog.c
+src/core/addons.c
+src/core/subs.c
+src/core/prevspike.h
+src/core/traktwatch.c
+src/core/prevspike.c
+src/core/usb.c
+src/core/net.c
+src/core/seekprev.c
+src/core/subsync.c
+src/core/away.h
+src/core/trailer.h
+src/core/picsubs.h
+src/core/cast.h
+src/core/cast.c
+src/core/i18n.c
+src/core/taste.c
+src/core/forcedsubs.h
+src/core/app.c
+src/core/store.c
+src/core/subs.h
+src/core/profiles.c
+src/core/textenc.h
+src/core/crashrep.c
+src/core/addons.h
+src/core/scrobble.c
+src/core/stress.c
+src/core/video.h
+src/core/best.c
+src/core/best.h
+src/core/seekprev.h
+src/core/update.c
+src/core/hproxy.h
+src/core/hproxy.c
+src/core/forcedsubs.c
+src/core/crashrep.h
+src/core/mkvsubs.h
+src/core/stremio.h
+src/core/tmdb.c
+src/core/tastegraph.h
+src/core/applog.h
+src/core/prevsrc.h
+src/core/castlink.c
+src/core/textenc.c
+src/core/trailer.c
+src/core/subsync.h
+src/core/away.c
+src/core/picsubs.c
+src/core/mkvsubs.c
+src/platform/mac/video_mac.c
+src/platform/mac/plat_mac.c
+src/platform/mac/video_mac_av.m
+src/platform/webos/luna_webos.c
+src/platform/webos/video_webos.c
+src/platform/plat.h
+src/platform/androidtv/plat_atv.c
+src/platform/androidtv/video_atv.c
+src/screens/settings.h
+src/screens/detail.c
+src/screens/welcome.c
+src/screens/files.c
+src/screens/pstudio.h
+src/screens/pstudio.c
+src/screens/player.h
+src/screens/logcard.c
+src/screens/player.c
+src/screens/files.h
+src/screens/settings.c
+src/ui/img.c
+src/ui/gl.h
+src/ui/sound.c
+src/ui/subfonts.h
+src/ui/icon.c
+src/ui/subfonts.c
+src/ui/asssubs.c
+src/ui/text.c
+src/ui/text.h
+src/ui/nerds.c
+src/ui/asssubs.h
+src/main.c
+androidtv/app/src/main/java/org/libsdl/app/SDLActivity.java
+androidtv/app/src/main/java/app/stremioorigin/tv/MkvSeekHead.java
+androidtv/app/src/main/java/app/stremioorigin/tv/VideoPlane.java
+androidtv/app/src/main/java/app/stremioorigin/tv/XtreamAddon.java
+androidtv/app/src/main/java/app/stremioorigin/tv/Iptv.java
+androidtv/app/src/main/java/app/stremioorigin/tv/M3u.java
+androidtv/app/src/main/java/app/stremioorigin/tv/MainActivity.java
+androidtv/app/src/main/java/app/stremioorigin/tv/XtreamClient.java
+androidtv/app/src/main/java/app/stremioorigin/tv/XtreamCache.java
+androidtv/app/src/main/java/app/stremioorigin/tv/Commentary.java
+androidtv/app/src/main/jniLibs/armeabi-v7a/libSDL2.so
+androidtv/app/src/main/jniLibs/armeabi-v7a/libmain.so
+androidtv/app/src/main/jniLibs/armeabi-v7a/libcurl.so
+androidtv/app/src/main/jniLibs/arm64-v8a/libSDL2.so
+androidtv/app/src/main/jniLibs/arm64-v8a/libmain.so
+androidtv/app/src/main/jniLibs/arm64-v8a/libcurl.so
+
+
+==================== B) video_atv.c (subtitle + seek parts) ====================
+FILE: ./src/platform/androidtv/video_atv.c
+17:static struct { int on; char base[4096]; double off, dur; } timed;   /* video_load_timed: seeks are loads, times offset */
+23:/* a film held for its seek previews (Settings > Playback): its loads start at volume 0, set before the player takes the
+32:  { extern int player_open(void); vcall_i("setFilm", player_open() ? 1 : 0); } /* (a film: the TV's mode may follow it and its 4K track is taken; the home screen's trailer: neither, the screen never blinks for it) */
+52:void video_seek(double sec) {
+55:  JNIEnv *e = atv_env(); jmethodID m = atv_method(e, VP, "seek", "(J)V"); if (m) { (*e)->CallStaticVoidMethod(e, atv_class(e, VP), m, (jlong)(sec * 1000)); atv_check(e); }
+79:/* tracks: VideoPlane.tracks(type) gives one line per track, "index \t lang \t name \t codec \t channels \t forced" */
+80:static int tracks(int type, VidTrack *out, int max) {
+81:  JNIEnv *e = atv_env(); jmethodID m = atv_method(e, VP, "tracks", "(I)Ljava/lang/String;"); if (!m) return 0;
+92:static int audPlays[32] = { 0 }, audPlaysN; /* (video_audio_plays: per audio track idx, from the last list) */
+93:int video_audio_tracks(VidTrack *out, int max) { int n = tracks(1, out, max); audPlaysN = 0;
+96:/* whether this box plays an audio track (ExoPlayer: decoded, by its own decoders or FFmpeg, or passed through to the TV or
+99:int video_text_tracks(VidTrack *out, int max) { return tracks(3, out, max); }
+101:void video_select_audio(int idx) { JNIEnv *e = atv_env(); jmethodID m = atv_method(e, VP, "select", "(II)V"); if (m) { (*e)->CallStaticVoidMethod(e, atv_class(e, VP), m, (jint)1, (jint)idx); atv_check(e); } }
+102:void video_select_text(int idx) { JNIEnv *e = atv_env(); jmethodID m = atv_method(e, VP, "select", "(II)V"); if (m) { (*e)->CallStaticVoidMethod(e, atv_class(e, VP), m, (jint)3, (jint)idx); atv_check(e); } }
+117:/* the lines Android's own subtitle view draws (an embedded track while the app is still reading it): the viewer's
+121:static void sub_style_tick(JNIEnv *e) { static int n, wasP = -1; static unsigned was = 0xffffffffu, wasO;
+123:  float k = atoi(store_get("subsBright", "100")) / 100.0f; if (k <= 0 || k > 1) k = 1;
+124:  unsigned fg = dimc(hexc(store_get("subsColor", "#ffffff"), 0xffffff), k), ol = dimc(hexc(store_get("subsOutlineColor", "#000000"), 0), k);
+125:  /* the height over the bottom, as the player's lines (subsPosPct 2..30 %, else the older six steps) */
+126:  static const int STEP[6] = { 3, 8, 13, 18, 23, 28 }; int pos = atoi(store_get("subsPosPct", "0"));
+127:  if (pos < 2 || pos > 30) { int i = atoi(store_get("subsPosition", "1")); pos = STEP[i < 0 || i > 5 ? 1 : i]; }
+129:  fprintf(stderr, "[video] subtitle view: #%06x on #%06x (brightness %.0f%%), %d%% up\n", fg, ol, k * 100, pos);
+130:  jmethodID m = atv_method(e, VP, "subStyle", "(III)V"); if (m) { (*e)->CallStaticVoidMethod(e, atv_class(e, VP), m, (jint)(0xff000000u | fg), (jint)(0xff000000u | ol), (jint)pos); atv_check(e); } }
+132:  JNIEnv *e = atv_env(); sub_style_tick(e); static jmethodID m; if (!m) m = atv_method(e, VP, "poll", "()[J"); if (!m) return;
+135:  /* poll: state, position ms, duration ms, buffered ms, width, height, first frame shown, has media, seeking, fps x1000, sound unsupported, changed (hdr/error to read) */
+137:  if (a[11]) { jmethodID s = atv_method(e, VP, "text", "(I)Ljava/lang/String;"); if (s) {
+
+
+==================== C) SUBTITLE CODE (src, first 250 lines of each) ====================
+
+----- src/core/stremio.c -----
+85:  net_post_json(STREMIO_API "/api/login", body, on_login, x); free(body);
+97:  net_post_json(STREMIO_API "/api/getUser", body, on_user, x); free(body);
+101:  if (ak) { cJSON *o = cJSON_CreateObject(); cJSON_AddStringToObject(o, "authKey", ak); char *body = cJSON_PrintUnformatted(o); cJSON_Delete(o); net_post_json(STREMIO_API "/api/logout", body, NULL, NULL); free(body); }
+135:    char *next = cJSON_PrintUnformatted(merged); cJSON *cur = sb_addons(); char *curs = cur ? cJSON_PrintUnformatted(cur) : NULL;
+136:    if (!curs || strcmp(curs, next)) {
+137:      const cJSON *a; cJSON_ArrayForEach(a, merged) if (!cur || !has_addon(cur, js_str(a, "transportUrl", ""))) addAdded++;
+138:      if (cur) cJSON_ArrayForEach(a, cur) if (!has_addon(merged, js_str(a, "transportUrl", ""))) addRemoved++;
+142:    free(next); free(curs);
+149:  ChBox *x = malloc(sizeof *x); x->cb = cb; x->ud = ud; net_post_json(STREMIO_API "/api/addonCollectionGet", body, on_addons, x); free(body);
+308:  copy_str(it->name, sizeof it->name, js_str(m, "name", "")); copy_str(it->poster, sizeof it->poster, js_str(m, "poster", "")); copy_str(it->background, sizeof it->background, js_str(m, "background", ""));
+311:  { const char *ps = js_str(m, "posterShape", ""); it->shape = !strcmp(ps, "landscape") ? 1 : !strcmp(ps, "square") ? 2 : 0; } /* (#116: the card's shape, as the addon asks) */
+314:void itemlist_clear(ItemList *l) { if (l) { free(l->items); l->items = NULL; l->n = 0; } } /* a list that lives in its owner */
+329:   hour leaves it), at once for a 404/410; any answer with channels clears the count */
+345:   addon saying its list ages within the hour (cacheMaxAge; 0: never kept as current), whose fresh answer always
+353:static int shape_new(const char *kept, const char *txt) { return kept && txt && strstr(txt, "\"posterShape\":\"") && !strstr(kept, "\"posterShape\":\""); }
+365:      cJSON_AddStringToObject(o, "id", it->id); cJSON_AddStringToObject(o, "type", it->type); cJSON_AddStringToObject(o, "name", it->name); cJSON_AddStringToObject(o, "poster", it->poster);
+366:      cJSON_AddStringToObject(o, "background", it->background); cJSON_AddStringToObject(o, "logo", it->logo); cJSON_AddStringToObject(o, "description", it->description); if (it->shape) cJSON_AddStringToObject(o, "posterShape", it->shape == 1 ? "landscape" : "square"); /* (#116: only when not a poster: a plain list's copy stays as it was) */ cJSON_AddStringToObject(o, "metaLine", it->metaLine); cJSON_AddItemToArray(slim, o); }
+385:      cJSON_AddStringToObject(o, "id", it->id); cJSON_AddStringToObject(o, "type", it->type); cJSON_AddStringToObject(o, "name", it->name); cJSON_AddStringToObject(o, "poster", it->poster);
+386:      cJSON_AddStringToObject(o, "background", it->background); cJSON_AddStringToObject(o, "logo", it->logo); cJSON_AddStringToObject(o, "description", it->description); if (it->shape) cJSON_AddStringToObject(o, "posterShape", it->shape == 1 ? "landscape" : "square"); /* (#116: only when not a poster: a plain list's copy stays as it was) */ cJSON_AddStringToObject(o, "metaLine", it->metaLine); cJSON_AddItemToArray(slim, o); }
+394:  else { k->none = 1; int g = cat_gone(k->st, k->j); k->gone = g && r->cachedJson && cat_strike(r, g); } /* (no answer, 5xx, 429: nothing counted, nothing cleared) */
+470:const char *sb_poster_of(const Item *it, char *buf, size_t cap) { if (getenv("SB_POSTER_FAIL")) { snprintf(buf, cap, "https://invalid.invalid/poster/%s.jpg", it->id); return buf; } /* (development: every poster fails, to see the stand-ins) */
+471:  if (it->poster[0]) { copy_str(buf, cap, it->poster);
+472:    if (find_in(buf, "images.metahub.space/poster/")) { replace_in(buf, cap, "/poster/small/", "/poster/medium/"); replace_in(buf, cap, "/poster/large/", "/poster/medium/"); /* small is WebP; medium is JPEG */ }
+475:  if (sb_is_imdb(it->id)) { snprintf(buf, cap, "https://images.metahub.space/poster/medium/%s/img", it->id); return buf; }
+479:  if (it->background[0]) copy_str(buf, cap, it->background); else if (sb_is_imdb(it->id)) snprintf(buf, cap, "https://images.metahub.space/background/medium/%s/img", it->id); else copy_str(buf, cap, it->poster);
+534:  int refs, won, rescued, askedCine, hasCine, addonGot; unsigned cur; char *cineBody; size_t cineLen; Uint32 at; char who[24]; } MetaReq; /* (at, who: the addon asked now and since when, its kind only: the log line) */
+575:  MetaReq *r = ud; r->cur = 0; cJSON *j = st >= 200 && st < 300 ? net_json(b) : NULL; cJSON *m = j ? cJSON_DetachItemFromObjectCaseSensitive(j, "meta") : NULL; net_json_free(j);
+588:  r->cur = net_get(url, on_meta, r);
+594:    if (!r->cur || !meta_can_rescue(r)) { metaWatch[i] = NULL; continue; }
+595:    if (net_running_ms(r->cur) >= META_RESCUE_MS) meta_rescue(r); }
+616:     episodes), then the addons are asked anyway so the next visit is current */
+637:  char *body = cJSON_PrintUnformatted(o); cJSON_Delete(o); net_post_json(STREMIO_API "/api/datastorePut", body, NULL, NULL); free(body);
+654:  cJSON_AddStringToObject(o, "_id", it->id); cJSON_AddStringToObject(o, "name", it->name); cJSON_AddStringToObject(o, "type", it->type); cJSON_AddStringToObject(o, "poster", it->poster); cJSON_AddStringToObject(o, "posterShape", "poster");
+670:  set_str(l, "poster", it->poster[0] ? it->poster : js_str(l, "poster", "")); set_str(l, "posterShape", "poster");
+678:  copy_str(out->poster, sizeof out->poster, js_str(l, "poster", "")); copy_str(out->background, sizeof out->background, js_str(l, "background", "")); copy_str(out->logo, sizeof out->logo, js_str(l, "logo", ""));
+684:typedef struct { cJSON *it; double at; int newEp; char vid[SB_VID]; const TwPlay *tw; } CwPick; /* tw: Trakt's paused position, when it is the newer (it NULL: Trakt's alone) */
+685:#define TW_NEWER 60000.0 /* ms: Trakt's position counts as the newer only this much after the library's (our own pause reaches Trakt a moment after the library) */
+698:  /* Trakt's paused positions (another app, another device: Settings > Trakt > Continue Watching from Trakt): one entry a
+699:     title, the newer position winning; a title watched or dismissed here since stays as the library says */
+709:      snprintf(o->poster, sizeof o->poster, "https://images.metahub.space/poster/medium/%s/img", t->id); snprintf(o->background, sizeof o->background, "https://images.metahub.space/background/medium/%s/img", t->id); snprintf(o->logo, sizeof o->logo, "https://images.metahub.space/logo/medium/%s/img", t->id);
+733:    const char *k[4] = { "name", "poster", "background", "logo" }, *v[4] = { it->name, it->poster, it->background, it->logo };
+848:    const char *cur = js_str(s, "video_id", ""); for (int i = 0; i < n; i++) if (!strcmp(epIds[i], cur)) { cJSON_DeleteItemFromObjectCaseSensitive(s, "timeOffset"); cJSON_AddNumberToObject(s, "timeOffset", 0); } }
+909:  const cJSON *s = js_obj(l, "state"); char cur[SB_VID]; snprintf(cur, sizeof cur, "%s", js_str(s, "video_id", "")); double off = js_num(s, "timeOffset", 0);
+910:  for (int i = 0; i < nid; i++) { if (!strcmp(ids[i], vid)) rm = i; if (cur[0] && off > 0 && !strcmp(ids[i], cur)) rc = i; } /* (a place at 0 is no place: the show is out of Continue Watching) */
+945:  if (mo) { const char *k[4] = { "name", "poster", "background", "logo" };
+1021:  net_post_json(STREMIO_API "/api/datastoreGet", body, on_pull_get, r); free(body);
+1040:    if (np == 100) { cJSON *o = cJSON_CreateObject(); cJSON_AddStringToObject(o, "authKey", sb_auth_key()); cJSON_AddStringToObject(o, "collection", "libraryItem"); cJSON_AddItemToObject(o, "changes", push); char *body = cJSON_PrintUnformatted(o); cJSON_Delete(o); net_post_json(STREMIO_API "/api/datastorePut", body, NULL, NULL); free(body); push = cJSON_CreateArray(); np = 0; } }
+1041:  if (np) { cJSON *o = cJSON_CreateObject(); cJSON_AddStringToObject(o, "authKey", sb_auth_key()); cJSON_AddStringToObject(o, "collection", "libraryItem"); cJSON_AddItemToObject(o, "changes", push); char *body = cJSON_PrintUnformatted(o); cJSON_Delete(o); net_post_json(STREMIO_API "/api/datastorePut", body, NULL, NULL); free(body); push = cJSON_CreateArray(); np = 0; } /* the last batch, after the loop: a skipped last entry (type other, an origin: one) left up to 99 unsent (found by the phone session) */
+1054:  PullReq *r = calloc(1, sizeof *r); r->cb = cb; r->ud = ud; net_post_json(STREMIO_API "/api/datastoreMeta", body, on_pull_meta, r); free(body);
+1062:static void stream_subs_keep(const char *key, const cJSON *arr, const char *addon) {
+1068:    copy_str(o->label, sizeof o->label, js_str(x, "label", "")); copy_str(o->addon, sizeof o->addon, addon); o->from = SUB_STREAM; o->n = e->n; o->forced = forcedsubs_entry(x, o->label); }
+1079:/* a magnet link as the engine's address: its hash and trackers */
+1095:    const cJSON *src = js_arr(s, "sources"), *t; int nt = 0; if (src) cJSON_ArrayForEach(t, src) { if (nt >= 12 || !cJSON_IsString(t)) continue; if (!strncmp(t->valuestring, "tracker:", 8)) { char e[512]; urlenc(t->valuestring + 8, e, sizeof e); o2 += snprintf(o->url + o2, sizeof o->url - o2, "%str=%s", nt ? "&" : "", e); nt++; } }
+1103:  const cJSON *subs = js_arr(s, "subtitles"); o->nsubs = subs ? cJSON_GetArraySize(subs) : 0; if (o->nsubs) stream_subs_keep(o->url[0] ? o->url : o->ext, subs, addon);
+1226:    const char *img = js_str(js_obj(x, "i"), "imageUrl", NULL); if (img) { copy_str(it->poster, sizeof it->poster, img); char *v = strstr(it->poster, "._V1_."); if (v) { char ext[8]; copy_str(ext, sizeof ext, v + 5); snprintf(v, sizeof it->poster - (v - it->poster), "._V1_QL75_UX300_%s", ext); } }
+1227:    else snprintf(it->poster, sizeof it->poster, "https://images.metahub.space/poster/medium/%s/img", id);
+
+----- src/core/sbdts.h -----
+4:   profile 7 picture as single-layer profile 8.1) and the chosen audio track as Dolby Digital, or as it is.
+12:#define SBD_COPYAUDIO 4  /* the chosen audio track goes out as it is (not decoded) */
+14:typedef int (*sbd_read)(void *ud, long long pos, unsigned char *buf, int len);   /* bytes read, 0 at the end, < 0 failed */
+27:  /* opens the file and reads its keyframe index (Matroska: the Cues). audioOrd: which audio track, counted among the
+28:     file's audio tracks from 0, -1 = the first DTS / TrueHD one (with SBD_COPYAUDIO: the first one). flags: SBD_NOINDEX, the file is known to have no Cues; SBD_DV81, SBD_COPYAUDIO. Segments group keyframes to at least segTarget s.
+34:  /* seg >= 0: segment seg (continued without a seek when it follows the last one run); seg < 0: one stream from the
+42:   out: no demuxer, the frame's bytes as the file holds them (Matroska: length-prefixed NAL units, the track's
+58:/* Picture subtitles, optional: only a library built with its subtitle decoders has it (looked up as "sbd_sub_get";
+60:   it leaves on screen out, as RGBA rectangles on the track's own canvas. Not thread-safe per decoder: one caller per
+65:typedef struct { int x, y, w, h; unsigned char *rgba; } sbd_sub_rect;  /* w*h*4 bytes, straight alpha, on the canvas */
+67:  int n, dropped;                  /* rectangles (0: the screen cleared), and those over SBD_SUB_MAXR left out */
+70:  sbd_sub_rect r[SBD_SUB_MAXR];
+71:} sbd_sub_frame;
+74:  /* codecId as Matroska names it: "S_HDMV/PGS", "S_VOBSUB", "S_DVBSUB"; extra: the track's CodecPrivate (VobSub: its
+77:  /* one packet: 1 a picture (out filled, sbd_sub_free_frame after), 0 none from this packet (a part of a set), < 0 a
+79:  int   (*decode)(void *dec, const unsigned char *data, int len, sbd_sub_frame *out);
+80:  void  (*free_frame)(sbd_sub_frame *f);
+81:  void  (*flush)(void *dec);       /* forget every earlier packet (a seek, or a chain decoded again from its start) */
+83:} sbd_sub_api;
+
+----- src/core/applog.c -----
+77:  fseek(f, 0, SEEK_END); long n = ftell(f); long from = n - APPLOG_MAX / 2; if (from < 0) from = 0;
+78:  char *b = malloc((size_t)(n - from) + 1); fseek(f, from, SEEK_SET); size_t g = fread(b, 1, (size_t)(n - from), f); fclose(f);
+273:  snprintf(crashVer, sizeof crashVer, "%s", update_current());
+278:  if (fileFd >= 0 && fileSize > 0) { int rf = open(filePath, O_RDONLY); char last = '\n'; if (rf >= 0) { if (lseek(rf, -1, SEEK_END) >= 0 && read(rf, &last, 1) != 1) last = '\n'; close(rf); }
+281:  { int fd = open(filePath, O_RDONLY); if (fd >= 0) { static char t[16385]; off_t n = lseek(fd, 0, SEEK_END), from = n > 16384 ? n - 16384 : 0; lseek(fd, from, SEEK_SET); ssize_t g = read(fd, t, 16384); close(fd);
+339:    { "aspectMode", "fit" }, { "autoBest", "false" }, { "bingeWatch", "true" }, { "nextCard", "large" }, { "skipIntro", "auto" }, { "seekStep", "10" }, { "seekPreviews", "true" }, { "showChapters", "true" },
+360:  snprintf(l, sizeof l, "app %s %s (build %s)", SB_APP_ID, update_current(), SB_GITREV); b_add(&b, l); /* (the build its crash addresses belong to: dist/dbg/<build>) */
+362:  snprintf(l, sizeof l, "app %s %s (build %.12s)", SB_APP_ID, update_current(), applog_build_id()); b_add(&b, l);
+436:static void api_post(const char *method, const char *form, NetCb cb) {
+452:  api_post("createPage", f.p, on_page); free(f.p);
+465:static int relay_post(const char *url, const char *code, const char *page) {
+466:  char ver[32], dev[64], os[48], rs[12], sc[20], h[13][160]; hdr_clean(ver, sizeof ver, update_current()); hdr_clean(dev, sizeof dev, plat_device_name()); os_label(os, sizeof os);
+473:  return net_post_sync(url, hp, page, strlen(page), 30000); }
+486:  if (lu[0]) { int st = relay_post(lu, SH.code, page); /* (SH.code: set before the job, only it writes it) */
+490:  Buf f = { 0 }; form_add(&f, "short_name", "Origin"); api_post("createAccount", f.p, on_account); free(f.p);
+
+----- src/core/addons.c -----
+16:   goes out percent-encoded (a configured addon can carry raw JSON or accents in its path); curl would refuse or send it
+
+----- src/core/subs.c -----
+95:int subs_parse(const char *txt, Cue **out) {
+114:void subs_free(Cue *c, int n) { if (!c) return; for (int i = 0; i < n; i++) free(c[i].t); free(c); }
+134:int subs_parse_body(const unsigned char *body, size_t len, Cue **out) {
+136:  int k = subs_parse_any(txt, out); free(txt); return k;
+148:/* a track's language as a name (the player's chips and lists) */
+166:const char *subs_lang_canon(const char *code, char *out, size_t cap) { char k[16]; base_code(code, k, sizeof k); const char *a = lookup(ALIAS, k);
+169:int subs_lang_match(const char *a, const char *b) { if (!a || !b || !*a || !*b) return 0; char x[16], y[16]; return !strcmp(subs_lang_canon(a, x, sizeof x), subs_lang_canon(b, y, sizeof y)); }
+170:const char *subs_lang_name(const char *code) { char k[16]; base_code(code, k, sizeof k); return *k ? lookup(LANGS, k) : NULL; }
+171:const char *subs_sub_name(const char *code) { char k[16]; base_code(code, k, sizeof k); if (!*k) return NULL; const char *n = lookup(SUBNAMES, k); return n ? n : lookup(LANGS, k); }
+176:   thread); subs_pump hands the answers over on the main thread. */
+191:  fseek(f, 0, SEEK_END); long n = ftell(f); fseek(f, 0, SEEK_SET);
+200:    if (t) { j->n = subs_parse_any(t, &j->cues); if (j->n > 0 && is_ass(t)) j->script = t; else free(t); } }
+207:void subs_pump(void) {
+216:char *subs_take_script(void) { char *s = jScript; jScript = NULL; return s; }
+217:void subs_load_lang(const char *url, const char *lang, void (*cb)(int status, Cue *cues, int n, void *ud), void *ud) {
+218:  SubJob *j = calloc(1, sizeof *j); j->url = strdup(url); j->cb = cb; j->ud = ud; if (lang && *lang) subs_lang_canon(lang, j->lang, sizeof j->lang); job_start(j);
+220:void subs_load(const char *url, void (*cb)(int status, Cue *cues, int n, void *ud), void *ud) { subs_load_lang(url, NULL, cb, ud); }
+223:int subs_os_hash(const char *url, double *size, char out[17]) {
+236:void subs_entry_facts(SubEntry *e, const struct cJSON *s) {
+242:  e->forced = forcedsubs_entry(s, e->label);
+247:int subs_hash_of(const char *url, char out[24], double *size) {
+259:    if (++per[li] > 12) continue; SubEntry *e = &out[no++]; snprintf(e->lang, sizeof e->lang, "%s", lang); const char *nm = subs_sub_name(lang);
+261:    snprintf(e->url, sizeof e->url, "%s", url); snprintf(e->addon, sizeof e->addon, "OpenSubtitles"); e->from = SUB_FALLBACK; e->order = 999; e->n = per[li]; subs_entry_facts(e, s); }
+265:void subs_list(const char *type, const char *vid, void (*cb)(SubEntry *, int, int, void *), void *ud) {
+285:    char key[16]; subs_lang_canon(lang, key, sizeof key);
+289:    snprintf(e->addon, sizeof e->addon, "%s", fs->name); e->from = fs->from; e->order = fs->order; e->n = per[li]; subs_entry_facts(e, s); }
+293:  const char *nm = subs_sub_name(e->lang); if (nm) snprintf(e->name, sizeof e->name, "%s", nm);
+318:  if (!q->hash[0] && q->hashable) { double sz = q->size; char h[17]; if (subs_os_hash(q->url, &sz, h)) { snprintf(q->hash, sizeof q->hash, "%s", h); q->size = sz; } }
+329:int subs_addons_for(const char *type, const char *vid) { return addon_count_subs(type, vid); }
+330:void subs_find(const SubQuery *q, const SubEntry *own, int nown, void (*cb)(SubEntry *, int, int, int, void *), void *ud) {
+364:int subs_parse_timedtext(const char *x, Cue **out) {
+386:int subs_parse_any(const char *txt, Cue **out) {
+388:  if (strstr(txt, "<timedtext") || strstr(txt, "<transcript") || strstr(txt, "<text ") || strstr(txt, "<p ")) { int n = subs_parse_timedtext(txt, out); if (n) return n; }
+389:  return subs_parse(txt, out);
+
+----- src/core/theme.c -----
+
+
+==================== D) JAVA: select / seek / track calls ====================
+androidtv/app/src/main/java/app/stremioorigin/tv/VideoPlane.java:172:            @Override public void onTracksChanged(Tracks t) { readTracks(t); }
+androidtv/app/src/main/java/app/stremioorigin/tv/VideoPlane.java:277:            DefaultTrackSelector.Parameters.Builder pb = selector.buildUponParameters().clearOverridesOfType(C.TRACK_TYPE_TEXT).setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true);
+androidtv/app/src/main/java/app/stremioorigin/tv/VideoPlane.java:317:            if (idx < 0 || idx >= gs.size()) { if (tt == C.TRACK_TYPE_TEXT) p.setTrackTypeDisabled(tt, true); }
+androidtv/app/src/main/java/app/stremioorigin/tv/VideoPlane.java:318:            else { p.setTrackTypeDisabled(tt, false); p.setOverrideForType(new TrackSelectionOverride(gs.get(idx).getMediaTrackGroup(), is.get(idx))); }
+androidtv/app/src/main/java/app/stremioorigin/tv/Commentary.java:125:        sel.setParameters(sel.buildUponParameters().setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true).setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).setTunnelingEnabled(false));
+
+
+==================== E) report3.txt (tail) ====================
+=== About ===
+59:static int wnBtn; /* About: What's new, beside the update pill, has the focus (Up from the first row) */
+234:  set_act(&supS[n++], "__logs", "Report a bug / Share logs", "");
+591:    else { if (k == K_OK) welcome_show_whatsnew(); else if (k == K_DOWN) wnBtn = 0; else if (k == K_LEFT || k == K_BACK) { wnBtn = 0; S.zone = 0; } else nudge_start(&S.nudge, k); return 1; } }
+592:  if (k == K_UP && S.idx == 0 && cat->opts == supS) { wnBtn = 1; return 1; } /* up from About's first row: What's new */
+632:      if (!strcmp(op->k, "__sync")) sync_now(); else if (!strcmp(op->k, "__logs")) logcard_show(); else if (!strcmp(op->k, "__guide")) welcome_show_guide();
+974:static void wn_act(int a, int b) { (void)a; (void)b; welcome_show_whatsnew(); }
+1166:      float ry = S.optY[i] + S.ra[i].dy.v; int f = inZ && i == S.idx && !wnBtn; /* (What's new holding the focus: no row drawn focused, its highlight hidden, so none drawn in its colours) */
+
+  if (profiles_count() < PROF_MAX) set_act(&profS[n++], "__profAdd", "Add", "");
+  if (profiles_on()) set_s(&profS[n++], "__profAsk", "Ask at start", "", OO, 2, "true");
+  return n; }
+static int about_opts(void) {
+  int n = 0; const char *av = update_avail(); int st = update_state(); aboutSeen = update_serial();
+  /* the rows say what they do and no more: only the support row has words under it (an install says how it goes, while it goes) */
+  if (welcome_support_url()[0]) set_act(&supS[n++], "__support", "Support the project / Request a feature", "Your support keeps it going, and feature requests are welcome there. A star helps others find it"); /* first (owner, 2026
+  if (av) { Setting *s = &supS[n++]; set_act(s, "__upd", st == UPD_INSTALLING ? T1("Installing version {v}…", "v", av) : T1("Install version {v}", "v", av), update_msg()); s->raw = 1; }
+  { Setting *s = &supS[n++]; set_act(s, "__check", T("Check for updates"), ""); s->raw = 1; } /* (its answer comes as a toast) */
+  set_act(&supS[n++], "__logs", "Report a bug / Share logs", "");
+  { extern int crashrep_available(void); if (crashrep_available()) { extern int crashrep_summaries_built(void); int sm = crashrep_summaries_built(); set_s(&supS[n++], "crashReports", sm ? "Send crash and device reports" : "Send cr
+  set_s(&supS[n++], "nerdStats", "Stats for nerds", "", OO, 2, "false"); /* under it: the list scrolls to it */
+  return n;
+}
+/* Cache torrents on USB: a switch for the drive there (kept per drive), greyed with "No drive" when there is none */
+static unsigned usbSeen;
+/* the pages' rows as shown: Playback (the best stream, the next episode, the intro skip, the picture size, Dolby Vision
+   for Blu-ray copies only on a TV with Dolby Vision); Seek bar (its step, chapters, previews and waiting for them while
+   they are on); Appearance's last rows (Home's trailers, their volume under them while they are on); Trakt; the USB
+   cache with About's rows (about_opts) */
+static void set_count(const Setting *opts, int n) { for (int i = 0; i < ncat; i++) if (cats[i].opts == opts) { cats[i].n = n; if (S.cat == i && S.idx >= n) S.idx = n > 0 ? n - 1 : 0; } }
+/* Settings > Playback > Torrent server: a stremio-service elsewhere downloads the torrents (this device only, never synced) */
+static void ts_row(void) { const char *v = store_get("torrentServer", ""); set_act(&playBase[14], "__tserver", "Torrent server", v[0] ? "" : "Torrents download on another computer. This TV only");
+  if (v[0]) { snprintf(playBase[14].ds, sizeof playBase[14].ds, "%s  \xc2\xb7  %s", v, T("This device only")); playBase[14].raw = 1; } }
+static void ts_closed(void *ud) { (void)ud; play_layout(); S.dirty = 1; }
+static int theme_rows(void) { return strcmp(store_get("themeLiquid", "true"), "false") ? 6 : 5; } /* (the glass's strength: under its switch, while it is on) */
+static void play_layout(void) {
+  int on = strcmp(store_get("bgTrailer", "true"), "false") != 0, n = 0;
+  playS[n++] = playBase[4]; if (best_on() && !home_rows_only()) playS[n++] = playBase[15]; /* (Play from Home: under the best stream, while it is on) */ playS[n++] = playBase[1]; /* (picture size, the next episode card and skip in
+  playS[n++] = playBase[13]; /* torrents: how they connect, where they download, then their USB cache, last */
+  ts_row(); playS[n++] = playBase[14];
+  iUsb = n; playS[n++] = playBase[5]; /* the USB cache, last */
+  set_count(playS, n);
+  if (0 && home_edit_available() && !lookList) { /* (never in this fork: no Home to edit) two rows: the studio on Home (at its far end: Press [yellow] on Home), and every setting as a list (screen readers, an empty Home, a remote 
+    n = 0; set_act(&lookS[n++], "__homeEdit", home_rows_only() ? "Arrange rows" : "Home Studio", home_rows_only() ? "" : "Change how Home looks, on Home itself"); set_act(&lookS[n++], "__lookList", "All options as a list", "");
+    for (int i = 0; i < ncat; i++) if (cats[i].opts == lookS) cats[i].prev = NULL; set_count(lookS, n); }
+
+=== splash.c ===
+17:   as it fades in, and the mark: the circle settling from 0.96, then the play, then
+43:/* the mark, drawn (no tile): the circle in its violet, the rounded play in white, ORIGIN spaced out under it */
+57:  { float S = 2 * R * 512 / 264.0f; gfx_opacity_push(kp); icon_draw("o_play", cx - S * 256 / 512 + 6 * (1 - kp), cy - S * 226 / 512, S, WHITE_A(255)); gfx_opacity_pop(); }
+
+=== android res ===
+androidtv/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+androidtv/app/src/main/res/drawable-nodpi/channel_logo.png
+androidtv/app/src/main/res/drawable-xxhdpi/banner.png
+androidtv/app/src/main/res/mipmap-xhdpi/ic_launcher.png
+androidtv/app/src/main/res/drawable-xhdpi/banner.png
+androidtv/app/src/main/res/values/themes.xml
+androidtv/app/src/main/res/values/strings.xml
+androidtv/app/src/main/res/xml/whisperplay.xml
+androidtv/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.OriginTV" parent="@android:style/Theme.Black.NoTitleBar.Fullscreen">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowFullscreen">true</item>
+    </style>
+</resources>
+40:        android:theme="@style/Theme.OriginTV">
+75:            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+81:            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" />
+
+=== profiles picker ===
+src/core/cast.c:163:    else if (!strcmp(t, "pswitch")) { if (H.pswitch && H.prof) H.pswitch(js(j, "id"), c->pname); } /* the phone switched person: the TV follows (whos_remote_switch) */
+src/core/app.c:408:  if (wf) { float fd = CLOCK_FACE, fy = fpy + fph / 2, fx = app_rtl() ? fpx + fpw - CLOCK_IN - fd / 2 : fpx + CLOCK_IN + fd / 2; whos_bar_face(fx, fy, fd, 0); /* (where the glass drawn puts it: the bar
+src/core/app.c:445:  { float cx, cy, d; whos_bar_target(&cx, &cy, &d); topNav.chipX[NAV_FACE] = cx - d / 2; topNav.chipW[NAV_FACE] = d; } /* (drawn only with profiles) */
+src/core/app.c:494:    else if (k == K_OK) { whos_strip_open(); return 1; }
+src/core/app.c:601:static void face_act(int i, int b) { (void)i; (void)b; app_overlay_close(); face_focus(0, 0); whos_strip_open(); }
+src/core/app.c:1145:  accent_apply(); accent_tick(0); sync_init(); btr_init(); castlink_start(); whos_init();
+src/core/app.c:1160:   once Home is there with nothing over it, after the start's Who's watching, so it plays as the person chosen */
+src/core/app.c:1162:  if (!launchLink[0] || !app_splash_done || SCR != SCR_HOME || app_overlay || player_open() || !whos_start_done() || whos_is_open() || welcome_is_open()) return;
+src/core/app.c:1183:  btr_tick(dt); lpk_tick(dt); { extern void profiles_tick(void), profcarry_tick(void), face_tick(float); profiles_tick(); profcarry_tick(); face_tick(dt); } whos_tick(); welcome_tick(); { extern void 
+src/core/app.c:1310:  if (whos_covers() && app_overlay && app_overlay->draw) { app_overlay->draw(); return; } /* Who's watching's own page hides all of it */ /* the support card's frosted picture hides all of it */
+src/core/app.c:1362:      else { if (pa < 0.999f) gfx_opacity_push(pa); if (pa > 0.003f) page_draw(); if (pa < 0.999f) gfx_opacity_pop(); } } sx_layer(1); player_draw(); whos_player_badge(); streams_over_frame(app_dt());
+src/core/profiles.c:184:     Back on Who's watching, a phone's play or a home-screen card at the start left them in use without it) */
+src/core/profiles.h:1:/* Profiles ("Who's watching?"): several people on one Stremio account, each with a face, a name, an optional lock,
+src/core/profiles.h:7:      the account); Who's watching shows at start even with one (the owner's call, 2026-11-18, as Netflix does).
+src/core/profiles.h:42:int  profiles_ask_at_start(void);           /* show Who's watching at start (when profiles_on) */
+src/core/castlink.c:82:  if (CA.stage == 0) { snprintf(CA.back, sizeof CA.back, "%s", profiles_active()); CA.picking = whos_is_open(); } /* (a session already on as a caster: the TV still goes back to its own) */
+src/core/castlink.c:86:static void on_pswitch(const char *id, const char *phone) { app_activity(); if (!sb_signed_in() || SCR == SCR_LOGIN) return; if (CA.stage) { CA.back[0] = 0; CA.picking = 0; } whos_remote_switch(id,
+src/core/castlink.c:93:    CA.stage = 2; CA.at = app_now(); if (strcmp(CA.who, CA.back) && !CA.picking) whos_cast_badge(CA.who); /* (someone else's TV: the room sees whose session it is) */
+src/core/castlink.c:97:    if (CA.picking) { whos_open_on(CA.who); return; } /* (nobody had chosen: Who's watching, the caster in focus) */
+src/core/castlink.c:109:    if (ch > 0) whos_person_refresh(); /* (the one in use may have new preferences: language, accent, boards) */
+src/core/castlink.c:159:  if (pendingProf && sb_signed_in() && SCR != SCR_LOGIN) { int rep = 0; if (profsync_take(pendingProf, &rep) > 0) whos_person_refresh(); cJSON_Delete(pendingProf); pendingProf = NULL; } tween_to(&
+src/platform/androidtv/homerows_atv.c:90:  if (whos_is_open()) { pend.at = now; return; } /* (Who's watching first: the card plays as the person chosen, a locked one after its code; the wait is not counted) */
+src/platform/androidtv/homerows_atv.c:104:  /* the rows follow the person the TV is using: held while nobody is chosen yet (Who's watching), during a switch, and
+src/platform/androidtv/homerows_atv.c:107:  if (profiles_on() && (whos_is_open() || profiles_switching() || castlink_as_caster())) return;
+src/screens/whos.c:1:/* Who's watching? (see whos.h). One overlay with three faces of its own: the row of faces (and Manage), the lock's pad,
+src/screens/whos.c:38:enum { LP_CHOOSE, LP_EDIT, LP_SET, LP_ACT };               /* what a right code opens (LP_ACT: an action asked for elsewhere, whos_lock_then) */
+src/screens/whos.c:88:void whos_open(int manage) { (void)manage; if (player_open()) return; W.from = 1; W.sel = index_of(profiles_active()); W.onManage = 0; W.manage = 0; open_page(M_PICK); }
+src/screens/whos.c:89:int whos_is_open(void) { return W.open; }
+src/screens/whos.c:90:int whos_start_done(void) { return W.startShown; } /* (the start's Who's watching settled: shown, or not to be shown) */
+src/screens/whos.c:91:int whos_covers(void) { return W.open && !W.closing && !W.choosing && W.in.v >= 0.999f; }
