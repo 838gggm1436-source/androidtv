@@ -1,0 +1,181 @@
+]633;E;echo "=== GREP";4c4bb0d6-16f8-4773-8f83-804240950637]633;C=== GREP
+src/core/live.c:59:  static CatalogDef all[1024]; static unsigned lastSig; int n = sb_home_defs(all, 1024), k = 0;
+src/core/stremio.c:164:static int iptv_addon(const cJSON *ad) { return !strcmp(js_str(js_obj(ad, "manifest"), "id", ""), IPTV_ADDON_ID); }
+src/core/stremio.c:165:static int iptv_tab_only(const cJSON *ad, const char *ctype) { return iptv_addon(ad) && ctype && strcmp(ctype, "tv") && strcmp(ctype, "channel"); }
+src/core/stremio.c:166:static int board_defs(CatalogDef *out, int max, int from) {
+src/core/stremio.c:171:      if (ctype && cid && *ctype && *cid && !iptv_tab_only(ad, ctype) && addon_cat_default_extra(cat, ex, sizeof ex) == 0 && seen++ >= from && n < max) {
+src/core/stremio.c:186:  cJSON_ArrayForEach(ad, a) { if (!sb_addon_on(ad) || !iptv_addon(ad)) continue; const cJSON *cats = js_arr(js_obj(ad, "manifest"), "catalogs"), *cat; char base[SB_ADDON_BASE], aq[SB_ADDON_Q]; addon_base(ad, base, sizeof base); addon_query(ad, aq, sizeof aq);
+src/core/stremio.c:197:int sb_home_defs(CatalogDef *out, int max) {
+src/core/stremio.c:198:  int n = board_defs(out, max, 0);
+src/core/stremio.c:212:  return t && id && *t && *id && strcmp(t, "tv") && strcmp(t, "channel") && !iptv_tab_only(ad, t) && addon_cat_default_extra(cat, ex, cap) == 0; }
+src/core/stremio.c:263:  if (n < max) n += board_defs(out + n, max - n, 0);
+src/screens/board.c:218:int board_home_slots(HomeSlot *out, int max) { static CatalogDef defs[MAXROWS]; int nd = sb_home_defs(defs, MAXROWS - 1); return home_slots(out, max, defs, nd, band_on()); } /* (the rule: core/homeslots.c, the same on every face) */
+src/screens/board.c:413:  static CatalogDef defs[MAXROWS]; int nd = disc ? 0 : sb_home_defs(defs, MAXROWS - 1); /* (Discover: its listing, below) */
+src/screens/login.c:96:  else if (k == K_OK) { if (L.zone < 2) { L.editing = 1; if (plat_text_input()) SDL_StartTextInput(); else osk_open(&L.osk); } else if (L.zone == 3) app_go(SCR_IPTV, IPTV_FROM_LOGIN, 0); else do_email(); }
+src/screens/settings.c:595:      if (!strcmp(op->k, "__iptv")) { app_go(SCR_IPTV, NULL, 0); return 1; }
+src/main.c:407:  app_register(SCR_DETAIL, &detailScreen); app_register(SCR_SIM, &simScreen); app_register(SCR_SEARCH, &searchScreen); app_register(SCR_SET, &setScreen); app_register(SCR_IPTV, &iptvScreen); app_register(SCR_IPTVTAB, &iptvTabScreen); app_card_menu_hook = cwmenu_show;
+src/main.c:411:  else { app_splash_done = 1; app_go(SCR_IPTV, IPTV_FROM_LOGIN, 1); }
+=== board.c: load_catalog_rows
+  if (!okT) { snprintf(FL.type, sizeof FL.type, "%s", nt >= 2 ? "*" : ty[0]); FL.cat = 0; FL.genre[0] = 0; }
+  DS.nm = 0;
+  if (!disc_all()) { static CatalogDef cs[64]; int nc = sb_disc_cats(FL.type, cs, NULL, 64); if (!nc) return 0; if (FL.cat >= nc) FL.cat = 0;
+    DS.m[0] = cs[FL.cat]; if (FL.genre[0]) sb_disc_with_genre(&DS.m[0], FL.genre); DS.nm = 1; return 1; }
+  int ng = disc_groups(); if (!ng) return 0; if (FL.cat >= ng) FL.cat = 0; DGroup *g = &dgrp[FL.cat];
+  for (int k = 0; k < g->nm; k++) { CatalogDef d = g->m[k]; static char gg[199][48]; int req = 0, m = sb_disc_cat_genres(&d, gg, 199, &req);
+    if (FL.genre[0]) { int has = 0; for (int i = 0; i < m && !has; i++) has = !strcmp(gg[i], FL.genre); if (!has) continue; sb_disc_with_genre(&d, FL.genre); } /* (a genre: the members that have it) */
+    else if (req && m) sb_disc_with_genre(&d, gg[0]); /* (one that needs a genre: its first, as the official app) */
+    DS.m[DS.nm++] = d; }
+  return DS.nm > 0; }
+static void load_catalog_rows(Board *b, int disc, int keep) {
+  int oldRow = b->rowIdx; KeptRow *kp = NULL; int nk = 0, focK = -1;
+  if (keep && b->n && (kp = calloc((size_t)b->n, sizeof *kp))) { nk = b->n; focK = b->rowIdx < b->n ? b->rowIdx : -1;
+    for (int i = 0; i < nk; i++) { Row *r = &b->rows[i]; snprintf(kp[i].title, sizeof kp[i].title, "%s", r->title); kp[i].def = r->def; kp[i].hasDef = r->hasDef; kp[i].col = r->col; if (r->col >= 0 && r->col < r->items.n) snprintf(kp[i].fid, sizeof kp[i].fid, "%s", r->items.items[r->col].id);
+      kp[i].off = r->off.v; if (!r->hasDef && r->items.n && (kp[i].ids = malloc(sizeof *kp[i].ids * (size_t)(r->items.n < 48 ? r->items.n : 48)))) { kp[i].nids = r->items.n < 48 ? r->items.n : 48; for (int c = 0; c < kp[i].nids; c++) snprintf(kp[i].ids[c], 64, "%s", r->items.items[c].id); if ((kp[i].was = malloc(sizeof(Item) * (size_t)kp[i].nids))) { memcpy(kp[i].was, r->items.items, sizeof(Item) * (size_t)kp[i].nids); kp[i].nwas = kp[i].nids; } } kp[i].skipAt = r->skipAt; kp[i].more = r->more;
+      if (keepItems && r->hasDef && r->items.n) { kp[i].items = r->items; memset(&r->items, 0, sizeof r->items); } } }
+  for (int i = 0; i < b->n; i++) row_clear(&b->rows[i]); b->n = 0; b->gen++;
+  if (disc) { Row *f = row_add(b, "", 0, 0); if (f) { f->filt = 1; f->hidden = 0; } } /* Discover: the filter strip under the spotlight's dots */
+  static CatalogDef defs[MAXROWS]; int nd = disc ? 0 : sb_home_defs(defs, MAXROWS - 1); /* (Discover: its listing, below) */
+  if (disc) { DS.gen++; itemlist_clear(&DS.all); for (int i = 0; i < DMEM; i++) { itemlist_clear(&DS.part[i]); DS.used[i] = DS.has[i] = DS.mMore[i] = DS.mSkip[i] = DS.mWait[i] = 0; } DS.more = DS.paging = 0; DS.skipAt = 0; DS.pageAt = 0; DS.askAt = 0;
+    if (disc_catalog()) { DS.askAt = app_now(); for (int i = 0; i < DS.nm; i++) sb_catalog_url(DS.m[i].url, DS.m[i].type, 100, on_disc, DUD(i)); fprintf(stderr, "[disc] %s %s (%d catalog%s)%s%s\n", FL.type, DS.m[0].title, DS.nm, DS.nm == 1 ? "" : "s", FL.genre[0] ? " · " : "", FL.genre); } } /* (one row kept for Continue Watching, or the strip) */
+  /* Home: its rows in the person's order (core of Edit Home), a hidden one never made */
+  static HomeSlot slots[MAXROWS + 3]; int ns = disc ? 0 : board_home_slots(slots, MAXROWS + 3);
+  int all = editAll; /* (every row, the hidden ones too) */
+  for (int si = 0; si < ns; si++) { if (slots[si].hidden && !all) continue;
+    if (slots[si].kind == 4) { int n0 = b->n; ItemList fy; memset(&fy, 0, sizeof fy); /* For you (core/taste.h): the picks for the moment, as a row */
+      if (taste_row(&fy, 20) > 0) { Row *r = row_add(b, "For you", 0, 0); if (r) { r->items = fy; r->hidden = 0; } else itemlist_clear(&fy); } else { itemlist_clear(&fy); if (all) { Row *e = row_add(b, "For you", 0, 0); if (e) e->hidden = 0; } }
+      if (b->n > n0) { Row *e = &b->rows[b->n - 1]; snprintf(e->key, sizeof e->key, "%s", slots[si].key); e->dim = slots[si].hidden != 0; } continue; }
+    if (slots[si].kind < 3) { int n0 = b->n; board_special_row(b, kp, nk, slots[si].kind);
+      if (b->n == n0 && all) { Row *e = row_add(b, slots[si].title, slots[si].kind < 2, 0); if (e) { e->round = slots[si].kind == 2; e->hidden = 0; } } /* (editing: an empty one still has its place to move) */
+      if (b->n > n0) { Row *e = &b->rows[b->n - 1]; snprintf(e->key, sizeof e->key, "%s", slots[si].key); e->dim = slots[si].hidden != 0; } continue; }
+    int d = slots[si].d; if (d < 0 || d >= nd) continue;
+    Row *r = row_add(b, defs[d].title, 0, 0); if (!r) break; int ri = (int)(r - b->rows); r->def = defs[d]; r->hasDef = 1; snprintf(r->key, sizeof r->key, "%s", slots[si].key); r->dim = slots[si].hidden != 0;
+    int k = -1; for (int j = 0; j < nk && k < 0; j++) if (same_row(&kp[j], r->title, &r->def, 1)) k = j;
+    if (k >= 0) { r->col = kp[k].col; if (kp[k].items.n) { r->answered = 1; r->items = kp[k].items; memset(&kp[k].items, 0, sizeof kp[k].items); row_lcat(r); r->skipAt = kp[k].skipAt; r->more = kp[k].more; r->hidden = 0; continue; } } /* (what it had, kept: not asked again) */
+    sb_catalog(&defs[d], on_catalog, tok(b, ri)); }
+  if (keep) for (int i = 0; i < b->n; i++) { Row *r = &b->rows[i]; if (r->hasDef || r->closing || r->filt || r->grid) continue; int found = 0;
+    for (int j = 0; j < nk && !found; j++) if (same_row(&kp[j], r->title, &r->def, 0)) found = 1;
+    if (!found && nk && r->title[0]) { r->opening = 1; r->openAt = app_now(); r->hk = 0; tween_set(&r->a, 0); for (int c = 0; c < r->items.n && c < 48; c++) r->oldIdx[c] = -1; r->moveAt = app_now(); r->moveOff = 0; continue; } /* a row just come (Upcoming after a mark): it opens, its cards fading in */
+    for (int j = 0; j < nk; j++) if (same_row(&kp[j], r->title, &r->def, 0)) { r->col = kp[j].col; row_ghosts(r, &kp[j], &r->items);
+    for (int c = 0; c < r->items.n && kp[j].fid[0]; c++) if (!strcmp(r->items.items[c].id, kp[j].fid)) { r->col = c; break; }
+    int moved = 0; for (int c = 0; c < r->items.n && c < 48; c++) { int o = -1; for (int q = 0; q < kp[j].nids && o < 0; q++) if (!strcmp(kp[j].ids[q], r->items.items[c].id)) o = q; r->oldIdx[c] = (short)o; if (o != c) moved = 1; }
+    if ((moved || r->ngone || r->items.n != kp[j].nids) && kp[j].nids) { r->moveAt = app_now(); r->moveOff = kp[j].off; } break; } } /* (and the very title focused, wherever it moved: a channel just played goes first in Live TV; the cards glide there) */ /* (and the very title focused, wherever it moved: a channel just played goes first in Live TV) */ /* (Continue Watching, Upcoming, Live TV: by their names) */
+  int focNew = -1; if (focK >= 0) for (int i = 0; i < b->n && focNew < 0; i++) if (same_row(&kp[focK], b->rows[i].title, &b->rows[i].def, b->rows[i].hasDef)) focNew = i;
+  for (int j = 0; j < nk; j++) { itemlist_clear(&kp[j].items); free(kp[j].ids); free(kp[j].was); } free(kp);
+  if (keep) for (int i = 0; i < b->n; i++) { slide_row(&b->rows[i]); tween_set(&b->rows[i].off, b->rows[i].off.to); } /* each row shown where it was, not slid back from its start */
+=== board.c: iptv / live filters
+767:static int hero_live(const Item *it) { return live_type(it->type) || !strcmp(it->id, LIVE_ALL_ID); }
+831:static void ep_tag(const Item *it, char *out, size_t cap) { out[0] = 0; if (live_type(it->type) || (!it->cw && it->airAt <= 0)) return; const char *c = strrchr(it->videoId, ':'); if (!c) return;
+879:static void uf_want_for(const Row *o, int c) { if (c < 0 || c >= o->items.n) return; const Item *it = &o->items.items[c]; if (live_type(it->type) || !strcmp(it->id, LIVE_ALL_ID)) return;
+890:    if (!live_type(n->type) && (n->background[0] || sb_is_imdb(n->id)) && sb_bg_mid(n, bu, sizeof bu)[0]) img_prefetch(bu, 1280, 720); }
+1035:    if (f && live_type(f->type) && strcmp(f->id, LIVE_ALL_ID) && !topNav.active && !app_overlay && !saver_on()) /* (the focused channel, its hero or not: back from the player it plays on) */ { float bx, by, bw, bh; if (lpk_box(b, &bx, &by, &bw, &bh)) lpk_want(f, bx, by, bw, bh); } }
+1036:  int live = b->heroSet && live_type(b->view.type); /* (the title shown) */ hlLk += ((float)live - hlLk) * fminf(1, dt * 5); { float wk = hlLk * hs_k(); if (st <= LY_CINEMA && wk > 0.003f) livewall_hero(wk); } /* (the flat layouts: none) */
+1037:  { const Item *f = cur() == b && !topNav.active ? focused_of(b) : NULL; int ch = f && live_type(f->type) && strcmp(f->id, LIVE_ALL_ID);
+1081:  if (live_type(b->view.type) || !strcmp(b->view.id, LIVE_ALL_ID)) { if (b->vN > 0) snprintf(t, sizeof t, "%s  \xc2\xb7  %d / %d", T("Live TV"), b->vCol, b->vN); else snprintf(t, sizeof t, "%s", T("Live TV")); }
+1098:  if (a <= 0.003f) return 0; int rtl = al == ALIGN_RIGHT, best = 1, res = it->cw && it->progress > 0 && !live_type(it->type); /* (white always: where it shows, OK plays) */
+1114:  int chan = live_type(v->type), all = !strcmp(v->id, LIVE_ALL_ID), resume = it->cw && it->progress > 0, dn = 0, dpx = 24; float dw = W, dlh = 30; const char *dd = !chan && !all ? v->desc : ""; ci_desc_fit(dd, &dpx, &dw, &dlh, &dn);
+1163:  int chan = live_type(v->type); float metaH = text_line_height(META_PX) > 34 ? text_line_height(META_PX) : 34, logoMaxH = CL_ART, artTop = y; /* (the art's box: its foot fixed, whatever the title) */
+1776:  if (dyn && it && it->id[0] && !live_type(it->type) && strcmp(it->id, LIVE_ALL_ID)) { char pu[512], lu[512];
+1931:  float pa = sstep(0, UF_HAND(r), u) * uf_edge(r, ci); if (pa <= 0.003f) return; /* (there early: a unit takes its room from its first frame, and is seen to) */ int rtl = app_rtl(), al = rtl ? ALIGN_RIGHT : ALIGN_LEFT, all = !strcmp(it->id, LIVE_ALL_ID), chan = live_type(it->type) || all;
+=== stremio.c: board_defs
+   or with the first option of each required property (Cinemeta's "year" with this year); never one that needs a
+   search or a list of ids. from: how many to pass over first */
+/* the IPTV account's own addon (core/iptv.c): its films and series are the IPTV tab's, never a row of Home or a list of Discover (its live
+   channels stay in every list that asks for them: Live TV reads them from here) */
+static int iptv_addon(const cJSON *ad) { return !strcmp(js_str(js_obj(ad, "manifest"), "id", ""), IPTV_ADDON_ID); }
+static int iptv_tab_only(const cJSON *ad, const char *ctype) { return iptv_addon(ad) && ctype && strcmp(ctype, "tv") && strcmp(ctype, "channel"); }
+static int board_defs(CatalogDef *out, int max, int from) {
+  int n = 0, seen = 0; cJSON *a = sb_addons(); const cJSON *ad; if (!a) return 0; int ai = 0;
+  cJSON_ArrayForEach(ad, a) { if (!sb_addon_on(ad)) { ai++; continue; } const cJSON *cats = js_arr(js_obj(ad, "manifest"), "catalogs"), *cat; char base[SB_ADDON_BASE], aq[SB_ADDON_Q]; addon_base(ad, base, sizeof base); addon_query(ad, aq, sizeof aq); int ci = 0;
+    if (cats) cJSON_ArrayForEach(cat, cats) {
+      const char *ctype = js_str(cat, "type", NULL), *cid = js_str(cat, "id", NULL); char ex[200];
+      if (ctype && cid && *ctype && *cid && !iptv_tab_only(ad, ctype) && addon_cat_default_extra(cat, ex, sizeof ex) == 0 && seen++ >= from && n < max) {
+        CatalogDef *d = &out[n++]; const char *nm = js_str(cat, "name", ""); char title[96], key[48], path[SB_ADDON_REQ], te[96], ie[300];
+        snprintf(title, sizeof title, "%s%s%s", nm, *nm ? " · " : "", type_label(ctype)); { const char *aid = js_str(js_obj(ad, "manifest"), "id", NULL); unsigned long long h = 1469598103934665603ull; const char *parts[3] = { aid ? aid : base, ctype, cid }; /* (stable: an addon installed or removed elsewhere in the list changes no other catalog's key) */
+          for (int q = 0; q < 3; q++) { for (const char *c = parts[q]; *c; c++) h = (h ^ (unsigned char)*c) * 1099511628211ull; h = (h ^ 0x1f) * 1099511628211ull; }
+          snprintf(key, sizeof key, "h%016llx", h); }
+        addon_urlenc(ctype, te, sizeof te); addon_urlenc(cid, ie, sizeof ie); snprintf(path, sizeof path, "%s/catalog/%s/%s", base, te, ie);
+        def_set(d, title, ctype, path, ex, addon_cat_extra(cat, "skip", NULL, NULL, NULL), key); def_q(d, aq); snprintf(d->okey, sizeof d->okey, "a%d_%d", ai, ci); }
+      ci++; }
+    ai++; }
+  return n;
+}
+/* the IPTV account's own catalogs of one type ("tv" live channels, "movie" films, "series"), in the account's order: the lists of the IPTV
+   tab (screens/iptvtab.c). A catalog's title is its own name (the tab says the type). 0 when the account's addon is not in or is switched off here */
+int sb_iptv_defs(const char *type, CatalogDef *out, int max) {
+  int n = 0; cJSON *a = sb_addons(); const cJSON *ad; if (!a || !type) return 0;
+  cJSON_ArrayForEach(ad, a) { if (!sb_addon_on(ad) || !iptv_addon(ad)) continue; const cJSON *cats = js_arr(js_obj(ad, "manifest"), "catalogs"), *cat; char base[SB_ADDON_BASE], aq[SB_ADDON_Q]; addon_base(ad, base, sizeof base); addon_query(ad, aq, sizeof aq);
+    if (cats) cJSON_ArrayForEach(cat, cats) {
+      const char *ctype = js_str(cat, "type", NULL), *cid = js_str(cat, "id", NULL); char ex[200];
+      if (!ctype || !cid || !*cid || strcmp(ctype, type) || addon_cat_default_extra(cat, ex, sizeof ex) != 0 || n >= max) continue;
+      CatalogDef *d = &out[n++]; const char *nm = js_str(cat, "name", ""); char key[48], path[SB_ADDON_REQ], te[96], ie[300]; unsigned long long h = 1469598103934665603ull; const char *parts[3] = { IPTV_ADDON_ID, ctype, cid };
+      for (int q = 0; q < 3; q++) { for (const char *c = parts[q]; *c; c++) h = (h ^ (unsigned char)*c) * 1099511628211ull; h = (h ^ 0x1f) * 1099511628211ull; }
+      snprintf(key, sizeof key, "h%016llx", h); addon_urlenc(ctype, te, sizeof te); addon_urlenc(cid, ie, sizeof ie); snprintf(path, sizeof path, "%s/catalog/%s/%s", base, te, ie);
+      def_set(d, *nm ? nm : cid, ctype, path, ex, addon_cat_extra(cat, "skip", NULL, NULL, NULL), key); def_q(d, aq); } }
+  return n;
+}
+/* Home: every installed catalog, in the addons' order (it showed the first 8 and dropped the rest) */
+int sb_home_defs(CatalogDef *out, int max) {
+  int n = board_defs(out, max, 0);
+  if (!n) {
+    const char *defs[4][4] = { { "Popular · Movies", "movie", CINEMETA "/catalog/movie/top", "cin_m_top" }, { "Popular · Series", "series", CINEMETA "/catalog/series/top", "cin_s_top" },
+=== settings.c: __iptv and app_go
+143-  int n = 0;
+144:  set_act(&addonS[n++], "__iptv", "IPTV and commentary", "Xtream account, commentary list, time shift");
+145-  return n;
+146-}
+147-/* the user's own keys, added from the phone: TMDB (titles and descriptions in the app's language, its reviews) and
+--
+352-}
+353:static void logout_now(void) { toast(T("Signing out…"), 1500, NULL); sb_logout(); board_invalidate(); app_go(SCR_LOGIN, NULL, 1); }
+354-/* Log out signs the whole account out: with main locked and another profile in use, main's code first (the lock pad) */
+355-static void logout(void) { if (profiles_count() > 1 && !profiles_is_main() && profiles_locked(PROF_MAIN)) { fprintf(stderr, "[profiles] Log out: main's code asked first\n"); whos_lock_then(PROF_MAIN, logout_now); return; } logout_now(); }
+356-static void on_sync_addons(int changed, void *ud) { (void)ud; /* what happened, briefly: added and removed counted, a failure said as one */
+--
+594-      if (!strcmp(op->k, "__traktUnlink")) { scrobble_unlink(); board_invalidate(); trakt_relayout(); toast(T("Trakt is disconnected"), 2000, NULL); return 1; }
+595:      if (!strcmp(op->k, "__iptv")) { app_go(SCR_IPTV, NULL, 0); return 1; }
+596-      if (!strcmp(op->k, "__sync")) sync_now(); else if (!strcmp(op->k, "__logs")) logcard_show(); else if (!strcmp(op->k, "__guide")) welcome_show_guide();
+597-      else if (!strcmp(op->k, "__support")) { if (welcome_github_url()[0]) { supWant = !supWant; tween_to(&supK, (float)supWant, 0.5f, EASE_IN_OUT); orbs_pulse(supWant ? ORB_RIGHT : ORB_LEFT, 0.6f); } } /* the other code, turned over */ else if (!strcmp(op->k, "__upd")) update_install(); else if (!strcmp(op->k, "__check")) { if (update_state() != UPD_CHECKING) toast(T("Checking for updates…"), 1500, NULL); update_check(1); } else if (!strcmp(op->k, "__discord")) discord_card(); else if (!strcmp(op->k, "__logout")) logout(); return 1; } /* (only Log out signs out: a row with no action of its own does nothing) */
+598-    if (is_switch(op)) { set_val(op, !strcmp(cur_val(op), "true") ? "false" : "true", 0); return 1; } /* a switch: OK flips it */
+--
+965-  for (int i = 0; i < ncat; i++) if (!strcmp(cats[i].lb, b)) { S.cat = i; S.zone = cats[i].out || cats[i].go ? 0 : 1; S.idx = 0; show_cat(i, 1); return; } }
+966:void settings_open_look_list(void) { openLookList = 1; app_go(SCR_SET, NULL, 1); }
+967-void settings_open_about(void) { for (int i = 0; i < ncat; i++) if (cats[i].opts == supS) { int c = S.cat; S.cat = i; S.zone = 1; S.idx = 0; show_cat(i, i >= c ? 1 : -1); return; } }
+968-static void cat_focus(int i, int b) { (void)b; int w = topNav.active; topNav.active = 0; if (S.cat != i) { int c = S.cat; S.cat = i; S.idx = 0; show_cat(i, i > c ? 1 : -1); w = 1; } if (w || S.zone != 0) S.zone = 0; }
+969-static void opt_focus(int i, int b) { (void)b; int w = topNav.active; topNav.active = 0; if (S.cat != S.shown) return; if (w || S.zone != 1 || S.idx != i) { S.zone = 1; S.idx = i; } }
+=== app_go
+33:void app_go(Scr s, const void *params, int noStack);
+868:void app_go(Scr s, const void *params, int noStack) {
+869-  idle_touch();
+870-  if (!noStack && SCR != s) { float ox, oy; int has = 1; if (navf.kind == NAV_ZOOM) { ox = navf.x; oy = navf.y; } else has = scr_origin(&ox, &oy); /* nothing focused: a plain fade in, Back toward the middle */
+871-    if (nback == 8) { memmove(backStack, backStack + 1, 7 * sizeof *backStack); memmove(backX, backX + 1, 7 * sizeof *backX); memmove(backY, backY + 1, 7 * sizeof *backY); nback = 7; }
+872-    backX[nback] = ox; backY[nback] = oy; backStack[nback++] = SCR;
+873-    if (navf.kind == NAV_NONE && has && (s == SCR_DETAIL || s == SCR_SIM)) { navf.kind = NAV_ZOOM; navf.x = ox; navf.y = oy; } }
+874-  topNav.active = 0;
+875-  Scr old = SCR;
+876-  if ((s == SCR_SET || s == SCR_SEARCH) && old != SCR_SET && old != SCR_SEARCH && old != SCR_LOGIN) { colorFrom = old; colorFromSet = 1; } /* where Settings / Search were opened from */
+877-  xoutT.on = 0; if (old != s && app_splash_done && navf.kind == NAV_BACKZ && screens[old] && screens[old]->out) { xoutScr = old; timer_start(&xoutT, XOUT_DUR); }
+878-  int shared = (old == SCR_HOME || old == SCR_DISC) && (s == SCR_HOME || s == SCR_DISC);
+879-  /* every switch is a hand-over (no screen pops in), signing out to the sign-in page too; Home and Discover share one
+880-     layer and hand over on their own; signing in restarts behind the start screen */
+=== XtreamAddon manifest and warm
+131:    private void warm() {
+132-        final int gen = ++warmGen;
+133-        Thread t = new Thread(() -> {
+134-            try { cats(); liveAll(); } catch (Exception e) { }
+135-            try { vodCats(); serCats(); } catch (Exception e) { }
+--
+329:        b.append("{\"id\":\"").append(ID).append("\",\"version\":\"1.2.0\",\"name\":\"IPTV\",\"description\":\"Your IPTV subscription (Xtream): live channels\",\"resources\":[\"catalog\",\"meta\",\"stream\"],\"types\":[\"tv\",\"movie\",\"series\"],\"idPrefixes\":[\"")
+330-         .append(PREFIX).append("\"],\"catalogs\":[");
+331-        int k = 0;
+332:        k = catalogsOf(b, k, cs, "tv", "xt_", loose(liveB, liveRaw), false);
+333:        List<Cat> vc = vodCats(), sc = serCats(); k = catalogsOf(b, k, vc, "movie", "xtm_", false, true); k = catalogsOf(b, k, sc, "series", "xts_", false, true);
+334-        /* one search per kind: it needs a word (isRequired), so the app asks it only from its search page, never as a row or a list */
+335-        String[][] se = { { "tv", "xt_search", "IPTV \u00b7 Live TV" }, { "movie", "xtm_search", "IPTV \u00b7 Movies" }, { "series", "xts_search", "IPTV \u00b7 Series" } };
+336-        for (String[] x : se) b.append(k++ > 0 ? "," : "").append("{\"type\":\"").append(x[0]).append("\",\"id\":\"").append(x[1]).append("\",\"name\":\"").append(x[2]).append("\",\"extra\":[{\"name\":\"search\",\"isRequired\":true}]}");
+337-        return b.append("]}").toString();
+--
+339:    private static int catalogsOf(StringBuilder b, int k, List<Cat> cs, String type, String pre, boolean loose, boolean skip) {
+340-        int n = Math.min(MAX_CATS, cs.size());
+341-        for (int i = 0; i < n; i++) b.append(k++ > 0 ? "," : "").append("{\"type\":\"").append(type).append("\",\"id\":\"").append(pre).append(esc(cs.get(i).id)).append("\",\"name\":\"").append(esc(cs.get(i).name)).append(skip ? "\",\"extra\":[{\"name\":\"skip\"}]}" : "\"}");
+342-        if (cs.size() > n || loose) b.append(k++ > 0 ? "," : "").append("{\"type\":\"").append(type).append("\",\"id\":\"").append(pre).append("more\",\"name\":\"More\"").append(skip ? ",\"extra\":[{\"name\":\"skip\"}]}" : "}");
+343-        return k;

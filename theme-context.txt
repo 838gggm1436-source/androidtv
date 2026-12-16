@@ -1,0 +1,276 @@
+
+
+===== palette.h =====
+/* Colours of a picture: pixels grouped into hue/lightness/saturation boxes, the best swatch of
+   each kind picked (vibrant, dark, light, muted, dark muted). The dynamic accent comes from it. */
+#ifndef SB_PALETTE_H
+#define SB_PALETTE_H
+typedef struct { float h, s, l; int n; int ok; } Swatch;
+typedef struct { Swatch vibrant, dark, light, muted, darkMuted; int n; } Palette;
+/* rgba pixels; alpha = ignore transparent pixels (logos); stride = sample every n-th pixel */
+void palette_of(const unsigned char *px, int w, int h, int alpha, int stride, Palette *out);
+void rgb2hsl(float r, float g, float b, float *h, float *s, float *l);
+unsigned hsl2rgb(float h, float s, float l);  /* 0xffRRGGBB */
+#endif
+
+
+===== تعريف ACC / ACC2 / ACC_FG =====
+src/core/app.c:154:uint32_t ACC, ACC2, ACC3, ACC_D, ACC_FG;
+src/core/app.c:175:#define ACC_DEFAULT ACCENTS[0]
+src/screens/settings.c:55:#define ACCT_H 150.0f
+
+
+===== lglass (كل التعريفات) =====
+src/core/app.c:550:  lglass_rim(x, y, w, h, r, 0.10f * k * (1 + 0.4f * pk), 0.28f * fminf(k, 1.4f) * (1 + 0.25f * pk), 1); lglass_rim(x, y, w, h, r, 0.05f * k, 0.30f * fminf(k, 1.4f), 0); /* (a soft light: the glint at half) */
+src/core/app.c:622:    float pa = topNav.pill.v * (1 - (topnav_editk > 1 ? 1 : topnav_editk < 0 ? 0 : topnav_editk)); if (pa > 0.001f) { /* (Edit Home: never a focus on its capsule) */ static float lastX, sv, dir; float x = topNav.px.v, w = topNav.pw.v, h = 62
+src/core/app.c:663:void app_clock_top(void) { extern int welcome_covers(void); if (splash_signed_in() || welcome_covers()) { lglass_light(0); clock_draw(); } } /* (only while the guide really covers the page: a guide left open under a film drew Home's clock ov
+src/core/app.c:1289:void app_liquid_glass(float x, float y, float w, float h, float r, float k, int seed) { lgSeed = seed; lg_glass(x, y, w, h, r, ACC, k); lglass_light(0); }
+src/screens/welcome.c:182:  if (sgPage < 0.999f || !sgOrb) { lglass_soft(wSoft); lglass_liquid(sgT, x, y, w, h, r, x / SB_W, y / SB_H, (x + w) / SB_W, (y + h) / SB_H, k, dk, seed, w < 300); }
+src/screens/welcome.c:183:  if (sgMix > 0.001f && sgT2) { gfx_opacity_push(sgMix); lglass_soft(wSoft); lglass_liquid(sgT2, x, y, w, h, r, x / SB_W, y / SB_H, (x + w) / SB_W, (y + h) / SB_H, k, dk, seed, w < 300); gfx_opacity_pop(); }
+src/screens/welcome.c:184:  if (sgPage > 0.001f && sgOrb) { gfx_opacity_push(sgPage); lglass_soft(wSoft); lglass_liquid(sgOrb, x, y, w, h, r, x / SB_W, 1 - y / SB_H, (x + w) / SB_W, 1 - (y + h) / SB_H, k, 0, seed, w < 300); gfx_opacity_pop(); } /* Settings' or
+src/screens/welcome.c:566:    lglass_shell(72, 52, w, 46, 23, RGBA(10, 12, 22, 150), 1); gfx_circle(72 + 2 + 16 + 5, 52 + 23, 5, RGB(0x4a, 0xde, 0x80));
+src/screens/welcome.c:590:    else lglass_shell(xs[i], y, sz, sz, sz / 2, RGBA(16, 16, 24, 90), 0.85f); /* glass at rest */
+src/screens/welcome.c:638:  lglass_shell(x, y, w, h, h / 2, RGBA(10, 12, 22, 170), 1);
+src/screens/welcome.c:892:  float kk = W.knob.v; lglass_switch(sx, sy, 72, 40, rtl ? 1 - kk : kk, kk, k > 0.5f); /* the app's glass switch */
+src/screens/pstudio.c:302:  lglass_liquid(glT, x, y, w, h, r, x / SB_W, 1 - y / SB_H, (x + w) / SB_W, 1 - (y + h) / SB_H, a, 0, seed, 0);
+src/screens/cwmenu.c:136:    lglass_shell(x, y, cw, ch, ch / 2, RGBA(16, 14, 22, 205), 1); /* glass */
+src/screens/player.c:3303:      float ow = text_width(one, 25, 800, 0) + 48; lglass_shell(x, y, ow, h, h / 2, RGBA(10, 12, 22, 150), 1); text_draw(one, x + ow / 2, y + (h - text_line_height(25)) / 2, 25, 800, WHITE_A(250), 0, 0, ALIGN_CENTER);
+src/screens/player.c:3306:    lglass_shell(x, y, w, h, h / 2, RGBA(10, 12, 22, 150), 1);
+src/screens/player.c:3317:    lglass_shell(72, 52, w, 46, 23, RGBA(10, 12, 22, 150), 1); gfx_circle(72 + 2 + 16 + 5, 52 + 23, 5, RGB(0x4a, 0xde, 0x80));
+src/screens/player.c:3321:    lglass_shell(72, 52, w + (P.srcDl ? 12 : 0), 46, 23, RGBA(10, 12, 22, 150), 1);
+src/screens/player.c:3381:    { static float sv, lx; lglass_stretch(&sv, &lx, P.focX.v, app_dt()); /* the lit button: accent glass that stretches as it glides and settles round */
+src/screens/player.c:3392:      if (!f) lglass_shell(x, y, sz, sz, sz / 2, RGBA(16, 16, 24, 90), 0.85f); /* glass at rest */
+src/screens/player.c:3425:  lglass_shell(x, y, w, h, r, RGBA(18, 16, 28, 200), 1);
+src/screens/player.c:3442:  gfx_opacity_push(a); lglass_shell(x, y, w, h, h / 2, RGBA(18, 16, 28, 200), 1); gfx_ring(x, y, w, h, h / 2, 1.5f, WHITE_A(40));
+src/screens/player.c:3987:  lglass_shell(x, y, W, H, R, RGBA(14, 12, 22, 214), 1);
+src/screens/settings.c:511:  uint32_t c = hl_col(p); if ((c >> 24) > 160) lglass_tint(x, y, w, h, 16, c, p->a.v); /* the lit one: glass, corner to corner, a thin glassy edge */
+src/screens/settings.c:887:    lglass_shell(tx2, y + 12, tw2, 30, 15, BLACK_A(120), 0.9f); text_draw(pv, tx2 + tw2 / 2, y + 27 - text_line_height(18) / 2.0f, 18, 700, WHITE_A(220), 1.2f, 0, ALIGN_CENTER); }
+src/screens/settings.c:899:    float x0 = lx; lglass_stretch(&sv, &lx, fx.v, app_dt()); float dir = fx.v > x0 ? 1 : fx.v < x0 ? -1 : 0, sw = fw.v * (1 + 0.22f * sv), sh = 34 * (1 - 0.10f * sv), ppx = fx.v + fw.v / 2 - sw / 2, ppy = tyy - sh / 2;
+src/screens/settings.c:1064:    lglass_switch(sx, sy, 64, 36, kk, kc, f); /* glass, as the bar and the player */
+src/screens/login.c:132:  lglass_liquid(login_glow_tex(), x, y, w, h, r, x / SB_W, 1 - y / SB_H, (x + w) / SB_W, 1 - (y + h) / SB_H, foc ? 1.15f : 0.85f, 0, seed, w < 300);
+src/screens/board.c:2561:  if (hdGlass) lglass_liquid(hdGlass, x, y, w, h, r, x / SB_W, 1 - y / SB_H, (x + w) / SB_W, 1 - (y + h) / SB_H, a, 0, seed, 0); else app_liquid_glass(x, y, w, h, r, a, seed);
+src/ui/support.c:32:  if (!glassTex) lglass_shell(x, y, PW, PH, PH / 2, WHITE_A(f ? 40 : 22), f ? 1.15f : 0.9f); /* over a row (Settings): clear glass, the row's colour through it */
+src/ui/prompts.c:41:  lglass_shell(cx, cy, cw, ch, 28 * s, RGBA(14, 12, 22, 220), 1);
+src/ui/glass.h:20:void  lglass_tint(float x, float y, float w, float h, float r, uint32_t col, float a); /* a selection's glass in any colour */
+src/ui/glass.h:21:void  lglass_shell(float x, float y, float w, float h, float r, uint32_t body, float k);
+src/ui/glass.h:22:void  lglass_accent(float x, float y, float w, float h, float r, float a);
+src/ui/glass.h:23:void  lglass_rim(float x, float y, float w, float h, float r, float a0, float a1, int topLeft);
+src/ui/glass.h:24:void  lglass_light(float at);  /* the light on the next pieces of glass, along their top: 0 the top-left corner (until set again) */
+src/ui/glass.h:25:void  lglass_switch(float x, float y, float w, float h, float k, float c, int lit); /* a switch: knob at k, colours turned c, on a lit row */
+src/ui/glass.h:26:float lglass_stretch(float *s, float *last, float x, float dt);
+src/ui/glass.h:29:void  lglass_soft(float k); /* the next lglass_liquid bends less (k of its usual bend; then back to 1) */
+src/ui/glass.h:30:void  lglass_liquid(GLuint t, float x, float y, float w, float h, float r, float u0, float v0, float u1, float v1, float k, float dark, int seed, int small);
+src/ui/glass.c:82:void lglass_rim(float x, float y, float w, float h, float r, float a0, float a1, int topLeft) { /* the rim lit by a light at 135 degrees:
+
+
+===== الدالة lglass_accent و lglass_light كاملة =====
+## src/ui/glass.c
+82:void lglass_rim(float x, float y, float w, float h, float r, float a0, float a1, int topLeft) { /* the rim lit by a light at 135 degrees:
+87:void lglass_light(float at) { lightAt = at; }
+88:void lglass_shell(float x, float y, float w, float h, float r, uint32_t body, float k) {
+src/screens/player.c:3282:   { float t = (float)now_(); lglass_light(0.018f * sinf(t * 0.157f) + 0.012f * sinf(t * 0.263f + 1.3f) + 0.008f * sinf(t * 0.411f + 4.1f)); } /* the glass's light wandering, slowly and a little */
+src/screens/player.c:3283:   float W = SB_W, H = SB_H, bx = 72, rowTop = H - 54 - 94, L25 = text_line_height(25), barTop = rowTop - 30 - L25, ttlBot = barTop - 32;
+src/screens/player.c:3284:   bake();
+src/screens/player.c:3285:   /* the shades: the bottom for the controls, the top for the clock, the vignette when paused */
+src/screens/player.c:3286:   if (P.dim.v > 0.001f) { gfx_opacity_push(P.dim.v); gfx_rrect_v(0, H * 0.44f, W, H * 0.56f * 0.54f, 0, BLACK_A(0), BLACK_A(140)); gfx_rrect_v(0, H * 0.44f + H * 0.56f * 0.54f, W, H * 0.56f * 0.46f, 0, BLACK_A(140), BLACK_A(224)); gfx_opacity_pop(); }
+src/screens/player.c:3287:   if (P.dimT.v > 0.001f) { gfx_opacity_push(P.dimT.v); gfx_rrect_v(0, 0, W, 240, 0, BLACK_A(140), BLACK_A(0)); gfx_opacity_pop(); }
+src/screens/player.c:3288:   if (P.vig.v > 0.001f) gfx_alpha_tex(vigTex, 0, 0, W, H, BLACK_A((int)(255 * P.vig.v)));
+src/screens/player.c:3289:   draw_subs();
+src/screens/player.c:3290:   /* buffering: a quarter of the ring turning */
+src/screens/player.c:3291:   if (P.bufA.v > 0.001f) { gfx_opacity_push(P.bufA.v); float cx = W / 2, cy = H / 2 - 62 + 40; gfx_ring(cx - 40, cy - 40, 80, 80, 40, 5, WHITE_A(36));
+src/screens/player.c:3292:     float ph = clock_ph(0.9) * 6.2832f; for (int i = 0; i <= 20; i++) { float an = ph - 2.356f + 1.5708f * i / 20; gfx_circle(cx + cosf(an) * 37.5f, cy + sinf(an) * 37.5f, 2.5f, ACC2); }
+src/screens/player.c:3293:     xline_draw(&stX[1], status, cx, cy + 40 + 22, 24, WHITE_A(204), 0, ALIGN_CENTER); gfx_opacity_pop(); }
+src/screens/player.c:3294:   /* top left, as the film starts, for 6 s (under the peers chip while the controls show it): one glass pill like the peers chip, the age in a small
+src/screens/player.c:3295:      accent badge, then what for, each with three small dots for how much; the reasons come in one after the other */
+src/screens/player.c:3296:   if (P.pgA.v > 0.001f) { float x = 72 + P.pgY.v, y = 52 + (46 + 14) * fmaxf(P.p2pA.v, P.srcA.v), h = 52, t = (float)(now_() - P.pg.at); char ag[40]; if (P.pg.age > 0) snprintf(ag, sizeof ag, "%d+", P.pg.age); else snprintf(ag, sizeof ag, "%s", T("All ages"));
+src/screens/player.c:3297:     static float nw[PG_CATS]; static unsigned lg; if (lg != i18n_gen() || !nw[0]) { lg = i18n_gen(); for (int c = 0; c < PG_CATS; c++) nw[c] = text_width(parental_cat_name(c), 22, 600, 0); }
+src/screens/player.c:3298:     float bw = text_width(ag, 25, 800, 0) + 22, /* (the age a step above the rest) */ w = 9 + bw + 16; for (int i = 0; i < P.pg.g.n; i++) w += nw[P.pg.g.cat[i]] + 9 + 2 * 10 + 7 + (i + 1 < P.pg.g.n ? 20 : 18); if (!P.pg.g.n) w = 9 + bw + 9; /* (the age alone) */
+src/screens/player.c:3299:     gfx_opacity_push(P.pgA.v);
+src/screens/player.c:3300:     if (!P.pg.g.n) { /* the age alone: one pill, the official rating beside it when there is one ("TV-MA · 16+") */
+src/screens/player.c:3301:       char one[200]; int same = !P.pg.cert[0] || !strcmp(P.pg.cert, ag) || (atoi(P.pg.cert) == P.pg.age && strchr(P.pg.cert, '+')); snprintf(one, sizeof one, same ? "%s" : "%s  ·  %s", same ? ag : P.pg.cert, ag);
+src/screens/player.c:3302:       if (P.pg.desc[0]) { size_t l = strlen(one); snprintf(one + l, sizeof one - l, "  ·  %s", P.pg.desc); } /* and what for, as the rating says */
+src/screens/player.c:3303:       float ow = text_width(one, 25, 800, 0) + 48; lglass_shell(x, y, ow, h, h / 2, RGBA(10, 12, 22, 150), 1); text_draw(one, x + ow / 2, y + (h - text_line_height(25)) / 2, 25, 800, WHITE_A(250), 0, 0, ALIGN_CENTER);
+src/screens/player.c:3304:       gfx_opacity_pop(); }
+src/screens/player.c:3305:     else {
+src/screens/player.c:3306:     lglass_shell(x, y, w, h, h / 2, RGBA(10, 12, 22, 150), 1);
+src/screens/player.c:3307:     float bx = x + 7, by = y + 7; gfx_rrect(bx, by, bw, h - 14, (h - 14) / 2, acc_a(0.35f)); text_draw(ag, bx + bw / 2, by + (h - 14 - text_line_height(25)) / 2, 25, 800, WHITE_A(255), 0, 0, ALIGN_CENTER);
+src/screens/player.c:3308:     float rx = bx + bw + 16, ry = y + (h - text_line_height(22)) / 2, cy = y + h / 2;
+src/screens/player.c:3309:     for (int i = 0; i < P.pg.g.n; i++) { float k = (t - 0.25f - i * 0.12f) / 0.35f; k = k < 0 ? 0 : k > 1 ? 1 : k; k = 1 - (1 - k) * (1 - k); int c = P.pg.g.cat[i], lv = P.pg.g.lvl[i];
+src/screens/player.c:3310:       if (k > 0.004f) { gfx_opacity_push(k); text_draw(parental_cat_name(c), rx, ry, 22, 600, WHITE_A(225), 0, 0, ALIGN_LEFT);
+src/screens/player.c:3311:         for (int d = 0; d < 3; d++) gfx_circle(rx + nw[c] + 9 + 3.5f + d * 10, cy, 3.5f, d < lv ? (lv == PG_SEVERE ? RGB(0xf0, 0xb9, 0x4a) : WHITE_A(220)) : WHITE_A(55));
+src/screens/player.c:3312:         gfx_opacity_pop(); }
+src/screens/player.c:3313:       rx += nw[c] + 9 + 2 * 10 + 7 + 20; }
+src/screens/player.c:3314:     gfx_opacity_pop(); } }
+src/screens/player.c:3315:   /* top left, with the controls: a torrent's peers and speed */
+src/screens/player.c:3316:   if (P.p2pA.v > 0.001f) { gfx_opacity_push(P.p2pA.v); static TMemo p2W; float tw = tm_width(&p2W, P.p2pLine, 24, 600, 0), w = 16 + 10 + 12 + tw + 20 + 4;
+src/screens/player.c:3317:     lglass_shell(72, 52, w, 46, 23, RGBA(10, 12, 22, 150), 1); gfx_circle(72 + 2 + 16 + 5, 52 + 23, 5, RGB(0x4a, 0xde, 0x80));
+src/screens/player.c:3318:     xline_draw(&stX[2], P.p2pLine, 72 + 2 + 16 + 10 + 12, 52 + (46 - text_line_height(24)) / 2, 24, WHITE_A(255), 0, ALIGN_LEFT); gfx_opacity_pop(); }
+src/screens/player.c:3319:   /* the same place, the same glass: where a stream that is not a torrent comes from (a link, the phone), its dot the accent */
+src/screens/player.c:3320:   if (P.srcA.v > 0.001f) { gfx_opacity_push(P.srcA.v); static TMemo srW; float tw = tm_width(&srW, P.src, 24, 600, 0), w = 16 + 10 + 12 + tw + 20 + 4;
+src/screens/player.c:3321:     lglass_shell(72, 52, w + (P.srcDl ? 12 : 0), 46, 23, RGBA(10, 12, 22, 150), 1);
+src/screens/player.c:3322:     if (P.srcDl) { gfx_circle(72 + 2 + 16 + 9, 52 + 23, 13, ACC | 0xff000000u); icon_draw("check", 72 + 2 + 16 + 9 - 9, 52 + 23 - 9, 18, ACC_FG); } /* (downloaded: the phone's own done mark, a check on the accent) */
+src/screens/player.c:3323:     else gfx_circle(72 + 2 + 16 + 5, 52 + 23, 5, col_mix(ACC | 0xff000000u, 0xffffffffu, 0.35f));
+src/screens/player.c:3324:     text_draw(P.src, 72 + 2 + 16 + 10 + 12 + (P.srcDl ? 12 : 0), 52 + (46 - text_line_height(24)) / 2, 24, 600, WHITE_A(255), 0, 0, ALIGN_LEFT); gfx_opacity_pop(); }
+src/screens/player.c:3325:   /* top right: the clock, the pages' own (a new minute: only its changed digits crossfade), and when it ends */
+src/screens/player.c:3326:   if (P.topR.v > 0.001f) { gfx_opacity_push(P.topR.v); gfx_offset_push(0, P.topY.v);
+src/screens/player.c:3327:     app_clock_face_next(); app_clock_draw(W - 64, 46, 1); /* (with profiles: the face of the one watching in its pill, as on the pages) */
+src/screens/player.c:3328:     double d = dur(); if (d > 0 && !live_bcast()) { time_t t = time(NULL) + (time_t)(d - video_time()); /* (live: nothing ends) */
+src/screens/player.c:3329:       static char s[64]; static long sMin = -1; static unsigned sLg; /* made again when its minute or the language changes */
+src/screens/player.c:3330:       if ((long)(t / 60) != sMin || sLg != i18n_gen()) { sMin = (long)(t / 60); sLg = i18n_gen(); struct tm tm; localtime_r(&t, &tm); char e[16]; app_fmt_hm(tm.tm_hour, tm.tm_min, e, sizeof e); snprintf(s, sizeof s, "%s", T1("Ends at {t}", "t", e)); text_upper(s, sizeof s)
+src/screens/player.c:3331:       txt_sh(s, W - 64, 46 + text_line_height(38) / 2 + 38 + 14, 20, 600, WHITE_A(178), 1.6f, 0, ALIGN_RIGHT, 128); } /* a quiet line just under the clock's glass, in line with the time */
+src/screens/player.c:3332:     gfx_offset_pop(); gfx_opacity_pop(); }
+src/screens/player.c:3333:   /* bottom left: the title's art, S:E and its name, the info chips, year · genre · via addon (laid out from the bar up) */
+src/screens/player.c:3334:   if (P.ttlA.v > 0.001f) { gfx_opacity_push(P.ttlA.v); gfx_offset_push(P.ttlX.v, P.ttlY.v);
+src/screens/player.c:3335:     static char viaSrc[96], mt2[96]; static unsigned viaLg; /* "via addon": made when the addon or the language changes */
+src/screens/player.c:3336:     if (viaLg != i18n_gen() || strcmp(viaSrc, P.saddon)) { viaLg = i18n_gen(); snprintf(viaSrc, sizeof viaSrc, "%s", P.saddon); char via[120]; snprintf(via, sizeof via, "%s", P.saddon); char *v = via; while (*v && !isalnum((unsigned char)*v)) v++; snprintf(mt2, sizeof mt2,
+src/screens/player.c:3337:     const char *mt[3] = { P.isTrailer ? "" : P.year, P.isTrailer || !P.genre[0] ? "" : T(P.genre), P.isTrailer || !mt2[0] ? "" : mt2 };
+src/screens/player.c:3338:     int hasMt = mt[0][0] || mt[1][0] || mt[2][0], hasSe = P.isTrailer || P.episode > 0; /* (an anime episode: "E5", no season) */ float L30 = text_line_height(30);
+src/screens/player.c:3339:     float y = ttlBot, mtTop = 0, infTop = 0, seTop = 0;
+src/screens/player.c:3340:     if (hasMt) { mtTop = y - L25; y = mtTop - 14; }
+src/screens/player.c:3341:     if (P.nchip) { infTop = y - 46; y = infTop - 18; }
+src/screens/player.c:3342:     if (hasSe) { seTop = y - 36; y = seTop - 18; }
+src/screens/player.c:3343:     float lw, lh; GLuint t = logo_fit(560, 170, &lw, &lh); int nm = name_shown(t), nl = 0; static TMemo nmW; if (nm) { nl = tm_wrap(&nmW, P.name, 1100, 3, 60, 800, -1); lh = nl * 60 * 1.05f; }
+src/screens/player.c:3344:     float lgTop = y - lh;
+src/screens/player.c:3345:     if (P.pzA.v > 0.001f) { static UMemo pzU; const char *pz = um_upper(&pzU, T("Paused")); text_draw(pz, bx, lgTop - 40, 24, 700, WHITE_A((int)(199 * P.pzA.v)), 6, 0, ALIGN_LEFT); }
+src/screens/player.c:3346: 
+src/screens/player.c:3347:     if (t) { char sk[80]; snprintf(sk, sizeof sk, "logo:%s", P.id); sx_image(sk, t, bx, lgTop, lw, lh, 0, WHITE_A(255), 0, 0, 1, 1); } else if (nm) text_draw_wrapped(P.name, bx, lgTop, 1100, 3, 60, 800, WHITE_A((int)(255 * kf(P.nameAt, .45f, C_LGIN, 0))), -1, ALIGN_LEFT, 6
+src/screens/player.c:3348:     if (hasSe) { float ty = seTop + (36 - L30) / 2;
+src/screens/player.c:3349:       if (P.isTrailer) { static UMemo tgU; const char *tg = um_upper(&tgU, trailer_name()); text_draw(tg, bx, seTop + (36 - text_line_height(22)) / 2, 22, 700, ACC2, 6, 0, ALIGN_LEFT); }
+src/screens/player.c:3350:       else { char se[16]; if (P.season >= 0) snprintf(se, sizeof se, "S%d:E%d", P.season, P.episode); else snprintf(se, sizeof se, "E%d", P.episode); float w = txt_sh(se, bx, ty, 30, 800, WHITE_A(255), 0.5f, 0, ALIGN_LEFT, 153);
+src/screens/player.c:3351:         if (P.epTitle[0]) { gfx_circle(bx + w + 16 + 3.5f, seTop + 18, 3.5f, ACC2); txt_sh(P.epTitle, bx + w + 16 + 7 + 16, ty, 30, 700, WHITE_A(255), 0, 1000, ALIGN_LEFT, 153); } } }
+src/screens/player.c:3352:     if (P.nchip) { float cx = bx, L24 = text_line_height(24);
+src/screens/player.c:3353:       for (int i = 0; i < P.nchip; i++) { float k = kf(P.chip[i].at, .42f, C_OUT, P.chip[i].delay); if (P.chip[i].at && now_() - P.chip[i].at < P.chip[i].delay) k = 0; /* the entrance keeps its first frame through the delay */
+src/screens/player.c:3354:         if (P.chip[i].sep) { cx += 4; gfx_rect(cx, infTop + 6 + 8 * (1 - k), 2, 34, WHITE_A((int)(115 * k))); cx += 2 + 16; continue; }
+src/screens/player.c:3355:         static TMemo chW[8]; int b = P.chip[i].bold; float tw = tm_width(&chW[i], P.chip[i].t, 24, b ? 800 : 600, b ? 0.5f : 0), cy = infTop + 8 * (1 - k);
+src/screens/player.c:3356:         float xk = P.chip[i].xAt ? clampf((float)((now_() - P.chip[i].xAt) / 0.26), 0, 1) : 1; xk = 1 - (1 - xk) * (1 - xk) * (1 - xk); if (xk >= 1) P.chip[i].xAt = 0; /* its words changing */
+src/screens/player.c:3357:         if (xk < 1) tw = P.chip[i].oldW + (tw - P.chip[i].oldW) * xk;
+src/screens/player.c:3358:         float w = 40 + tw + (P.chip[i].icon ? 36 : 0);
+src/screens/player.c:3359:         if (k > 0.001f) { gfx_opacity_push(k); gfx_rrect(cx, cy, w, 46, 23, RGBA(10, 12, 22, 140)); gfx_ring(cx, cy, w, 46, 23, 2, WHITE_A(56)); float tx = cx + 20, ty = cy + (46 - L24) / 2;
+src/screens/player.c:3360:           if (P.chip[i].icon) { icon_draw(P.chip[i].icon, tx, cy + 10, 26, WHITE_A(230)); tx += 36; }
+src/screens/player.c:3361:           if (xk < 1) { gfx_clip_push(cx, cy, w, 46); text_draw(P.chip[i].old, tx, ty - 6 * xk, 24, b ? 800 : 600, WHITE_A((int)(255 * (1 - xk))), b ? 0.5f : 0, 0, ALIGN_LEFT); text_draw(P.chip[i].t, tx, ty + 6 * (1 - xk), 24, b ? 800 : 600, WHITE_A((int)(255 * xk)), b ? 0
+src/screens/player.c:3362:           else text_draw(P.chip[i].t, tx, ty, 24, b ? 800 : 600, WHITE_A(255), b ? 0.5f : 0, 0, ALIGN_LEFT); gfx_opacity_pop(); }
+src/screens/player.c:3363:         cx += w + 12; } }
+src/screens/player.c:3364:     if (hasMt) { float x = bx; int any = 0; static TMemo dotW; float bw = tm_width(&dotW, "•", 25, 400, 0);
+src/screens/player.c:3365:       for (int i = 0; i < 3; i++) { if (!mt[i][0]) continue; if (any) { txt_sh("•", x + 14, mtTop, 25, 400, WHITE_A(128), 0, 0, ALIGN_LEFT, 128); x += 14 + bw + 14; } x += txt_sh(mt[i], x, mtTop, 25, 500, WHITE_A(191), 0, 0, ALIGN_LEFT, 128); any = 1; } }
+src/screens/player.c:3366:     gfx_offset_pop(); gfx_opacity_pop(); }
+src/screens/player.c:3367:   /* the bar: time, buffered, the intro / recap / credits marks, the progress, the knob, the pointer's time and the seek pill */
+src/screens/player.c:3368:   if (P.barA.v > 0.001f && live_title()) { gfx_opacity_push(P.barA.v); gfx_offset_push(0, P.barY.v); /* a channel: no time and no bar, LIVE alone (the Channels button wears the yellow key's colour) */
+src/screens/player.c:3369:     const char *lt = T("LIVE"); float lw = text_width(lt, 22, 800, 1) + 44, lh = 10 + text_line_height(22), ly = barTop + (L25 - lh) / 2, pu = 0.5f + 0.5f * sinf((float)now_() * 3.0f);
+src/screens/player.c:3370:     gfx_rrect(bx, ly, lw, lh, lh / 2, RGB(0xe0, 0x2b, 0x2b)); gfx_circle(bx + 16, ly + lh / 2, 4.5f + 3 * pu, WHITE_A((int)(80 * (1 - pu)))); gfx_circle(bx + 16, ly + lh / 2, 4.5f, WHITE_A(255)); text_draw(lt, bx + 28, ly + 5, 22, 800, WHITE_A(255), 1, 0, ALIGN_LEFT);
+src/screens/player.c:3371:     gfx_offset_pop(); gfx_opacity_pop(); }
+
+
+===== إعدادات Appearance في settings.c =====
+4:   the end), the focused category's settings on a see-through panel beside them; one accent highlight glides from
+6:   from the right); the accent blobs drift behind (app.c, shared with Search); a key-hint bar at the bottom. */
+91:static const struct { const char *k; const Opt *o; int n; const char *d; } LOOK[] = { { "accent", ACCENT_OPTS, 20, "logo" }, { "ssDelay", SS_OPTS, 5, "5" }, { "clockFormat", CLOCKO, 2, "24" },
+107:static Setting lookAcc, lookB[4], playBase[17], playS[13], audS[6], lookS[10], langS[44], langOpt, keyS[4], traktS[6], addonS[40], acctS[1], supS[10];
+248:    n = 0; set_act(&lookS[n++], "__homeEdit", home_rows_only() ? "Arrange rows" : "Home Studio", home_rows_only() ? "" : "Change how Home looks, on Home itself"); set_act(&lookS[n++], "__lookList", "All options as a list", "");
+249:    for (int i = 0; i < ncat; i++) if (cats[i].opts == lookS) cats[i].prev = NULL; set_count(lookS, n); }
+250:  else { n = 1; lookS[0] = lookAcc; for (int i = 0; i < 3; i++) lookS[n++] = lookB[i];
+251:    lookS[n++] = playBase[3]; if (on) { if (!home_rows_only()) lookS[n++] = lookB[3]; lookS[n++] = playBase[6]; } /* (Where: the LG face's own; a rows-only face's trailer plays behind Home) */ /* (where they play and their volume, right under them while they are on) */
+252:    for (int i = 0; i < ncat; i++) if (cats[i].opts == lookS) cats[i].prev = "look"; set_count(lookS, n); }
+277:  set_s(&lookB[3], "trailerPlace", "Where", "Behind Home fills the screen; In the poster grows the poster you rest on", TRP, 2, look_def("trailerPlace")); lookB[3].sub = 1;
+298:  set_s(&lookAcc, "accent", "Accent colour", "Dynamic: the colours of the title you open", ACCENT_OPTS, 20, look_def("accent")); /* first, right under its picture */
+299:  set_s(&lookB[1], "clockFormat", "Clock", "24-hour or 12-hour time, everywhere the app shows it", CLOCKO, 2, look_def("clockFormat"));
+300:  set_s(&lookB[2], "spoilers", "Spoilers", "", SPOILO, 3, look_def("spoilers")); /* the episodes not watched yet: their stills blurred, and their descriptions too if asked */
+301:  set_s(&lookB[0], "ssDelay", "Screensaver", "After a while without a key, the titles of the moment fill the screen", SS_OPTS, 5, look_def("ssDelay"));
+319:    { "General", "Appearance", "set_look", "Accent colour, screensaver, clock, trailers", "look", lookS, 6, 0 },
+324:  ncat = 0; for (int i = 0; i < NCAT; i++) if (c[i].lb && c[i].g && ((c[i].opts != keyS || nk) && (c[i].go != 2 || home_edit_available()) && (c[i].opts != lookS || !fullHome))) cats[ncat++] = c[i];
+351:  if (openLookList) { openLookList = 0; for (int i = 0; i < ncat; i++) if (cats[i].opts == lookS) { S.cat = i; show_cat(i, 1); S.zone = 1; S.idx = 0; } } /* (yellow on a Home with nothing to show: the plain list) */ /* (back from Edit Home: where it was opened, no entrance) */
+383:  if (!strcmp(k, "accent")) accent_apply();
+388:  { const char *m = store_get("accent", "logo"), *d = !strcmp(m, "logo") ? "Dynamic: the colours of the logo of the title you open" : !strcmp(m, "adaptive") ? "Dynamic: the colours of the poster of the title you open" : "One colour everywhere in the app"; /* the accent row says what its choice d
+389:    if (strcmp(lookAcc.ds, d)) { snprintf(lookAcc.ds, sizeof lookAcc.ds, "%s", d); if (!strcmp(lookS[0].k, "accent")) lookS[0] = lookAcc; S.dirty = 1; } }
+411:  if (!strcmp(o->k, "accent")) accent_apply();
+474:  const Cat *c = &cats[S.shown]; S.prevH = !c->prev ? 0 : !strcmp(c->prev, "pdemo") || !strcmp(c->prev, "hdemo") ? CLW * 9 / 16 + 14 : !strcmp(c->prev, "about") ? about_h() + 14 : !strcmp(c->prev, "look") ? LOOK_H + 6 : !strcmp(c->prev, "keys") ? KEYS_H + 14 : !strcmp(c->prev, "acct") ? ACCT_H +
+570:  else if (0 && k == K_BACK && lookList && cat->opts == lookS && home_edit_available()) { lookList = 0; play_layout(); S.idx = 1; S.dirty = 1; return 1; } /* (the list: Back to its row) */
+628:  hlIn = oz && S.idx < cats[S.cat].n && cats[S.cat].opts[S.idx].sub ? SUBIN : 0; hl_to(&S.ho, oz ? S.optY[S.idx] : 0, oz ? S.optH[S.idx] : 68, oz && !wnBtn && !(S.idx < cats[S.cat].n && is_pcard(&cats[S.cat].opts[S.idx])), oz && S.idx < cats[S.cat].n && cats[S.cat].opts[S.idx].off ? WHITE_A(34) 
+637:/* previews are drawn scenes: the subtitle line as it will look over a film-like dusk; the accent on a small mock of
+700:   it. Auto: the accent fills the pill, then the film jumps past the intro; Show: the pill lit, OK pressed, then the
+716:      if (mode == 1) ui_pill(px, py, pw, s, lb, "p_skip", 0, pv_ease((lt - 0.95) / (skipT - 0.95)), -1); /* Auto: the accent fills it, then it skips */
+736:   words sweep from English into the language, an accent line running ahead of them */
+757:  gfx_shadow(ax, ay + 10, 2 * R, 2 * R, R, 36, BLACK_A(110)); gfx_rrect_v(ax, ay, 2 * R, 2 * R, R, ACC2 | 0xff000000u, ACC | 0xff000000u); /* (one clean disc: the accent, lighter at the top; no rings round it) */
+778:/* Trakt's page, on top: what it is and does, in the page's own glass and the accent (Trakt's red only in its mark).
+849:static Tween lookShift; /* the page's row moving aside for the title's picture (the dynamic modes) */
+850:static Item lookIt[4]; static char lookLogo[4][512]; static int lookN = -1; static Tween lookSel; static int lookSelSet; static uint32_t lookFrom[2], lookTo[2]; static double lookAt; static int lookCur = -1;
+852:  const char *a = store_get("accent", "logo"); int rtl = app_rtl(), dyn = !strcmp(a, "logo") || !strcmp(a, "adaptive"), logoMode = !strcmp(a, "logo"); float t = (float)app_now();
+854:  /* the colour shown: the accent, or (dynamic) each title's own in turn; a title still being read keeps the last one */
+859:    if (accent_tint_of(lookIt[ti].id, lookIt[ti].poster, lookLogo[ti], tc)) { lookTo[0] = 0xff000000u | tc[0]; lookTo[1] = 0xff000000u | tc[1]; }
+867:  tween_to(&lookShift, ti >= 0 ? 1.0f : 0.0f, 0.4f, GLIDE_EASE); tween_tick(&lookShift, app_dt());
+868:  float mx = x + 28 + (artW + 30) * lookShift.v * (rtl ? 0 : 1);
+872:    gfx_opacity_push(in * (1 - out2) * lookShift.v); gfx_offset_push((rtl ? 1 : -1) * 24 * (1 - in), fl);
+884:     accent under the current one, then a Play button, a switch, a season chip and the player's bar */
+885:  float mw = x + w - 28 - mx - (rtl ? (artW + 30) * lookShift.v : 0), pulse = ti >= 0 ? 1 + 0.05f * sinf(3.14159f * (ph < 0.5f ? 0 : (ph - 0.5f) / 0.3f > 1 ? 1 : (ph - 0.5f) / 0.3f)) : 1;
+889:     picture under it, and the focus gliding from tab to tab as accent glass that stretches as it goes */
+917:  if (!lookSelSet) { tween_set(&lookSel, (float)sel); lookSelSet = 1; } else if (lookSel.to != sel) tween_to(&lookSel, (float)sel, 0.32f, GLIDE_EASE); tween_tick(&lookSel, app_dt());
+921:  for (int i = 0; i < 20; i++) { float near = 1 - fabsf(i - lookSel.v); near = near < 0 ? 0 : near; float ccx = SWX(i), r = 12 + 4 * near;
+925:    else { extern const uint32_t *settings_accent_rgb(int); gfx_circle(ccx, ccy, r, 0xff000000u | settings_accent_rgb(i - 2)[0]); } }
+926:  { float rx = SWX(0) + (SWX(19) - SWX(0)) * lookSel.v / 19.0f, r = 16; gfx_ring_out(rx - r, ccy - r, 2 * r, 2 * r, r, 3, WHITE_A(255)); } /* the ring, gliding */
+950:    if (f) { lglass_accent(wx, ty, ww, sh, sh / 2, 1); } else { gfx_rrect(wx, ty, ww, sh, sh / 2, WHITE_A(14)); gfx_ring(wx, ty, ww, sh, sh / 2, 1, WHITE_A(46)); }
+1062:  else if (sw) { /* a glass switch: on a focused (accent) row the track turns white glass and the knob takes the accent */
+1127:      else if (c->prev) { if (!strcmp(c->prev, "about")) preview_about(clx, y, CLW); else if (!strcmp(c->prev, "acct")) preview_acct(clx, y, CLW); else if (!strcmp(c->prev, "trakt")) preview_trakt(clx, y, CLW); else if (!strcmp(c->prev, "keys")) preview_keys(clx, y, CLW, KEYS_H); else preview_l
+
+
+===== أين يُقرأ لون التمييز من store =====
+src/core/app.c:195:  ACC = col_mix(accFrom[0], accTo[0], k); ACC2 = col_mix(accFrom[1], accTo[1], k); ACC3 = col_mix(accFrom[2], accTo[2], k); ACC_D = col_mix(accFrom[3], accTo[3], k); ACC_FG = col_mix(accFrom[4], accTo[4], k);
+src/core/app.c:198:static const char *accent_mode(void) { const char *a = store_get("accent", "logo"); if (!strcmp(a, "duo")) a = "adaptive"; return a; }
+src/core/app.c.bak-home:195:  ACC = col_mix(accFrom[0], accTo[0], k); ACC2 = col_mix(accFrom[1], accTo[1], k); ACC3 = col_mix(accFrom[2], accTo[2], k); ACC_D = col_mix(accFrom[3], accTo[3], k); ACC_FG = col_mix(accFrom[4], accTo[4], k);
+src/core/app.c.bak-home:198:static const char *accent_mode(void) { const char *a = store_get("accent", "logo"); if (!strcmp(a, "duo")) a = "adaptive"; return a; }
+src/screens/settings.c.bak-home:387:  { const char *m = store_get("accent", "logo"), *d = !strcmp(m, "logo") ? "Dynamic: the colours of the logo of the title you open" : !strcmp(m, "adaptive") ? "Dynamic: the colours of the poster of the title you open" : "One
+src/screens/settings.c.bak-home:851:  const char *a = store_get("accent", "logo"); int rtl = app_rtl(), dyn = !strcmp(a, "logo") || !strcmp(a, "adaptive"), logoMode = !strcmp(a, "logo"); float t = (float)app_now();
+src/screens/settings.c:388:  { const char *m = store_get("accent", "logo"), *d = !strcmp(m, "logo") ? "Dynamic: the colours of the logo of the title you open" : !strcmp(m, "adaptive") ? "Dynamic: the colours of the poster of the title you open" : "One colour e
+src/screens/settings.c:852:  const char *a = store_get("accent", "logo"); int rtl = app_rtl(), dyn = !strcmp(a, "logo") || !strcmp(a, "adaptive"), logoMode = !strcmp(a, "logo"); float t = (float)app_now();
+src/screens/board.c:1777:    if (accent_tints(it->id, sb_poster_of(it, pu, sizeof pu), sb_logo_of(it, lu, sizeof lu), c, l, NULL) == 1) want = (strcmp(store_get("accent", "logo"), "logo") ? c[0] : l[0]) | 0xff000000u; }
+src/screens/board.c:2530:  if (!ED.on) { snprintf(seenAcc, sizeof seenAcc, "%s", store_get("accent", "logo")); snprintf(seenClk, sizeof seenClk, "%s", store_get("clockFormat", "24")); seenScope[0] = 0; return; } /* (closed: the rest of the app's own; closing p
+src/screens/board.c:2536:  const char *a = store_get("accent", "logo"); const Item *it = focused_of(b); int dyn = ED.on && want && ED.cat == C_COLOUR && accent_dynamic() && it; char sc[SB_ID]; snprintf(sc, sizeof sc, "%s", dyn ? it->id : "");
+
+
+===== الألوان الثابتة الأكثر تكراراً =====
+      7 RGBA(18, 16, 28, 200)
+      6 RGB(0, 0, 0)
+      5 RGBA(14, 12, 20, 178)
+      5 RGBA(12, 11, 17, 235)
+      5 RGBA(10, 12, 22, 150)
+      5 RGB(10, 9, 15)
+      4 RGBA(90, 10, 10, 170)
+      4 RGBA(18, 16, 28, 222)
+      4 RGBA(18, 16, 28, 0)
+      4 RGBA(12, 11, 17, 199)
+      4 RGBA(0, 0, 0, 0)
+      3 RGBA(21, 19, 28, 170)
+      3 RGBA(18, 17, 26, 255)
+      3 RGBA(12, 11, 17, 0)
+      2 RGBA(30, 26, 44, 220)
+      2 RGBA(28, 26, 36, 255)
+      2 RGBA(21, 19, 28, 150)
+      2 RGBA(21, 19, 28, 0)
+      2 RGBA(18, 16, 28, 204)
+      2 RGBA(16, 16, 24, 90)
+      2 RGBA(16, 14, 22, 212)
+      2 RGBA(14, 14, 22, 120)
+      2 RGBA(14, 13, 20, 255)
+      2 RGBA(12, 11, 17, 89)
+      2 RGBA(12, 11, 17, 255)
+
+
+===== i18n: ملف الإعدادات العربي =====
+ar.about.json
+ar.acct.json
+ar.addons.json
+ar.ass.json
+ar.atv.json
+ar.aud.json
+ar.autosync.json
+ar.cast.json
+ar.chapters.json
+ar.coll.json
+ar.crash.json
+ar.dts.json
+ar.dv.json
+ar.egg.json
+ar.fav.json
+ar.forced.json
+ar.guide.json
+ar.homeedit.json
+ar.homestyle.json
+ar.homestyle3.json

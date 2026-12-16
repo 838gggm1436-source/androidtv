@@ -1,0 +1,883 @@
+=== DIFF app.c app.h main.c settings.c (what the fork hid)
+diff --git a/src/core/app.c b/src/core/app.c
+index c254d64..bdda373 100644
+--- a/src/core/app.c
++++ b/src/core/app.c
+@@ -7,6 +7,7 @@
+ #include "screens/homeedit.h"
+ #include "screens/livehub.h"
+ #include "screens/iptvtab.h"
++#include "screens/files.h"
+ #include "platform/plat.h"
+ #include "core/bgtrailer.h"
+ #include "core/best.h"
+@@ -414,23 +415,25 @@ static void clock_draw(void) { float W = text_width("00:00", CLOCK_PX, 600, -0.6
+ 
+ /* ---- the top bar: centred tabs, the corner icons, one pill that glides to the focused tab ---- */
+ TopNav topNav = { .idx = NAV_HOME };
+-static const char *chipLabel(int i) { return i == NAV_DISC ? T("Discover") : i == NAV_HOME ? T("Home") : i == NAV_LIB ? T("Library") : T("IPTV"); }
++static const char *chipLabel(int i) { return i == NAV_DISC ? T("Discover") : i == NAV_HOME ? T("Home") : i == NAV_LIB ? T("Files") : T("Live TV"); }
+ static int chipCur(int i) {
+-  Scr t = i == NAV_SEARCH ? SCR_SEARCH : i == NAV_SET ? SCR_SET : i == NAV_DISC ? SCR_DISC : i == NAV_HOME ? SCR_HOME : i == NAV_LIB ? SCR_LIB : SCR_IPTVTAB;
++  Scr t = i == NAV_SEARCH ? SCR_SEARCH : i == NAV_SET ? SCR_SET : i == NAV_DISC ? SCR_DISC : i == NAV_HOME ? SCR_HOME : i == NAV_LIB ? SCR_FILES : SCR_IPTVTAB;
+   return t == SCR || (t == SCR_HOME && (SCR == SCR_DETAIL || SCR == SCR_SIM));
+ }
+ static int chipFocused(int i) { return topNav.active && topNav.idx == i && !update_pill_focused(); } /* the update notice holds the highlight */
+ /* the Settings + Search pill: the clock's pill's height and glass, a disc each */
+ static float corner_pill_w(void) { float w = clockW() + 2 * CLOCK_PAD + (profiles_on() ? CLOCK_FACE + CLOCK_IN : 0); return w < 158 ? 158 : w; } /* the clock's pill's size at rest */
+ static float corner_pill_x(void) { return app_rtl() ? topNav.chipX[NAV_SEARCH] : topNav.chipX[NAV_SET]; }
++/* IPTV-only fork: the bar shows one tab (Live TV) and the Settings corner; Discover, Home, Library and Search are hidden (zero width, never focusable) */
++static int navVis(int i) { return i == NAV_SET || i == NAV_IPTV || i == NAV_LIB; }
+ static void topnav_layout(void) {
+-  float w[4], tot = 0;
+-  for (int i = 0; i < 4; i++) { int f = chipFocused(NAV_DISC + i) || chipCur(NAV_DISC + i); w[i] = text_width(chipLabel(NAV_DISC + i), 32, f ? 700 : 400, 0) + 80; tot += w[i] + 18; }
+-  float x = SB_W / 2 - (tot - 18) / 2;
+-  for (int i = 0; i < 4; i++) { int ci = app_rtl() ? NAV_DISC + 3 - i : NAV_DISC + i; topNav.chipX[ci] = x; topNav.chipW[ci] = w[ci - NAV_DISC]; x += w[ci - NAV_DISC] + 18; }
+-  { float pw = corner_pill_w(), px = app_rtl() ? SB_W - 40 - pw : 40; /* Settings and Search: one pill, the profile + clock pill's size and glass */
+-    topNav.chipX[NAV_SET] = app_rtl() ? px + pw / 2 : px; topNav.chipW[NAV_SET] = pw / 2; /* a half each: a small tab bar of two, its focus a drop gliding between them as the tabs' does */
+-    topNav.chipX[NAV_SEARCH] = app_rtl() ? px : px + pw / 2; topNav.chipW[NAV_SEARCH] = pw / 2; }
++  float wI = text_width(chipLabel(NAV_IPTV), 32, 700, 0) + 80, wF = text_width(chipLabel(NAV_LIB), 32, 700, 0) + 80, x = SB_W / 2 - (wI + wF) / 2;
++  for (int i = NAV_DISC; i < NAV_LIB; i++) { topNav.chipX[i] = x; topNav.chipW[i] = 0; }
++  if (app_rtl()) { topNav.chipX[NAV_IPTV] = x; topNav.chipW[NAV_IPTV] = wI; topNav.chipX[NAV_LIB] = x + wI; topNav.chipW[NAV_LIB] = wF; }
++  else { topNav.chipX[NAV_LIB] = x; topNav.chipW[NAV_LIB] = wF; topNav.chipX[NAV_IPTV] = x + wF; topNav.chipW[NAV_IPTV] = wI; }
++  { float pw = corner_pill_w(), px = app_rtl() ? SB_W - 40 - pw : 40; /* Settings alone in the corner pill */
++    topNav.chipX[NAV_SET] = px; topNav.chipW[NAV_SET] = pw;
++    topNav.chipX[NAV_SEARCH] = px; topNav.chipW[NAV_SEARCH] = 0; }
+   { float cx, cy, d; whos_bar_target(&cx, &cy, &d); topNav.chipX[NAV_FACE] = cx - d / 2; topNav.chipW[NAV_FACE] = d; } /* (drawn only with profiles) */
+   topNav.laidOut = 1;
+ }
+@@ -448,7 +451,7 @@ static void topnav_paint(void) {
+     tween_to(&topNav.cornerF[i], f, 0.2f, EASE_CSS_EASE); tween_to(&topNav.cornerS[i], f, 0.3f, EASE_OUT); tween_to(&topNav.dotK[i], f, 0.24f, EASE_STD); }
+   tween_to(&topNav.setRot, chipFocused(NAV_SET) ? 90 : 0, 0.5f, EASE_OUT);
+ }
+-static Scr chipScr(int i) { return i == NAV_SEARCH ? SCR_SEARCH : i == NAV_SET ? SCR_SET : i == NAV_DISC ? SCR_DISC : i == NAV_HOME ? SCR_HOME : i == NAV_LIB ? SCR_LIB : SCR_IPTVTAB; }
++static Scr chipScr(int i) { return i == NAV_SEARCH ? SCR_SEARCH : i == NAV_SET ? SCR_SET : i == NAV_DISC ? SCR_DISC : i == NAV_HOME ? SCR_HOME : i == NAV_LIB ? SCR_FILES : SCR_IPTVTAB; }
+ void topnav_focus(void) { topNav.active = 1; topnav_paint(); }
+ void topnav_switch(int i) {
+   i = i < 0 ? 0 : i > NAV_IPTV ? NAV_IPTV : i;
+@@ -465,6 +468,7 @@ static void topnav_enter_content(void) {
+   extern void board_from_bar(void), lib_from_bar(void), iptvtab_from_bar(void);
+   if (SCR == SCR_HOME || SCR == SCR_DISC) board_from_bar();   /* a board: its first row (Discover: its spotlight) */
+   else if (SCR == SCR_LIB) lib_from_bar();                    /* the Library: its categories */
++  else if (SCR == SCR_FILES) files_from_bar();
+   else if (SCR == SCR_IPTVTAB) iptvtab_from_bar();            /* the IPTV tab: its type buttons */
+   else if (t != SCR_SEARCH && t != SCR_SET && screens[SCR] && screens[SCR]->key) screens[SCR]->key(K_DOWN); /* Search and Settings keep their own top highlight */
+   topnav_paint();
+@@ -479,12 +483,12 @@ static int topnav_key(int k) {
+   if (topNav.idx == NAV_FACE) {
+     if (!profiles_on()) topNav.idx = NAV_IPTV;
+     else if (k == K_OK) { whos_strip_open(); return 1; }
+-    else if (k == K_DOWN) { Scr cur = (SCR == SCR_DETAIL || SCR == SCR_SIM) ? SCR_HOME : SCR; topNav.idx = NAV_HOME; for (int j = 2; j < NAV_FACE; j++) if (chipScr(j) == cur) topNav.idx = j; topnav_enter_content(); return 1; }
++    else if (k == K_DOWN) { Scr cur = (SCR == SCR_DETAIL || SCR == SCR_SIM) ? SCR_HOME : SCR; topNav.idx = NAV_IPTV; for (int j = 2; j < NAV_FACE; j++) if (chipScr(j) == cur) topNav.idx = j; topnav_enter_content(); return 1; }
+     else if (k == K_UP || k == K_RIGHT) { nudge_start(&topNav.nudge, k); return 1; } /* (the end of the bar) */
+     /* K_LEFT: on as from past Library (idx 6 - 1 = IPTV) */
+   } else if (profiles_on() && topNav.idx == NAV_IPTV && k == K_RIGHT) { topnav_flush(1); topNav.idx = NAV_FACE; topnav_paint(); return 1; }
+   if (k == K_LEFT || k == K_RIGHT) {
+-    int i = topNav.idx + (k == K_RIGHT ? 1 : -1); if (i < 0) i = 0; if (i > NAV_IPTV) i = NAV_IPTV;
++    int dir = k == K_RIGHT ? 1 : -1, i = topNav.idx + dir; while (i >= 0 && i <= NAV_IPTV && !navVis(i)) i += dir; if (i < 0 || i > NAV_IPTV) i = topNav.idx; /* (hidden tabs are skipped) */
+     if (i == topNav.idx) { nudge_start(&topNav.nudge, k); return 1; } /* the end of the bar */
+     Scr t = chipScr(i);
+     if ((t == SCR_SEARCH || t == SCR_SET) && SCR != t) { topnav_flush(1); topNav.idx = i; topnav_paint(); return 1; }
+@@ -585,12 +589,12 @@ static void face_act(int i, int b) { (void)i; (void)b; app_overlay_close(); face
+ float topnav_editk; /* the Appearance studio (screens/board.c): 0..1 as it opens: the Settings + Search pill goes up and away, the tabs' capsule narrows to the studio's title; the clock pill stays (Colour and Clock show on it) */
+ const char *topnav_edit_label = "Appearance"; /* the capsule's words while it is open (English: translated here) */
+ /* the tabs' capsule, from its left end to its right (right to left the tabs stand the other way round) */
+-static void caps_span(float *x0, float *x1) { int a = app_rtl() ? NAV_IPTV : NAV_DISC, b = app_rtl() ? NAV_DISC : NAV_IPTV; *x0 = topNav.chipX[a] - 8; *x1 = topNav.chipX[b] + topNav.chipW[b] + 8; }
++static void caps_span(float *x0, float *x1) { int a = app_rtl() ? NAV_IPTV : NAV_LIB, b = app_rtl() ? NAV_LIB : NAV_IPTV; *x0 = topNav.chipX[a] - 8; *x1 = topNav.chipX[b] + topNav.chipW[b] + 8; }
+ void topnav_draw(void) {
+   if (!topNav.laidOut) topnav_paint();
+   int signin = SCR == SCR_LOGIN; float pg = revpanel_page_k(); /* the reviews risen into the title page: the bar goes up and away for its buttons */
+   if (pg >= 0.999f) return;
+-  if (!signin && pg < 0.3f) for (int i = 0; i < NAV_FACE; i++) { float h = i < 2 ? CLOCK_PH : 66; hit_add_nav(topNav.chipX[i], 50 - h / 2, topNav.chipW[i], h, chip_focus, chip_act, i, 0); }
++  if (!signin && pg < 0.3f) for (int i = 0; i < NAV_FACE; i++) { if (topNav.chipW[i] <= 0) continue; float h = i < 2 ? CLOCK_PH : 66; hit_add_nav(topNav.chipX[i], 50 - h / 2, topNav.chipW[i], h, chip_focus, chip_act, i, 0); }
+   static float barOut, barV; { float want = btr_melt() > 0.04f && !homeedit_on() ? 1.0f : 0.0f, /* (the studio's trailer preview: the bar stays, it says where one is) */ w = 11.0f, dt = DT > 0.05f ? 0.05f : DT; barV += (w * w * (want - barOut) - 2 * w * barV) * dt; barOut += barV * dt; if (fabsf(want - barOut) < 0.002f && fabsf(barV) < 0.01f) { barOut = want; barV = 0; } } /* its own motion: a sp
+   float mt = barOut < 0 ? 0 : barOut > 1 ? 1 : barOut, ma = mt < 0.15f ? 0 : mt > 0.75f ? 1 : (mt - 0.15f) / 0.6f, rv = ease_apply(EASE_CSS_EASE, app_reveal_x(0, 0.4f)) * (1 - ma * ma * (3 - 2 * ma)); rv *= 1 - pg; if (rv < 1) gfx_opacity_push(rv); /* the background trailer: the bar rises out of the screen, fading across the middle of its way, and comes back as it goes */ float lift = -70 * pg - 
+   float nx = nudge_x(&topNav.nudge), ny = nudge_y(&topNav.nudge);
+@@ -626,6 +630,7 @@ void topnav_draw(void) {
+       gfx_ring(px, py, sw, sh, sh / 2, 1.5f, col_alpha(col_mix(ACC2 | 0xff000000u, 0xffffffffu, 0.55f), 0.85f)); gfx_ring(px + 1.5f, py + 1.5f, sw - 3, sh - 3, sh / 2 - 1.5f, 1, WHITE_A(30)); (void)r; /* the thin glassy edge in the accent's light */
+       gfx_offset_pop(); gfx_opacity_pop(); }
+     for (int i = NAV_DISC; i <= NAV_IPTV; i++) {
++      if (i != NAV_IPTV && i != NAV_LIB) continue; /* (the other tabs are hidden in this fork) */
+       int cur = chipCur(i), f = chipFocused(i); float x = topNav.chipX[i], w = topNav.chipW[i];
+       int opening = i != NAV_HOME && opT < 0.999f; if (opening) { gfx_offset_push((1 - opT) * (hc - (x + w / 2)), 0); gfx_opacity_push(opT); } /* (from under Home) */
+       float ek0 = topnav_editk < 0 ? 0 : topnav_editk > 1 ? 1 : topnav_editk; if (ek0 > 0.001f) { gfx_offset_push(0, -12 * ek0); gfx_opacity_push(1 - ek0); } /* (Edit Home: the tabs' words make way) */
+@@ -642,8 +647,7 @@ void topnav_draw(void) {
+     if (ek > 0.001f) { gfx_offset_push(0, -90 * ek); gfx_opacity_push(1 - ek); } /* (the studio: Search and Settings go up and away) */
+     if (opC < 0.999f) gfx_opacity_push(opC);
+     update_pill_draw(app_rtl() ? corner_pill_x() : corner_pill_x() + corner_pill_w() - 76); /* out from under the pill's inner end */
+-    corner_glass(); { float hx = corner_pill_x() + corner_pill_w() / 2; gfx_rrect(hx - 0.75f, 50 - 14, 1.5f, 28, 0.75f, WHITE_A(56)); } /* the hairline between the halves: always there, over the drop as it passes */
+-    corner_draw(NAV_SEARCH, "nav_search", RGB(0x2f, 0xd6, 0x6b), 0); /* green key: Search */
++    corner_glass();
+     corner_draw(NAV_SET, "nav_set", RGB(0xef, 0x3b, 0x3b), 0); /* red key: Settings (single-line sliders: they never turn) */
+     if (opC < 0.999f) gfx_opacity_pop();
+     if (ek > 0.001f) { gfx_opacity_pop(); gfx_offset_pop(); }
+@@ -1109,10 +1113,10 @@ static void key_dispatch(int k, int repeat) {
+   if (k == K_BACK) { app_back(); return; }
+   if (k == K_EXIT) { app_quit(); return; }
+   if ((k == K_RED || k == K_GREEN || k == K_BLUE) && SCR == SCR_HOME && homeedit_on()) return; /* (the studio: no other colour key) */
+-  if ((k == K_RED || k == K_GREEN) && SCR != SCR_LOGIN) { if (k == K_RED && update_notice_key()) { sound_play(SND_TAB); return; } /* a notice out: red takes you to what it is about */
+-    int t = k == K_RED ? NAV_SET : NAV_SEARCH; sound_play(SND_TAB);
++  if (k == K_RED && SCR != SCR_LOGIN) { if (k == K_RED && update_notice_key()) { sound_play(SND_TAB); return; } /* a notice out: red takes you to what it is about */
++    int t = NAV_SET; sound_play(SND_TAB);
+     if (SCR == chipScr(t) && colorFromSet) { Scr p = colorFrom; colorFromSet = 0; int ci = -1; for (int j = 0; j < NAV_FACE; j++) if (chipScr(j) == p) ci = j; /* pressed on its own page: back where it was opened from */
+-      topnav_flush(1); navf.kind = NAV_BACKZ; navf.x = topNav.chipX[t] + topNav.chipW[t] / 2; navf.y = 50; topNav.idx = ci >= 0 ? ci : NAV_HOME;
++      topnav_flush(1); navf.kind = NAV_BACKZ; navf.x = topNav.chipX[t] + topNav.chipW[t] / 2; navf.y = 50; topNav.idx = ci >= 0 ? ci : NAV_IPTV;
+       app_go(p, NULL, 1); topNav.active = 0; topnav_paint(); return; } topnav_flush(1); if (chipScr(t) != SCR) { topNav.idx = -1; topnav_switch(t); } topNav.idx = t; topnav_enter_content(); return; } /* the remote's colour keys: red Settings, green Search */
+   if (k == K_YELLOW && SCR == SCR_HOME && home_edit_available() && !homeedit_on()) { topnav_flush(1); homeedit_open(); return; } /* the yellow key on Home: Edit Home (in it, yellow closes it again) */
+   if (topNav.active) { topnav_key(k); return; }
+diff --git a/src/core/app.h b/src/core/app.h
+index dfe252c..35fa732 100644
+--- a/src/core/app.h
++++ b/src/core/app.h
+@@ -6,7 +6,7 @@
+ #include "core/anim.h"
+ #include "core/stremio.h"
+ 
+-typedef enum { SCR_LOGIN = 0, SCR_HOME, SCR_DISC, SCR_LIB, SCR_DETAIL, SCR_SIM, SCR_SEARCH, SCR_SET, SCR_IPTV, SCR_IPTVTAB, SCR_N } Scr;
++typedef enum { SCR_LOGIN = 0, SCR_HOME, SCR_DISC, SCR_LIB, SCR_DETAIL, SCR_SIM, SCR_SEARCH, SCR_SET, SCR_IPTV, SCR_IPTVTAB, SCR_FILES, SCR_N } Scr;
+ typedef struct {
+   void (*enter)(const void *params);
+   void (*leave)(void);
+diff --git a/src/main.c b/src/main.c
+index 86882b1..f136f67 100644
+--- a/src/main.c
++++ b/src/main.c
+@@ -2,6 +2,7 @@
+ #include "core/iptv.h"
+ #include "screens/iptv.h"
+ #include "screens/iptvtab.h"
++#include "screens/files.h"
+ #include <stdint.h>
+ #include <math.h>
+ /* Stremio Origin, native. The window, the GL context, the frame loop; everything else is in
+@@ -401,11 +402,13 @@ int main(int argc, char **argv) {
+   if (getenv("SB_SUPCARD_FIT")) { extern int supportcard_fit_check(const char *assetDir); int bad = supportcard_fit_check(plat_asset_dir()); return bad ? 2 : 0; } /* (development / test: the support card's words in every language against the card) */
+   text_set_rtl(i18n_rtl()); icon_init(plat_asset_dir()); sb_init(); { extern void taste_init(void); taste_init(); } /* (Taste: after the store and the profiles) */
+   crashrep_stage("account"); app_init(); player_init(); crashrep_stage("frame");
++  app_register(SCR_FILES, &filesScreen);
+   app_register(SCR_LOGIN, &loginScreen); app_register(SCR_HOME, &homeScreen); app_register(SCR_DISC, &discScreen); app_register(SCR_LIB, &libScreen);
+   app_register(SCR_DETAIL, &detailScreen); app_register(SCR_SIM, &simScreen); app_register(SCR_SEARCH, &searchScreen); app_register(SCR_SET, &setScreen); app_register(SCR_IPTV, &iptvScreen); app_register(SCR_IPTVTAB, &iptvTabScreen); app_card_menu_hook = cwmenu_show;
+   iptv_boot(); /* (the IPTV account's addon and the commentary settings) */
+-  if (sb_signed_in() || iptv_configured() || getenv("SB_SKIP_LOGIN")) { app_go(SCR_HOME, NULL, 1); splash_start(1, 0); } /* SB_SKIP_LOGIN: the default rows without an account (development) */
+-  else { app_splash_done = 1; app_go(SCR_LOGIN, NULL, 1); }
++  /* IPTV-only fork: with an account, straight to the channels; without one, the IPTV account page (no Stremio sign-in) */
++  if (iptv_configured() || getenv("SB_SKIP_LOGIN")) { topNav.idx = NAV_HOME; app_go(SCR_HOME, NULL, 1); splash_start(1, 0); }
++  else { app_splash_done = 1; app_go(SCR_IPTV, IPTV_FROM_LOGIN, 1); }
+ 
+   const char *shot = getenv("SB_SHOT"); int shotAt = shot ? atoi(getenv("SB_SHOT_FRAME") ? getenv("SB_SHOT_FRAME") : "40") : -1;
+   const char *script = getenv("SB_SCRIPT");
+diff --git a/src/screens/settings.c b/src/screens/settings.c
+index bdb36b1..b7fe1f6 100644
+--- a/src/screens/settings.c
++++ b/src/screens/settings.c
+@@ -139,21 +139,9 @@ static struct {
+ static void set_s(Setting *s, const char *k, const char *lb, const char *ds, const Opt *o, int n, const char *d) { memset(s, 0, sizeof *s); snprintf(s->k, sizeof s->k, "%s", k); snprintf(s->lb, sizeof s->lb, "%s", lb); snprintf(s->ds, sizeof s->ds, "%s", ds ? ds : ""); s->opts = o; s->nopts = n; s->d = d; }
+ static void set_act(Setting *s, const char *k, const char *lb, const char *ds) { set_s(s, k, lb, ds, NULL, 0, ""); s->action = 1; }
+ /* a switch per addon: on or off for the profile in use (core/stremio.c sb_addon_on) */
+-static int addon_opts(void) {
+-  int n = 0; cJSON *l = sb_addons(); const cJSON *a;
++static int addon_opts(void) {   /* IPTV-only fork: the one row that opens the IPTV account page (no addon list, no sync) */
++  int n = 0;
+   set_act(&addonS[n++], "__iptv", "IPTV and commentary", "Xtream account, commentary list, time shift");
+-  set_act(&addonS[n++], "__sync", "Sync addons now", "Fetch your addon list from your account");
+-  if (l) cJSON_ArrayForEach(a, l) { const cJSON *m = js_obj(a, "manifest"); const char *nm = js_str(m, "name", ""); if (!*nm || n >= 40) continue;
+-    char key[160], ak[150]; sb_addon_key(a, ak, sizeof ak); snprintf(key, sizeof key, "adOn_%s", ak);
+-    Setting *s = &addonS[n++]; set_s(s, key, nm, "", OO, 2, "true"); s->raw = 1;
+-    char ds[200] = ""; const char *ver = js_str(m, "version", ""); if (*ver) snprintf(ds, sizeof ds, "v%s", ver);
+-    const cJSON *ts = js_arr(m, "types"); const cJSON *t; int first = 1; cJSON_ArrayForEach(t, ts) { if (!cJSON_IsString(t)) continue; const char *x = t->valuestring; char cap[32]; snprintf(cap, sizeof cap, "%s", x); if (cap[0] >= 'a' && cap[0] <= 'z') cap[0] -= 32;
+-      const char *lb = !strcmp(x, "movie") ? T("Movies") : !strcmp(x, "series") ? T("Series") : T(cap);
+-      size_t L = strlen(ds); snprintf(ds + L, sizeof ds - L, "%s%s", first ? (L ? "   " : "") : " · ", lb); first = 0; }
+-    if (js_bool(js_obj(m, "behaviorHints"), "adult", 0)) { size_t L = strlen(ds); snprintf(ds + L, sizeof ds - L, "%s%s", L ? "   " : "", T("Adult content")); } /* the manifest's own warning */
+-    if (sb_addon_on(a)) snprintf(s->ds, sizeof s->ds, "%s", ds);
+-    else if (profiles_on() && profiles_count() > 1 && profiles_get(profiles_active()) && profiles_get(profiles_active())->name[0]) { char nm[64]; profiles_short(profiles_get(profiles_active())->name, nm, sizeof nm); snprintf(s->ds, sizeof s->ds, "%s", T1("Off for {name} only", "name", nm)); } /* (off for this person: their other profiles keep it) */
+-    else snprintf(s->ds, sizeof s->ds, "%s", T("Off on this TV only")); } /* (one profile: it stays this TV's choice) */
+   return n;
+ }
+ /* the user's own keys, added from the phone: TMDB (titles and descriptions in the app's language, its reviews) and
+@@ -256,7 +244,7 @@ static void play_layout(void) {
+   ts_row(); playS[n++] = playBase[14];
+   iUsb = n; playS[n++] = playBase[5]; /* the USB cache, last */
+   set_count(playS, n);
+-  if (home_edit_available() && !lookList) { /* two rows: the studio on Home (at its far end: Press [yellow] on Home), and every setting as a list (screen readers, an empty Home, a remote without colour keys) */
++  if (0 && home_edit_available() && !lookList) { /* (never in this fork: no Home to edit) two rows: the studio on Home (at its far end: Press [yellow] on Home), and every setting as a list (screen readers, an empty Home, a remote without colour keys) */
+     n = 0; set_act(&lookS[n++], "__homeEdit", home_rows_only() ? "Arrange rows" : "Home Studio", home_rows_only() ? "" : "Change how Home looks, on Home itself"); set_act(&lookS[n++], "__lookList", "All options as a list", "");
+     for (int i = 0; i < ncat; i++) if (cats[i].opts == lookS) cats[i].prev = NULL; set_count(lookS, n); }
+   else { n = 1; lookS[0] = lookAcc; for (int i = 0; i < 3; i++) lookS[n++] = lookB[i];
+@@ -323,20 +311,16 @@ static void build(void) {
+   int nab = about_opts();
+   /* grouped by task: what you watch, what the screens look like, account and system; Log out on its own, last */
+   Cat c[NCAT] = {
++    { "General", "IPTV", "set_addon", "Xtream account, M3U, commentary", NULL, addonS, na, 0 },
+     { "General", "Playback", "set_play", "Best stream, next episode, torrents", NULL, playS, 6, 0 }, /* (the counts: play_layout) */
+-    { "General", home_rows_only() ? "Arrange rows" : "Home Studio", "pf_edit", "", "hdemo", NULL, 0, 0, 2 }, /* (the tab itself opens it, on Home; its page, the studio playing) */
+     { "General", "Player Studio", "ps_picture", "", "pdemo", NULL, 0, 0, 1 }, /* (the tab itself opens it; its page, the studio playing) */
+     { "General", "Audio and subtitles", "set_aud", "Audio and subtitle languages, DTS, interface sounds", NULL, audS, 6, 0 }, /* (how subtitles look: Player Studio) */
+-    { "General", "Appearance", "set_look", "Accent colour, screensaver, clock, trailers", "look", lookS, 6, 0 }, /* (only where Home cannot be customised whole: Home Studio holds all of it) */
++    { "General", "Appearance", "set_look", "Accent colour, screensaver, clock, trailers", "look", lookS, 6, 0 },
+     { "Account and system", "Language", "set_lang", "The language of the app", NULL, langS, nl, 0 },
+     { "Account and system", "Profiles", "wn_people", "", NULL, profS, prof_opts(), 0 },
+-    { "Account and system", "Addons", "set_addon", "", NULL, addonS, na, 0 },
+-    { "Account and system", "Trakt", "set_trakt", "Track what you watch", "trakt", traktS, 1, 0 },
+-    { "Account and system", "Keys", "set_keys", "Titles in your language, ratings and reviews", "keys", keyS, nk, 0 },
+-    { "Account and system", "About", "info", "Version, updates, logs and support", "about", supS, nab, 0 },
+-    { "", "Log out", "set_out", "", "acct", acctS, 0, 1 } }; /* (no row of its own: the category itself is the button, the page shows who is signed in) */
+-  int fullHome = home_edit_available() && !home_rows_only(); /* (Home Studio holds every Appearance setting: no Appearance page) */
+-  ncat = 0; for (int i = 0; i < NCAT; i++) if ((c[i].opts != keyS || nk) && (c[i].go != 2 || home_edit_available()) && (c[i].opts != lookS || !fullHome)) cats[ncat++] = c[i];
++    { "Account and system", "About", "info", "Version, updates, logs and support", "about", supS, nab, 0 } }; /* (this fork: no Home Studio, Addons, Trakt, Keys or Log out) */
++  int fullHome = 0; /* (no Home in this fork: Appearance always has its own page) */ /* (Home Studio holds every Appearance setting: no Appearance page) */
++  ncat = 0; for (int i = 0; i < NCAT; i++) if (c[i].lb && c[i].g && ((c[i].opts != keyS || nk) && (c[i].go != 2 || home_edit_available()) && (c[i].opts != lookS || !fullHome))) cats[ncat++] = c[i];
+   play_layout(); S.dirty = 1;
+   best_caps_probe(caps_known, NULL); /* (the Dolby Vision row, once the TV has said) */
+ }
+=== Iptv.java
+     1	package app.stremioorigin.tv;
+     2	
+     3	import org.json.JSONArray;
+     4	import org.json.JSONObject;
+     5	
+     6	import android.net.Uri;
+     7	
+     8	import java.io.ByteArrayOutputStream;
+     9	import java.io.File;
+    10	import java.io.FileInputStream;
+    11	import java.io.FileOutputStream;
+    12	import java.io.InputStream;
+    13	import java.net.HttpURLConnection;
+    14	import java.net.URL;
+    15	import java.util.ArrayList;
+    16	import java.util.List;
+    17	
+    18	/* IPTV for the native side (VideoPlane's static calls reach it): the Xtream account's local addon (XtreamAddon: live channels,
+    19	   films and series), a
+    20	   check of the account that runs on a thread (the screen reads loginState() each frame), and the commentary list
+    21	   (an M3U fetched and read on a thread, listLines() once it is in). No password or address is ever logged. */
+    22	final class Iptv {
+    23	    private static final int PORT = 43871;   /* tried first: the addon's address then stays the same between runs */
+    24	    private static XtreamAddon addon; private static XtreamClient client;
+    25	    private static volatile String loginState = "", listState = "", listText = "";
+    26	
+    27	    private static XtreamAddon.Source sourceOf(final XtreamClient c) {
+    28	        return new XtreamAddon.Source() {
+    29	            public List<XtreamAddon.Cat> categories() throws Exception { JSONArray a = c.liveCategories(); List<XtreamAddon.Cat> l = new ArrayList<>();
+    30	                for (int i = 0; i < a.length(); i++) { JSONObject o = a.optJSONObject(i); if (o != null) l.add(new XtreamAddon.Cat(o.optString("category_id"), o.optString("category_name"))); } return l; }
+    31	            public List<XtreamAddon.Ch> channels(String cat) throws Exception { JSONArray a = c.liveStreams(cat); List<XtreamAddon.Ch> l = new ArrayList<>();
+    32	                for (int i = 0; i < a.length(); i++) { JSONObject o = a.optJSONObject(i); if (o == null) continue; String id = o.optString("stream_id"); if (id.isEmpty()) continue;
+    33	                    l.add(new XtreamAddon.Ch(id, o.optString("name"), o.optString("stream_icon"), o.optString("category_id"))); } return l; }
+    34	            public String url(String id, String ext) { return c.liveUrl(id, ext); }
+    35	            public String ext() { return c.ext; }
+    36	            /* films and series: the same account's other lists (XtreamParse reads what the panel answers) */
+    37	            public List<XtreamAddon.Cat> vodCategories() throws Exception { return XtreamParse.cats(c.vodCategories()); }
+    38	            public List<XtreamAddon.Vid> vodStreams(String cat) throws Exception { return XtreamParse.list(c.vodStreams(cat), false); }
+    39	            public XtreamAddon.Vid vodInfo(String id) throws Exception { return XtreamParse.vodInfo(c.vodInfo(id), id); }
+    40	            public String movieUrl(String id, String ext) { return c.movieUrl(id, ext); }
+    41	            public List<XtreamAddon.Cat> seriesCategories() throws Exception { return XtreamParse.cats(c.seriesCategories()); }
+    42	            public List<XtreamAddon.Vid> seriesList(String cat) throws Exception { return XtreamParse.list(c.seriesList(cat), true); }
+    43	            public XtreamAddon.Show seriesInfo(String id) throws Exception { return XtreamParse.series(c.seriesInfo(id), id); }
+    44	            public String episodeUrl(String epId, String ext) { return c.episodeUrl(epId, ext); }
+    45	        };
+    46	    }
+    47	    /* the addon running for this account; its port (0: it could not start) */
+    48	    static synchronized int start(String server, String user, String pass, boolean hideAdult) {
+    49	        if (addon != null) addon.stop();
+    50	        client = new XtreamClient(server, user, pass); addon = new XtreamAddon(sourceOf(client), hideAdult);
+    51	        return addon.start(PORT);
+    52	    }
+    53	    static synchronized int port() { return addon == null ? 0 : addon.port(); }
+    54	    static synchronized void stop() { if (addon != null) addon.stop(); addon = null; client = null; }
+    55	    static synchronized void refresh() { if (addon != null) addon.refresh(); }
+    56	    /* what the account holds, for the IPTV settings: "live \t films \t series \t liveAll \t filmsAll \t seriesAll" (the first three: what the app offers, the
+    57	       others: what the panel has; -1 where it is not read yet: the lists are fetched in the background, so ask again each frame or two); "" with no account */
+    58	    static synchronized String counts() { return addon == null ? "" : addon.counts(); }
+    59	
+    60	    /* the account checked, then its addon started; loginState(): "busy", "ok" or "err:<reason>" */
+    61	    static void login(final String server, final String user, final String pass, final boolean hideAdult) {
+    62	        loginState = "busy";
+    63	        Thread t = new Thread(() -> {
+    64	            XtreamClient c = new XtreamClient(server, user, pass); String why = c.login();
+    65	            if (!why.isEmpty()) { loginState = "err:" + why; return; }
+    66	            synchronized (Iptv.class) { if (addon != null) addon.stop(); client = c; addon = new XtreamAddon(sourceOf(c), hideAdult); if (addon.start(PORT) == 0) { loginState = "err:The app could not open its local port"; return; } }
+    67	            loginState = "ok";
+    68	        }, "iptv-login");
+    69	        t.setDaemon(true); t.start();
+    70	    }
+    71	    static String loginState() { return loginState; }
+    72	    /* what the account says about itself once checked: "status \t expires (unix seconds) \t connections" */
+    73	    static synchronized String account() { return client == null ? "" : client.status + "\t" + client.expires + "\t" + client.maxConn; }
+    74	
+    75	    /* the commentary list: fetched or read from a file, and parsed; listState(): "busy", "ok" or "err:<reason>"; listLines(): "name \t address \t group" per line.
+    76	       src: a link (http / https), a file's path on the device ("/sdcard/Download/list.m3u" or "file:///..."), a "content://" address, or
+    77	       a path under the app's own folder (the file the picker copied in) */
+    78	    static void loadList(final String srcs) {
+    79	        listState = "busy"; listText = "";
+    80	        Thread t = new Thread(() -> {
+    81	            /* the sources come one per line (the app keeps up to 8 lists): each is read in turn; every entry carries the number of its list as a 4th field */
+    82	            StringBuilder sb = new StringBuilder(); int k = 0, li = 0; String firstErr = "";
+    83	            for (String part : (srcs == null ? "" : srcs).split("\n")) {
+    84	                String s = part.trim(); if (s.isEmpty()) continue;
+    85	                int idx = li++;
+    86	                try {
+    87	                    for (M3u.Entry e : M3u.parse(readSource(s))) { sb.append(e.name.replace('\t', ' ').replace('\n', ' ')).append('\t').append(e.url).append('\t').append(e.group.replace('\t', ' ')).append('\t').append(idx).append('\n'); k++; }
+    88	                } catch (SecurityException e) { if (firstErr.isEmpty()) firstErr = "err:The file cannot be read: pick it with Choose a file";
+    89	                } catch (IllegalStateException e) { if (firstErr.isEmpty()) firstErr = String.valueOf(e.getMessage());
+    90	                } catch (java.io.FileNotFoundException e) { if (firstErr.isEmpty()) firstErr = "err:File not found";
+    91	                } catch (Exception e) { if (firstErr.isEmpty()) firstErr = "err:No connection"; }
+    92	            }
+    93	            if (k == 0) { listState = firstErr.isEmpty() ? "err:No streams found in this list" : firstErr; return; }
+    94	            listText = sb.toString(); listState = "ok";
+    95	        }, "iptv-list");
+    96	        t.setDaemon(true); t.start();
+    97	    }
+    98	    /* one source's text: a link, a file's path or a content:// address; a refusal is an IllegalStateException whose message is the "err:..." text */
+    99	    private static String readSource(String s) throws Exception {
+   100	        InputStream in; HttpURLConnection c = null;
+   101	        if (s.startsWith("content://")) { MainActivity a = MainActivity.self; if (a == null) throw new IllegalStateException("err:The app is not ready"); in = a.getContentResolver().openInputStream(Uri.parse(s)); }
+   102	        else if (s.startsWith("file://") || s.startsWith("/")) { String path = s.startsWith("file://") ? Uri.parse(s).getPath() : s; File f = path == null ? null : new File(path);
+   103	            if (f == null || !f.isFile()) throw new IllegalStateException("err:File not found"); if (!f.canRead()) throw new IllegalStateException("err:The file cannot be read: pick it with Choose a file"); in = new FileInputStream(f); }
+   104	        else { c = (HttpURLConnection) new URL(s).openConnection(); c.setConnectTimeout(15000); c.setReadTimeout(30000); c.setInstanceFollowRedirects(true);
+   105	            c.setRequestProperty("User-Agent", "StremioOrigin/1.1 (Android TV)");
+   106	            if (c.getResponseCode() != 200) throw new IllegalStateException("err:HTTP " + c.getResponseCode()); in = c.getInputStream(); }
+   107	        if (in == null) throw new IllegalStateException("err:File not found");
+   108	        ByteArrayOutputStream o = new ByteArrayOutputStream(); byte[] b = new byte[16384]; int n;
+   109	        while ((n = in.read(b)) > 0 && o.size() < 8 * 1024 * 1024) o.write(b, 0, n); in.close(); if (c != null) c.disconnect();
+   110	        return o.toString("UTF-8");
+   111	    }
+   112	    static String listState() { return listState; }
+   113	    static String listLines() { return listText; }
+   114	
+   115	    /* ---- the M3U file picked on the device: the system's picker (MainActivity.pickM3u) hands its answer here; the file is copied
+   116	       into the app's own folder (data/commentary.m3u) so it can be read again at the next start without any permission ---- */
+   117	    private static volatile String pickedPath = "";   /* "" waiting or nothing asked, "busy" the picker is open, a path once copied, "err:<why>" */
+   118	    /* the picked file's own name (cleaned): each file is kept under a name of its own, so a second one never replaces the first */
+   119	    private static String pickedName(MainActivity a, Uri uri) {
+   120	        String n = "";
+   121	        try (android.database.Cursor q = a.getContentResolver().query(uri, new String[] { "_display_name" }, null, null, null)) { if (q != null && q.moveToFirst()) n = q.getString(0); } catch (Exception ignore) { }
+   122	        if (n == null || n.isEmpty()) n = String.valueOf(uri.getLastPathSegment());
+   123	        n = n.replaceAll("[^\\p{L}\\p{N}._-]", "_"); if (n.length() > 40) n = n.substring(0, 40);
+   124	        return n.isEmpty() ? "list" : n;
+   125	    }
+   126	    static void pickBegin() { pickedPath = "busy"; }
+   127	    static void pickFailed(String why) { pickedPath = "err:" + why; }
+   128	    static void pickDone(final MainActivity a, final Uri uri) {
+   129	        if (uri == null) { pickedPath = ""; return; }   /* (closed without choosing) */
+   130	        pickedPath = "busy";
+   131	        Thread t = new Thread(() -> {
+   132	            try {
+   133	                File dir = new File(a.getFilesDir(), "data"); dir.mkdirs(); String pn = "commentary_" + System.currentTimeMillis() + "_" + pickedName(a, uri); if (!pn.toLowerCase().endsWith(".m3u") && !pn.toLowerCase().endsWith(".m3u8")) pn += ".m3u"; File dst = new File(dir, pn), tmp = new File(dir, pn + ".tmp");
+   134	                InputStream in = a.getContentResolver().openInputStream(uri); if (in == null) { pickedPath = "err:File not found"; return; }
+   135	                long total = 0; try (FileOutputStream out = new FileOutputStream(tmp)) { byte[] b = new byte[16384]; int n; while ((n = in.read(b)) > 0 && total < 8L * 1024 * 1024) { out.write(b, 0, n); total += n; } } finally { in.close(); }
+   136	                if (total == 0) { tmp.delete(); pickedPath = "err:The file is empty"; return; }
+   137	                dst.delete(); if (!tmp.renameTo(dst)) { pickedPath = "err:The file could not be kept"; return; }
+   138	                pickedPath = dst.getAbsolutePath();
+   139	            } catch (Exception e) { pickedPath = "err:The file could not be read"; }
+   140	        }, "iptv-pick");
+   141	        t.setDaemon(true); t.start();
+   142	    }
+   143	    /* once, the answer: the copy's path (or "err:..."); "" while nothing new */
+   144	    static synchronized String picked() { String p = pickedPath; if (p.isEmpty() || p.equals("busy")) return p.equals("busy") ? "busy" : ""; pickedPath = ""; return p; }
+   145	}
+=== XtreamParse.java
+     1	package app.stremioorigin.tv;
+     2	
+     3	import org.json.JSONArray;
+     4	import org.json.JSONObject;
+     5	
+     6	import java.util.ArrayList;
+     7	import java.util.HashSet;
+     8	import java.util.Iterator;
+     9	import java.util.List;
+    10	import java.util.Set;
+    11	
+    12	/* What an Xtream panel answers for films and series, as XtreamAddon's own small classes. Panels differ a lot in what they
+    13	   fill in (a number as text, an empty array, a field under another name), so every read is forgiving: a missing or odd
+    14	   field is "" and never an error. Nothing is logged. */
+    15	final class XtreamParse {
+    16	    private XtreamParse() { }
+    17	
+    18	    static String s(JSONObject o, String k) { Object v = o == null ? null : o.opt(k); return v == null || v == JSONObject.NULL ? "" : String.valueOf(v).trim(); }
+    19	    /* the first of several names a panel may keep one thing under */
+    20	    static String first(JSONObject o, String... keys) { for (String k : keys) { String v = s(o, k); if (!v.isEmpty()) return v; } return ""; }
+    21	    static long num(String v) { try { return v == null || v.isEmpty() ? 0 : (long) Double.parseDouble(v); } catch (NumberFormatException e) { return 0; } }
+    22	    /* a picture list that may be an array, one address as text, or an empty array: its first address */
+    23	    static String firstOf(JSONObject o, String key) {
+    24	        Object v = o == null ? null : o.opt(key);
+    25	        if (v instanceof JSONArray) { JSONArray a = (JSONArray) v; for (int i = 0; i < a.length(); i++) { String t = a.optString(i, "").trim(); if (!t.isEmpty()) return t; } return ""; }
+    26	        return v == null || v == JSONObject.NULL ? "" : String.valueOf(v).trim();
+    27	    }
+    28	    static String address(String u) { return u.startsWith("http://") || u.startsWith("https://") ? u : ""; }   /* (a picture that is no address is none) */
+    29	
+    30	    static List<XtreamAddon.Cat> cats(JSONArray a) {
+    31	        List<XtreamAddon.Cat> l = new ArrayList<>(); if (a == null) return l;
+    32	        for (int i = 0; i < a.length(); i++) { JSONObject o = a.optJSONObject(i); if (o == null) continue; String id = s(o, "category_id"); if (id.isEmpty()) continue; l.add(new XtreamAddon.Cat(id, s(o, "category_name"))); }
+    33	        return l;
+    34	    }
+    35	    /* get_vod_streams / get_series: a catalog's titles. series: false films (stream_id), true series (series_id) */
+    36	    static List<XtreamAddon.Vid> list(JSONArray a, boolean series) {
+    37	        List<XtreamAddon.Vid> l = new ArrayList<>(); if (a == null) return l;
+    38	        for (int i = 0; i < a.length(); i++) { JSONObject o = a.optJSONObject(i); if (o == null) continue;
+    39	            String id = s(o, series ? "series_id" : "stream_id"); if (id.isEmpty()) continue;
+    40	            XtreamAddon.Vid v = new XtreamAddon.Vid(); v.id = id; v.name = s(o, "name"); v.catId = first(o, "category_id");
+    41	            v.image = address(series ? first(o, "cover", "stream_icon") : first(o, "stream_icon", "cover")); v.ext = s(o, "container_extension");
+    42	            v.rating = first(o, "rating", "rating_5based"); v.year = first(o, "year"); v.released = first(o, "releaseDate", "release_date", "releasedate");
+    43	            v.added = num(first(o, "added", "last_modified")); if (v.year.isEmpty()) v.year = XtreamAddon.year(v.released);
+    44	            if (series) { v.plot = s(o, "plot"); v.genre = s(o, "genre"); v.cast = s(o, "cast"); v.director = s(o, "director"); v.backdrop = address(firstOf(o, "backdrop_path")); v.trailer = s(o, "youtube_trailer"); }
+    45	            l.add(v); }
+    46	        return l;
+    47	    }
+    48	    private static void fill(XtreamAddon.Vid v, JSONObject info) {
+    49	        if (info == null) return;
+    50	        String img = address(first(info, "movie_image", "cover_big", "cover", "stream_icon")); if (!img.isEmpty()) v.image = img;
+    51	        String bd = address(firstOf(info, "backdrop_path")); if (!bd.isEmpty()) v.backdrop = bd;
+    52	        String t = first(info, "plot", "description"); if (!t.isEmpty()) v.plot = t;
+    53	        t = first(info, "genre"); if (!t.isEmpty()) v.genre = t;
+    54	        t = first(info, "cast", "actors"); if (!t.isEmpty()) v.cast = t;
+    55	        t = first(info, "director"); if (!t.isEmpty()) v.director = t;
+    56	        t = first(info, "releasedate", "releaseDate", "release_date"); if (!t.isEmpty()) v.released = t;
+    57	        t = first(info, "year"); if (!t.isEmpty()) v.year = t; if (v.year.isEmpty()) v.year = XtreamAddon.year(v.released);
+    58	        t = first(info, "rating", "rating_5based"); if (!t.isEmpty()) v.rating = t;
+    59	        t = first(info, "youtube_trailer"); if (!t.isEmpty()) v.trailer = t;
+    60	        long secs = num(s(info, "duration_secs")); if (secs > 0) v.runtime = (secs / 60) + " min";
+    61	        else { String d = s(info, "duration"); if (!d.isEmpty() && !d.startsWith("00:00") && !d.equals("0")) v.runtime = d; }
+    62	        t = first(info, "name", "title"); if (!t.isEmpty() && v.name.isEmpty()) v.name = t;
+    63	    }
+    64	    /* get_vod_info: {"info": {...}, "movie_data": {"stream_id", "name", "container_extension", "category_id", "added"}} */
+    65	    static XtreamAddon.Vid vodInfo(JSONObject j, String id) {
+    66	        XtreamAddon.Vid v = new XtreamAddon.Vid(); v.id = id; if (j == null) return v;
+    67	        JSONObject md = j.optJSONObject("movie_data"); if (md != null) { v.name = s(md, "name"); v.ext = s(md, "container_extension"); v.catId = s(md, "category_id"); v.added = num(s(md, "added")); }
+    68	        fill(v, j.optJSONObject("info")); return v;
+    69	    }
+    70	    /* get_series_info: {"info": {...}, "episodes": {"1": [ep, ...], "2": [...]}} (some panels: an array of arrays) */
+    71	    static XtreamAddon.Show series(JSONObject j, String id) {
+    72	        XtreamAddon.Show sh = new XtreamAddon.Show(); sh.info.id = id; if (j == null) return sh;
+    73	        JSONObject info = j.optJSONObject("info"); if (info != null) { sh.info.name = s(info, "name"); sh.info.image = address(first(info, "cover", "movie_image")); sh.info.added = num(first(info, "last_modified", "added")); sh.info.catId = s(info, "category_id"); fill(sh.info, info); }
+    74	        Object eps = j.opt("episodes");
+    75	        if (eps instanceof JSONObject) { JSONObject m = (JSONObject) eps; Iterator<String> it = m.keys(); List<String> keys = new ArrayList<>(); while (it.hasNext()) keys.add(it.next());
+    76	            for (String k : keys) addSeason(sh, k, m.optJSONArray(k)); }
+    77	        else if (eps instanceof JSONArray) { JSONArray a = (JSONArray) eps; for (int i = 0; i < a.length(); i++) addSeason(sh, String.valueOf(i + 1), a.optJSONArray(i)); }
+    78	        java.util.Collections.sort(sh.eps, new java.util.Comparator<XtreamAddon.Ep>() { public int compare(XtreamAddon.Ep a, XtreamAddon.Ep b) { return a.season != b.season ? (a.season < b.season ? -1 : 1) : a.num < b.num ? -1 : a.num > b.num ? 1 : 0; } });
+    79	        return sh;
+    80	    }
+    81	    private static void addSeason(XtreamAddon.Show sh, String key, JSONArray a) {
+    82	        if (a == null) return; int keySeason = (int) num(key); Set<String> used = new HashSet<>();
+    83	        for (XtreamAddon.Ep e : sh.eps) used.add(e.season + ":" + e.num);
+    84	        for (int i = 0; i < a.length(); i++) { JSONObject o = a.optJSONObject(i); if (o == null) continue; String id = s(o, "id"); if (id.isEmpty()) continue;
+    85	            XtreamAddon.Ep e = new XtreamAddon.Ep(); e.id = id; e.ext = s(o, "container_extension"); e.title = s(o, "title"); e.added = num(s(o, "added"));
+    86	            e.season = o.has("season") && num(s(o, "season")) > 0 ? (int) num(s(o, "season")) : keySeason; e.num = (int) num(s(o, "episode_num")); if (e.num <= 0) e.num = i + 1;
+    87	            while (used.contains(e.season + ":" + e.num)) e.num++;   /* (two episodes under one number: both kept, the second after it) */
+    88	            used.add(e.season + ":" + e.num);
+    89	            JSONObject ei = o.optJSONObject("info"); if (ei != null) { e.thumb = address(first(ei, "movie_image", "cover_big")); e.plot = first(ei, "plot", "description"); e.released = first(ei, "releasedate", "release_date", "air_date"); }
+    90	            sh.eps.add(e); }
+    91	    }
+    92	}
+=== core/iptv.c
+     1	#include "core/iptv.h"
+     2	#include "core/app.h"
+     3	#include "core/i18n.h"
+     4	#include "core/json.h"
+     5	#include "core/live.h"
+     6	#include "core/net.h"
+     7	#include "core/store.h"
+     8	#include "core/stremio.h"
+     9	#include <ctype.h>
+    10	#include <stdio.h>
+    11	#include <stdlib.h>
+    12	#include <string.h>
+    13	#include <strings.h>
+    14	
+    15	/* ---- platform defaults (a platform without IPTV support: nothing happens) ---- */
+    16	__attribute__((weak)) int   iptv_plat_start(const char *s, const char *u, const char *p, int h) { (void)s; (void)u; (void)p; (void)h; return 0; }
+    17	__attribute__((weak)) void  iptv_plat_stop(void) {}
+    18	__attribute__((weak)) int   iptv_plat_port(void) { return 0; }
+    19	__attribute__((weak)) void  iptv_plat_login(const char *s, const char *u, const char *p, int h) { (void)s; (void)u; (void)p; (void)h; }
+    20	__attribute__((weak)) int   iptv_plat_login_state(char *why, size_t cap) { snprintf(why, cap, "%s", "IPTV is not available on this device"); return -1; }
+    21	__attribute__((weak)) void  iptv_plat_list_load(const char *u) { (void)u; }
+    22	__attribute__((weak)) int   iptv_plat_list_state(char *why, size_t cap) { snprintf(why, cap, "%s", "IPTV is not available on this device"); return -1; }
+    23	__attribute__((weak)) char *iptv_plat_list_lines(void) { return NULL; }
+    24	__attribute__((weak)) void  iptv_plat_comment_set(const char *u, int d, int o, int c) { (void)u; (void)d; (void)o; (void)c; }
+    25	__attribute__((weak)) void  iptv_plat_comment_delay(int ms) { (void)ms; }
+    26	__attribute__((weak)) int   iptv_plat_comment_state(void) { return 0; }
+    27	__attribute__((weak)) void  iptv_plat_comment_attach(int live) { (void)live; }
+    28	__attribute__((weak)) int   iptv_plat_comment_stat(int which) { (void)which; return 0; }
+    29	__attribute__((weak)) void  iptv_plat_chan_mute(int on) { (void)on; }
+    30	__attribute__((weak)) int   iptv_plat_chan_muted(void) { return 0; }
+    31	__attribute__((weak)) void  iptv_plat_sync(int cmd) { (void)cmd; }
+    32	__attribute__((weak)) int   iptv_plat_sync_state(int *ms, int *serial, char *why, size_t cap) { if (ms) *ms = 0; if (serial) *serial = 0; if (why && cap) why[0] = 0; return 0; }
+    33	__attribute__((weak)) void  iptv_plat_pick(void) {}
+    34	__attribute__((weak)) int   iptv_plat_pick_state(char *path, size_t cap) { if (path && cap) snprintf(path, cap, "%s", "Choosing a file is not available on this device"); return -1; }
+    35	
+    36	/* ---- the account ---- */
+    37	static cJSON *entry;          /* the addon's list entry ({transportUrl, manifest, flags}), once its manifest came in */
+    38	static int connectBusy;       /* a check from the screen is running */
+    39	static int curPort;           /* the addon's local port now */
+    40	static int readyCats;         /* categories the addon offers, once its manifest is in */
+    41	static char lastErr[160];     /* why it is not */
+    42	static char prevS[200], prevU[100], prevP[100], prevH[8];   /* the account kept before a new one is tried: back if the new one fails */
+    43	static int hide_adult(void) { return strcmp(store_get("iptvHideAdult", "true"), "false") != 0; }
+    44	
+    45	/* an address of the account's own server, a live stream ("http(s)://<its host:port>/.../live/..."): what the IPTV addon hands out */
+    46	int iptv_owns_url(const char *url) {
+    47	  const char *sv = store_get("iptvServer", ""); if (!sv[0] || !url) return 0;
+    48	  const char *a = strstr(sv, "://"); a = a ? a + 3 : sv; size_t al = strcspn(a, "/?#");
+    49	  const char *b = strstr(url, "://"); if (!b) return 0; b += 3; size_t bl = strcspn(b, "/?#");
+    50	  if (!al || al != bl || strncasecmp(a, b, al)) return 0;
+    51	  return strstr(b + bl, "/live/") != NULL;
+    52	}
+    53	int iptv_configured(void) { return store_get("iptvServer", "")[0] && store_get("iptvUser", "")[0] && store_get("iptvPass", "")[0]; }
+    54	
+    55	/* the entry goes into a list of addons once (the one with the same manifest id is replaced) */
+    56	void iptv_merge(cJSON *addons) {
+    57	  if (!entry || !cJSON_IsArray(addons)) return;
+    58	  for (int i = cJSON_GetArraySize(addons) - 1; i >= 0; i--) { const cJSON *a = cJSON_GetArrayItem(addons, i);
+    59	    if (!strcmp(js_str(js_obj(a, "manifest"), "id", ""), IPTV_ADDON_ID)) cJSON_DeleteItemFromArray(addons, i); }
+    60	  cJSON_AddItemToArray(addons, cJSON_Duplicate(entry, 1));
+    61	}
+    62	static void install(void) {   /* the entry into the stored addon list (also when the app has no account of its own: a list made for it) */
+    63	  cJSON *cur = store_node("addons"), *n = cJSON_IsArray(cur) ? cJSON_Duplicate(cur, 1) : cJSON_CreateArray();
+    64	  iptv_merge(n); store_set_node("addons", n); sb_addons_changed(); store_flush();
+    65	  { extern void board_invalidate(void); live_refresh(1); board_invalidate(); }   /* (Home makes its Live TV row now, not at its next visit) */
+    66	}
+    67	static void on_manifest(int st, const unsigned char *b, size_t len, void *ud) {
+    68	  (void)len; (void)ud; cJSON *m = st == 200 ? net_json(b) : NULL;
+    69	  if (!m || !js_str(m, "id", NULL)) { fprintf(stderr, "[iptv] the local addon gave no manifest (%d)\n", st); snprintf(lastErr, sizeof lastErr, "%s", T("The server did not give its channel list")); readyCats = 0; net_json_free(m); return; }
+    70	  lastErr[0] = 0;
+    71	  cJSON_Delete(entry); entry = cJSON_CreateObject();
+    72	  { char url[96]; snprintf(url, sizeof url, "http://127.0.0.1:%d/manifest.json", curPort); cJSON_AddStringToObject(entry, "transportUrl", url); }
+    73	  cJSON_AddItemToObject(entry, "manifest", cJSON_Duplicate(m, 1)); cJSON_AddItemToObject(entry, "flags", cJSON_CreateObject());
+    74	  net_json_free(m); install();
+    75	  readyCats = cJSON_GetArraySize(js_arr(js_obj(entry, "manifest"), "catalogs")); if (!readyCats) snprintf(lastErr, sizeof lastErr, "%s", T("The account has no live channels"));
+    76	  fprintf(stderr, "[iptv] the account's addon is in (%d catalogs)\n", readyCats);
+    77	}
+    78	static void fetch_manifest(int port) { char u[96]; curPort = port; snprintf(u, sizeof u, "http://127.0.0.1:%d/manifest.json", port); net_get(u, on_manifest, NULL); }
+    79	
+    80	void iptv_boot(void) {
+    81	  iptv_comment_apply();
+    82	  if (iptv_lists_n()) iptv_lists_reload();   /* (the commentary lists are ready when a channel opens) */   /* (the player gets the commentary settings whether or not there is an account) */
+    83	  if (!iptv_configured()) return;
+    84	  int port = iptv_plat_start(store_get("iptvServer", ""), store_get("iptvUser", ""), store_get("iptvPass", ""), hide_adult());
+    85	  if (!port) { fprintf(stderr, "[iptv] the local addon did not start\n"); return; }
+    86	  fetch_manifest(port);
+    87	}
+    88	void iptv_connect(const char *server, const char *user, const char *pass, int hideAdult) {
+    89	  char sv[200], us[100], pw[100]; snprintf(sv, sizeof sv, "%s", server ? server : ""); snprintf(us, sizeof us, "%s", user ? user : ""); snprintf(pw, sizeof pw, "%s", pass ? pass : "");
+    90	  snprintf(prevS, sizeof prevS, "%s", store_get("iptvServer", "")); snprintf(prevU, sizeof prevU, "%s", store_get("iptvUser", "")); snprintf(prevP, sizeof prevP, "%s", store_get("iptvPass", "")); snprintf(prevH, sizeof prevH, "%s", store_get("iptvHideAdult", "true"));
+    91	  store_set("iptvServer", sv); store_set("iptvUser", us); store_set("iptvPass", pw); store_set("iptvHideAdult", hideAdult ? "true" : "false");   /* (kept as typed; the kept account is back when the check fails) */
+    92	  connectBusy = 1; iptv_plat_login(sv, us, pw, hideAdult);
+    93	}
+    94	int iptv_connect_state(char *why, size_t cap) {
+    95	  if (why && cap) why[0] = 0; if (!connectBusy) return 0;
+    96	  char w[200] = ""; int s = iptv_plat_login_state(w, sizeof w);
+    97	  if (s == 1) return 1;
+    98	  connectBusy = 0;
+    99	  if (s == 2) { int port = iptv_plat_port(); if (port) fetch_manifest(port); store_flush(); return 2; }
+   100	  if (prevS[0]) { store_set("iptvServer", prevS); store_set("iptvUser", prevU); store_set("iptvPass", prevP); store_set("iptvHideAdult", prevH); iptv_boot(); }   /* (a failed account is not kept: the one before it runs again) */
+   101	  else { store_remove("iptvServer"); store_remove("iptvUser"); store_remove("iptvPass"); }
+   102	  if (why && cap) snprintf(why, cap, "%s", w[0] ? w : "Sign-in failed"); return -1;
+   103	}
+   104	int iptv_channels_ready(void) { return readyCats; }
+   105	const char *iptv_last_error(void) { return lastErr; }
+   106	void iptv_forget(void) {
+   107	  readyCats = 0; lastErr[0] = 0; iptv_plat_stop(); store_remove("iptvServer"); store_remove("iptvUser"); store_remove("iptvPass");
+   108	  cJSON_Delete(entry); entry = NULL;
+   109	  cJSON *cur = store_node("addons"); if (cJSON_IsArray(cur)) { cJSON *n = cJSON_Duplicate(cur, 1);
+   110	    for (int i = cJSON_GetArraySize(n) - 1; i >= 0; i--) if (!strcmp(js_str(js_obj(cJSON_GetArrayItem(n, i), "manifest"), "id", ""), IPTV_ADDON_ID)) cJSON_DeleteItemFromArray(n, i);
+   111	    store_set_node("addons", n); sb_addons_changed(); }
+   112	  store_flush();
+   113	}
+   114	
+   115	/* ---- the commentary list ---- */
+   116	static struct { char *text; char **name, **url, **group; int *lst; int n; } LST;
+   117	static void list_free(void) { free(LST.text); free(LST.name); free(LST.url); free(LST.group); free(LST.lst); memset(&LST, 0, sizeof LST); }
+   118	/* ---- the commentary lists' sources: kept as "commLists" (one per line); "commList" keeps the first (older builds, and the player's check that there is one) ---- */
+   119	static char SRC[IPTV_MAX_LISTS][300]; static int nsrc; static char srcKey[IPTV_MAX_LISTS * 301 + 1]; static int srcInit;
+   120	static void srcs_sync(void) {   /* what the store holds now (a profile switch changes it under us); an older build's single list is taken as the first */
+   121	  const char *all = store_get("commLists", ""); if (!all[0]) all = store_get("commList", "");
+   122	  if (srcInit && !strcmp(all, srcKey)) return; srcInit = 1; snprintf(srcKey, sizeof srcKey, "%s", all); nsrc = 0;
+   123	  for (const char *p = all; *p && nsrc < IPTV_MAX_LISTS; ) { size_t l = strcspn(p, "\n"); if (l && l < sizeof SRC[0]) { memcpy(SRC[nsrc], p, l); SRC[nsrc][l] = 0; nsrc++; } p += l; if (*p == '\n') p++; }
+   124	}
+   125	static void srcs_save(void) {
+   126	  char all[IPTV_MAX_LISTS * 301 + 1]; size_t o = 0; all[0] = 0;
+   127	  for (int i = 0; i < nsrc; i++) o += (size_t)snprintf(all + o, sizeof all - o, "%s%s", i ? "\n" : "", SRC[i]);
+   128	  store_set("commLists", all); store_set("commList", nsrc ? SRC[0] : ""); snprintf(srcKey, sizeof srcKey, "%s", all);
+   129	}
+   130	int iptv_lists_n(void) { srcs_sync(); return nsrc; }
+   131	const char *iptv_lists_src(int i) { srcs_sync(); return i >= 0 && i < nsrc ? SRC[i] : ""; }
+   132	void iptv_lists_name(int i, char *out, size_t cap) {   /* a file: its name (the app's copy keeps the picked file's name after "commentary_<number>_"); a link: its last part, else its host; no extension */
+   133	  const char *s = iptv_lists_src(i); char t[300] = ""; const char *b = s;
+   134	  if (!strncmp(s, "file://", 7) || s[0] == '/') { const char *sl = strrchr(s, '/'); b = sl ? sl + 1 : s;
+   135	    if (!strncmp(b, "commentary_", 11)) { const char *q = b + 11; while (isdigit((unsigned char)*q)) q++; if (q > b + 11 && *q == '_') b = q + 1; }
+   136	    snprintf(t, sizeof t, "%s", b); }
+   137	  else if (!strncmp(s, "http", 4)) { const char *h = strstr(s, "://"); h = h ? h + 3 : s; const char *path = strchr(h, '/'); size_t pl = path ? strcspn(path, "?#") : 0;
+   138	    while (pl > 1 && path[pl - 1] == '/') pl--;
+   139	    if (path && pl > 1) { const char *e = path + pl, *st = e; while (st > path && st[-1] != '/') st--; snprintf(t, sizeof t, "%.*s", (int)(e - st), st); }
+   140	    if (!t[0]) snprintf(t, sizeof t, "%.*s", (int)strcspn(h, "/?#"), h); }
+   141	  else snprintf(t, sizeof t, "%s", s);
+   142	  char *d = strrchr(t, '.'); if (d && d != t && strlen(d) <= 5) *d = 0;
+   143	  if (!t[0]) snprintf(t, sizeof t, "%s", "List");
+   144	  snprintf(out, cap, "%s", t);
+   145	}
+   146	void iptv_lists_reload(void) {
+   147	  list_free(); srcs_sync(); if (!nsrc) return;
+   148	  char all[IPTV_MAX_LISTS * 301 + 1]; size_t o = 0; all[0] = 0; for (int i = 0; i < nsrc; i++) o += (size_t)snprintf(all + o, sizeof all - o, "%s%s", i ? "\n" : "", SRC[i]);
+   149	  iptv_plat_list_load(all);   /* (the platform reads each line as one source, into the one list) */
+   150	}
+   151	int iptv_lists_add(const char *src) {
+   152	  srcs_sync(); char s[300]; snprintf(s, sizeof s, "%s", src ? src : ""); size_t n = strlen(s);
+   153	  while (n && isspace((unsigned char)s[n - 1])) s[--n] = 0; char *p = s; while (*p && isspace((unsigned char)*p)) p++;
+   154	  if (!*p || strchr(p, '\n')) return 0;
+   155	  for (int i = 0; i < nsrc; i++) if (!strcmp(SRC[i], p)) return 2;
+   156	  if (nsrc >= IPTV_MAX_LISTS) return -1;
+   157	  snprintf(SRC[nsrc++], sizeof SRC[0], "%s", p); srcs_save(); iptv_lists_reload(); return 1;
+   158	}
+   159	void iptv_lists_remove(int i) {
+   160	  srcs_sync(); if (i < 0 || i >= nsrc) return;
+   161	  if (SRC[i][0] == '/' && strstr(SRC[i], "/data/commentary")) remove(SRC[i]);   /* (the copy the app made of a picked file: nothing else is ever deleted) */
+   162	  for (int k = i; k + 1 < nsrc; k++) memcpy(SRC[k], SRC[k + 1], sizeof SRC[0]); nsrc--; srcs_save(); iptv_lists_reload();
+   163	}
+   164	void iptv_list_load(const char *url) { if (url && *url && iptv_lists_add(url) == 1) return; iptv_lists_reload(); }
+   165	int iptv_list_state(char *why, size_t cap) {
+   166	  if (why && cap) why[0] = 0; char w[200] = ""; int s = iptv_plat_list_state(w, sizeof w);
+   167	  if (s == 2 && !LST.n) {   /* (the lines taken once, split in place) */
+   168	    char *t = iptv_plat_list_lines(); if (!t) { if (why) snprintf(why, cap, "%s", "No streams found in this list"); return -1; }
+   169	    int cap2 = 64, n = 0; LST.name = malloc(sizeof(char *) * (size_t)cap2); LST.url = malloc(sizeof(char *) * (size_t)cap2); LST.group = malloc(sizeof(char *) * (size_t)cap2); LST.lst = malloc(sizeof(int) * (size_t)cap2);
+   170	    for (char *ln = t; ln && *ln && LST.name && LST.url && LST.group && LST.lst; ) {
+   171	      char *nl = strchr(ln, '\n'); if (nl) *nl = 0; char *f1 = strchr(ln, '\t'), *f2 = f1 ? strchr(f1 + 1, '\t') : NULL;
+   172	      if (f1 && f2) { *f1 = 0; *f2 = 0; int li = 0; { char *f3 = strchr(f2 + 1, '\t'); if (f3) { *f3 = 0; li = atoi(f3 + 1); } }
+   173	        if (n == cap2) { cap2 *= 2; char **a = realloc(LST.name, sizeof(char *) * (size_t)cap2), **b = realloc(LST.url, sizeof(char *) * (size_t)cap2), **c = realloc(LST.group, sizeof(char *) * (size_t)cap2); if (!a || !b || !c) break; LST.name = a; LST.url = b; LST.group = c; { int *d = realloc(LST.lst, sizeof(int) * (size_t)cap2); if (!d) break; LST.lst = d; } }
+   174	        LST.name[n] = ln; LST.url[n] = f1 + 1; LST.group[n] = f2 + 1; LST.lst[n] = li; n++; }
+   175	      ln = nl ? nl + 1 : NULL; }
+   176	    LST.text = t; LST.n = n; }
+   177	  if (s < 0 && why) snprintf(why, cap, "%s", w[0] ? w : "No connection");
+   178	  return s;
+   179	}
+   180	void iptv_pick_file(void) { iptv_plat_pick(); }
+   181	int iptv_pick_state(char *path, size_t cap) { if (path && cap) path[0] = 0; return iptv_plat_pick_state(path, cap); }
+   182	int iptv_list_n(void) { return LST.n; }
+   183	const char *iptv_list_name(int i) { return i >= 0 && i < LST.n ? LST.name[i] : ""; }
+   184	const char *iptv_list_url(int i) { return i >= 0 && i < LST.n ? LST.url[i] : ""; }
+   185	const char *iptv_list_group(int i) { return i >= 0 && i < LST.n ? LST.group[i] : ""; }
+   186	int iptv_list_of(int i) { return i >= 0 && i < LST.n && LST.lst ? LST.lst[i] : 0; }   /* (which kept list entry i came from) */
+   187	static int has_ci(const char *h, const char *n) { if (!*n) return 1; size_t ln = strlen(n); for (; *h; h++) { size_t k = 0; while (k < ln && h[k] && tolower((unsigned char)h[k]) == tolower((unsigned char)n[k])) k++; if (k == ln) return 1; } return 0; }
+   188	int iptv_list_find(const char *needle, int from, int dir) {
+   189	  if (LST.n <= 0) return -1; if (dir >= 0) dir = 1; else dir = -1;
+   190	  for (int k = 1; k <= LST.n; k++) { int i = ((from + dir * k) % LST.n + LST.n) % LST.n; if (has_ci(LST.name[i], needle ? needle : "") || has_ci(LST.group[i], needle ? needle : "")) return i; }
+   191	  return -1;
+   192	}
+   193	
+   194	/* ---- the commentary ---- */
+   195	static int num(const char *key, int def, int lo, int hi) { int v = atoi(store_get(key, "")); if (!store_get(key, "")[0]) v = def; return v < lo ? lo : v > hi ? hi : v; }
+   196	int iptv_comment_on(void) { return !strcmp(store_get("commOn", "false"), "true") && store_get("commUrl", "")[0]; }
+   197	int iptv_comment_state(void) { return iptv_comment_on() ? iptv_plat_comment_state() : 0; }
+   198	int iptv_comment_shift(void) { iptv_sync_state(NULL, NULL, 0); return num("commShift", 0, 0, 120000); }   /* (a finished Auto-Sync is kept first) */
+   199	void iptv_comment_apply(void) {
+   200	  iptv_plat_comment_set(iptv_comment_on() ? store_get("commUrl", "") : "", iptv_comment_shift(), num("commOrig", 15, 0, 100), num("commVol", 100, 0, 100)); }
+   201	void iptv_comment_toggle(void) { store_set("commOn", iptv_comment_on() ? "false" : "true"); iptv_comment_apply(); }
+   202	void iptv_comment_set_shift(int ms) { char b[16]; if (ms < 0) ms = 0; if (ms > 120000) ms = 120000; snprintf(b, sizeof b, "%d", ms); store_set("commShift", b); iptv_plat_comment_delay(ms); }
+   203	int iptv_comment_selected(void) { const char *u = store_get("commUrl", ""); if (!u[0]) return -1; for (int i = 0; i < LST.n; i++) if (!strcmp(LST.url[i], u)) return i; return -1; }
+   204	void iptv_comment_choose(int i) {
+   205	  if (i < 0 || i >= LST.n) { store_set("commOn", "false"); iptv_comment_apply(); return; }
+   206	  store_set("commUrl", LST.url[i]); store_set("commName", LST.name[i]); store_set("commOn", "true"); iptv_comment_apply(); }
+   207	/* the live channel's own sound muted: a button of its own (the card's "Channel sound"), working with a commentary on or not; it
+   208	   ends with the channel (VideoPlane). The commentary's own turn-down (commOrig) stays as the Settings row sets it */
+   209	int iptv_comment_muted(void) { return iptv_plat_chan_muted(); }
+   210	void iptv_comment_mute_toggle(void) {
+   211	  int m = !iptv_plat_chan_muted(); iptv_plat_chan_mute(m); toast(T(m ? "Channel sound muted" : "Channel sound on"), 1400, "chmute"); }
+   212	void iptv_comment_attach(void) { iptv_plat_comment_attach(1); }
+   213	int iptv_comment_buffer_ms(void) { return iptv_plat_comment_stat(0); }
+   214	int iptv_comment_fill_ms(void) { return iptv_plat_comment_stat(1); }
+   215	int iptv_comment_target_ms(void) { return iptv_plat_comment_stat(2); }
+   216	static int syncSerial;
+   217	void iptv_sync_start(void) { iptv_plat_sync(0); }
+   218	void iptv_sync_cancel(void) { iptv_plat_sync(1); }
+   219	int iptv_sync_state(int *ms, char *why, size_t cap) {
+   220	  int m = 0, ser = 0, st = iptv_plat_sync_state(&m, &ser, why, cap);
+   221	  if (st == 2 && ser != syncSerial) { syncSerial = ser; char b[16]; snprintf(b, sizeof b, "%d", m); store_set("commShift", b); }
+   222	  if (ms) *ms = m; return st; }
+   223	void iptv_comment_nudge(int d) {
+   224	  iptv_comment_set_shift(iptv_comment_shift() + d); char m[96]; int ms = iptv_comment_shift();
+   225	  snprintf(m, sizeof m, "%s %d.%d s", T("Commentary shift"), ms / 1000, (ms % 1000) / 100); toast(m, 1400, "commshift");
+   226	}
+=== screens/iptv.c
+     1	/* IPTV and commentary: the Xtream account (server, user name, password), a commentary list (an M3U address), the stream chosen from it,
+     2	   the time shift and the two volumes. A plain list of rows; OK on a text row opens the keyboard, Left / Right change a value. */
+     3	#include "screens/iptv.h"
+     4	#include "screens/login.h"
+     5	#include "screens/splash.h"
+     6	#include "core/iptv.h"
+     7	#include "core/keys.h"
+     8	#include "core/i18n.h"
+     9	#include "core/store.h"
+    10	#include "ui/gfx.h"
+    11	#include "ui/text.h"
+    12	#include "ui/osk.h"
+    13	#include "ui/widgets.h"
+    14	#include "platform/plat.h"
+    15	#include "core/hit.h"
+    16	#include <SDL2/SDL.h>
+    17	#include <stdio.h>
+    18	#include <stdlib.h>
+    19	#include <string.h>
+    20	
+    21	enum { R_SERVER, R_USER, R_PASS, R_KB, R_ADULT, R_CONNECT, R_NLIVE, R_NMOVIE, R_NSERIES, R_LIST, R_LOAD, R_FILE, R_LI0, R_LI1, R_LI2, R_LI3, R_LI4, R_LI5, R_LI6, R_LI7, R_FIND, R_PICK, R_SHIFT, R_ORIG, R_VOL, R_ON, R_FORGET, R_N };
+    22	#define RH 68.0f
+    23	#define IS_LI(r) ((r) >= R_LI0 && (r) < R_LI0 + IPTV_MAX_LISTS)   /* the rows of the commentary lists kept: OK takes one away */
+    24	static struct {
+    25	  int foc, editing, fromLogin, hideAdult, sel, connBusy, listBusy, pickBusy;
+    26	  char server[200], user[100], pass[100], list[300], find[64], err[200], note[200];
+    27	  int cnt[6]; double cntAt;   /* what the account holds (live, films, series offered; then the panel's own totals), -1 not read yet */
+    28	  float scroll; Osk osk; Nudge nudge;
+    29	} S;
+    30	
+    31	/* the platform answers on Android TV (iptv_atv.c); elsewhere there is nothing to count */
+    32	__attribute__((weak)) int iptv_plat_counts(int out[6]) { (void)out; return 0; }
+    33	
+    34	static char *buf_of(int r, size_t *cap) {
+    35	  switch (r) { case R_SERVER: *cap = sizeof S.server; return S.server; case R_USER: *cap = sizeof S.user; return S.user; case R_PASS: *cap = sizeof S.pass; return S.pass;
+    36	    case R_LIST: *cap = sizeof S.list; return S.list; case R_FIND: *cap = sizeof S.find; return S.find; default: *cap = 0; return NULL; } }
+    37	static int is_text(int r) { return r == R_SERVER || r == R_USER || r == R_PASS || r == R_LIST || r == R_FIND; }
+    38	static int visible(int r) { if (r == R_PICK || r == R_SHIFT) return 0; if (r == R_NMOVIE || r == R_NSERIES) return 0; /* (films and series are not offered in this fork) */ if (r == R_FORGET || r == R_NLIVE) return iptv_configured(); if (IS_LI(r)) return r - R_LI0 < iptv_lists_n(); if (r == R_FIND || r == R_PICK) return iptv_list_n() > 0 || store_get("commUrl", "")[0]; return 1; }
+    39	static int num(const char *k, int def) { const char *v = store_get(k, ""); return v[0] ? atoi(v) : def; }
+    40	static void put_num(const char *k, int v) { char b[16]; snprintf(b, sizeof b, "%d", v); store_set(k, b); }
+    41	
+    42	static void load_drafts(void) {
+    43	  snprintf(S.server, sizeof S.server, "%s", store_get("iptvServer", "")); snprintf(S.user, sizeof S.user, "%s", store_get("iptvUser", "")); snprintf(S.pass, sizeof S.pass, "%s", store_get("iptvPass", ""));
+    44	  S.list[0] = 0; S.hideAdult = strcmp(store_get("iptvHideAdult", "true"), "false") != 0; S.find[0] = 0; S.sel = -1;
+    45	  for (int i = 0; i < iptv_list_n(); i++) if (!strcmp(iptv_list_url(i), store_get("commUrl", ""))) S.sel = i;
+    46	}
+    47	static void choose(int i) {   /* the stream the commentary plays: chosen and switched on, the player told (it starts at once on a live channel) */
+    48	  if (i < 0 || i >= iptv_list_n()) return; S.sel = i; iptv_comment_choose(i); }
+    49	
+    50	static void enter(const void *p) {
+    51	  memset(&S, 0, sizeof S); S.fromLogin = p == IPTV_FROM_LOGIN; S.editing = -1; for (int i = 0; i < 6; i++) S.cnt[i] = -1; load_drafts(); S.foc = R_SERVER;
+    52	  if (iptv_lists_n() && !iptv_list_n()) { iptv_lists_reload(); S.listBusy = 1; }   /* (the kept lists come back by themselves) */
+    53	}
+    54	static void leave(void) { SDL_StopTextInput(); S.editing = -1; store_flush(); }
+    55	
+    56	static void connect_now(void) {
+    57	  if (S.connBusy) return;
+    58	  if (!S.server[0] || !S.user[0] || !S.pass[0]) { snprintf(S.err, sizeof S.err, "%s", T("Enter the server, the user name and the password")); return; }
+    59	  S.err[0] = 0; S.note[0] = 0; S.connBusy = 1; iptv_connect(S.server, S.user, S.pass, S.hideAdult); toast(T("Checking the account…"), 1500, NULL); }
+    60	static void after_connect(void) {
+    61	  toast(T("Connected"), 2000, NULL);
+    62	  if (S.fromLogin) { app_splash_done = 0; splash_start(1, app_now()); topNav.idx = NAV_IPTV; app_go(SCR_IPTVTAB, NULL, 1); }   /* (the first start: on to the channels) */
+    63	  else snprintf(S.note, sizeof S.note, "%s", T("The channels are in the Live TV tab"));
+    64	}
+    65	static void add_list(const char *src) {   /* one more list kept (core/iptv.c reads them all again); what was typed is cleared once it is in */
+    66	  int r = iptv_lists_add(src);
+    67	  if (r == 1) { S.err[0] = 0; S.list[0] = 0; S.listBusy = 1; toast(T("List added"), 1800, NULL); }
+    68	  else if (r == 2) snprintf(S.err, sizeof S.err, "%s", T("This list is already added"));
+    69	  else if (r < 0) snprintf(S.err, sizeof S.err, "%s", T("As many lists as can be kept are added: remove one first"));
+    70	  else snprintf(S.err, sizeof S.err, "%s", T("Enter the address or the file path of the commentary list"));
+    71	}
+    72	static void act(int r) {
+    73	  switch (r) {
+    74	    case R_KB: store_set("kbSystem", strcmp(store_get("kbSystem", "true"), "false") ? "false" : "true"); break;
+    75	    case R_ADULT: S.hideAdult = !S.hideAdult; store_set("iptvHideAdult", S.hideAdult ? "true" : "false"); break;
+    76	    case R_CONNECT: connect_now(); break;
+    77	    case R_LOAD: if (!S.list[0]) { snprintf(S.err, sizeof S.err, "%s", T("Enter the address or the file path of the commentary list")); break; }
+    78	      add_list(S.list); break;
+    79	    case R_FILE: if (S.pickBusy) break; S.err[0] = 0; S.pickBusy = 1; iptv_pick_file(); break;
+    80	    case R_ON: if (!store_get("commUrl", "")[0]) { toast(T("Pick a commentary stream first"), 2200, NULL); break; } iptv_comment_toggle(); break;
+    81	    case R_LI0: case R_LI1: case R_LI2: case R_LI3: case R_LI4: case R_LI5: case R_LI6: case R_LI7: {   /* a kept list taken away; the focus stays beside it */
+    82	      int i = r - R_LI0; iptv_lists_remove(i); int n = iptv_lists_n(); S.foc = n > 0 ? R_LI0 + (i < n ? i : n - 1) : R_FILE; S.err[0] = 0; S.listBusy = n > 0; toast(T("List removed"), 1800, NULL); break; }
+    83	    case R_FORGET: iptv_forget(); load_drafts(); toast(T("IPTV account removed"), 2000, NULL); break;
+    84	    default: break; }
+    85	}
+    86	static void adjust(int r, int d) {   /* Left / Right on a value row */
+    87	  if (r == R_PICK && iptv_list_n() > 0) { int i = iptv_list_find(S.find, S.sel < 0 ? (d > 0 ? -1 : 0) : S.sel, d); if (i >= 0) choose(i); }
+    88	  else if (r == R_SHIFT) { iptv_comment_nudge(d * 500); }
+    89	  else if (r == R_ORIG) { int v = num("commOrig", 15) + d * 5; if (v < 0) v = 0; if (v > 100) v = 100; put_num("commOrig", v); iptv_comment_apply(); }
+    90	  else if (r == R_VOL) { int v = num("commVol", 100) + d * 5; if (v < 0) v = 0; if (v > 100) v = 100; put_num("commVol", v); iptv_comment_apply(); }
+    91	  else if (r == R_ADULT || r == R_ON || r == R_KB) act(r);
+    92	}
+    93	static void done_editing(void) {
+    94	  int r = S.editing; S.editing = -1; SDL_StopTextInput(); osk_close(&S.osk);
+    95	  if (r == R_FIND && S.find[0] && iptv_list_n() > 0) { int i = iptv_list_find(S.find, -1, 1); if (i >= 0) choose(i); else toast(T("Nothing with that name in the list"), 2000, NULL); }
+    96	}
+    97	static int nextvis(int from, int d) { int r = from; for (int k = 0; k < R_N; k++) { r += d; if (r < 0 || r >= R_N) return from; if (visible(r)) return r; } return from; }
+    98	static int key(int k) {
+    99	  if (S.editing >= 0 && S.osk.open) { size_t cap; char *f = buf_of(S.editing, &cap); int r = osk_key(&S.osk, k, f, cap);
+   100	    if (r == 2) done_editing(); else if (!r && k == K_UP) { S.editing = -1; osk_close(&S.osk); SDL_StopTextInput(); } return 1; }
+   101	  if (S.editing >= 0) { size_t cap; char *f = buf_of(S.editing, &cap);
+   102	    if (k == K_BACK) { size_t n = strlen(f); if (n) { n--; while (n && (f[n] & 0xc0) == 0x80) n--; f[n] = 0; } else { S.editing = -1; SDL_StopTextInput(); } return 1; }
+   103	    if (k == K_OK || k == K_DOWN) { done_editing(); return 1; } if (k == K_UP) { S.editing = -1; SDL_StopTextInput(); return 1; } return 1; }
+   104	  if (k == K_BACK) return 0;   /* back to where it was opened from */
+   105	  if (k == K_DOWN) { int r = nextvis(S.foc, 1); if (r == S.foc) nudge_start(&S.nudge, k); S.foc = r; return 1; }
+   106	  if (k == K_UP) { int r = nextvis(S.foc, -1); if (r == S.foc) nudge_start(&S.nudge, k); S.foc = r; return 1; }
+   107	  if (k == K_LEFT || k == K_RIGHT) { if (S.foc == R_PICK || S.foc == R_SHIFT || S.foc == R_ORIG || S.foc == R_VOL || S.foc == R_ADULT || S.foc == R_ON || S.foc == R_KB) adjust(S.foc, k == K_RIGHT ? 1 : -1); else nudge_start(&S.nudge, k); return 1; }
+   108	  if (k == K_OK) { if (is_text(S.foc)) { S.editing = S.foc; if (plat_text_input()) SDL_StartTextInput(); else osk_open(&S.osk); } else if (S.foc == R_PICK || S.foc == R_SHIFT || S.foc == R_ORIG || S.foc == R_VOL) adjust(S.foc, 1); else act(S.foc); return 1; }
+   109	  return 1;
+   110	}
+   111	static void text(const char *s) {
+   112	  if (S.editing < 0) return; size_t cap; char *f = buf_of(S.editing, &cap); if (!f) return;
+   113	  if (!strcmp(s, "\b")) { size_t n = strlen(f); while (n && ((unsigned char)f[n - 1] & 0xc0) == 0x80) n--; if (n) n--; f[n] = 0; return; }
+   114	  size_t n = strlen(f), l = strlen(s); if (n + l + 1 < cap) memcpy(f + n, s, l + 1);
+   115	}
+   116	static void tick(float dt) {
+   117	  nudge_tick(&S.nudge, dt); osk_tick(&S.osk, dt);
+   118	  if (iptv_configured() && app_now() - S.cntAt > 1.0) { int c[6]; S.cntAt = app_now(); if (iptv_plat_counts(c)) for (int i = 0; i < 6; i++) S.cnt[i] = c[i]; }   /* (the lists are read in the background: asked again each second) */
+   119	  if (S.connBusy) { char why[200]; int st = iptv_connect_state(why, sizeof why); if (st == 2) { S.connBusy = 0; load_drafts(); after_connect(); } else if (st < 0) { S.connBusy = 0; snprintf(S.err, sizeof S.err, "%s", T(why)); } else if (st == 0) S.connBusy = 0; }
+   120	  if (S.pickBusy) { char pth[300]; int st = iptv_pick_state(pth, sizeof pth);
+   121	    if (st == 2) { S.pickBusy = 0; S.err[0] = 0; add_list(pth); }   /* (the copy the app keeps: one more list, read like any list) */
+   122	    else if (st < 0) { S.pickBusy = 0; snprintf(S.err, sizeof S.err, "%s", T(pth)); } else if (st == 0) S.pickBusy = 0; }   /* (0: the picker was closed without a file) */
+   123	  if (S.listBusy) { char why[200]; int st = iptv_list_state(why, sizeof why);
+   124	    if (st == 2) { S.listBusy = 0; for (int i = 0; i < iptv_list_n(); i++) if (!strcmp(iptv_list_url(i), store_get("commUrl", ""))) S.sel = i;
+   125	      char m[96]; snprintf(m, sizeof m, "%d %s", iptv_list_n(), T("streams in the list")); toast(m, 2000, NULL); }
+   126	    else if (st < 0) { S.listBusy = 0; snprintf(S.err, sizeof S.err, "%s", T(why)); } else if (st == 0) S.listBusy = 0; }
+   127	  /* the focused row kept in view */
+   128	  float want = (S.foc - 3) * RH; if (want < 0) want = 0; S.scroll += (want - S.scroll) * (dt > 0.05f ? 0.5f : dt * 10);
+   129	}
+   130	static void focus_row(int r, int b) { (void)b; if (S.editing >= 0) return; S.foc = r; }
+   131	static void click_row(int r, int b) { (void)b; if (S.editing >= 0) return; S.foc = r; key(K_OK); }
+   132	
+   133	static const char *label(int r) {
+   134	  switch (r) { case R_SERVER: return T("Server"); case R_USER: return T("User name"); case R_PASS: return T("Password"); case R_KB: return T("Keyboard"); case R_ADULT: return T("Hide adult categories"); case R_CONNECT: return T("Connect");
+   135	    case R_LIST: return T("Add a commentary list (link or file path)"); case R_LOAD: return T("Add the list"); case R_FILE: return T("Choose an M3U file"); case R_FIND: return T("Find in the list"); case R_PICK: return T("Commentary stream");
+   136	    case R_NLIVE: return T("Live channels"); case R_NMOVIE: return T("Movies"); case R_NSERIES: return T("Series");
+   137	    case R_SHIFT: return T("Time shift"); case R_ORIG: return T("The channel’s own sound"); case R_VOL: return T("Commentary sound"); case R_ON: return T("Commentary"); case R_FORGET: return T("Remove the IPTV account"); }
+   138	  if (IS_LI(r)) { static char nm[IPTV_MAX_LISTS][110]; char *b = nm[r - R_LI0]; iptv_lists_name(r - R_LI0, b, sizeof nm[0]); return b; }
+   139	  return ""; }
+   140	static void value(int r, char *o, size_t cap) {
+   141	  o[0] = 0;
+   142	  if (IS_LI(r)) { snprintf(o, cap, "%s", T("Remove")); return; }
+   143	  switch (r) {
+   144	    case R_SERVER: snprintf(o, cap, "%s", S.server); break; case R_USER: snprintf(o, cap, "%s", S.user); break;
+   145	    case R_PASS: { size_t n = 0; for (const char *p = S.pass; *p; p++) if ((*p & 0xc0) != 0x80) n++; for (size_t i = 0; i < n && i + 4 < cap && i < 30; i++) { o[i * 3] = (char)0xe2; o[i * 3 + 1] = (char)0x80; o[i * 3 + 2] = (char)0xa2; o[i * 3 + 3] = 0; if (i * 3 + 7 >= cap) break; } break; }
+   146	    case R_KB: snprintf(o, cap, "%s", strcmp(store_get("kbSystem", "true"), "false") ? T("System keyboard") : T("App keyboard")); break;
+   147	    case R_ADULT: snprintf(o, cap, "%s", S.hideAdult ? T("Yes") : T("No")); break;
+   148	    case R_LIST: snprintf(o, cap, "%s", S.list); break; case R_FIND: snprintf(o, cap, "%s", S.find); break;
+   149	    case R_PICK: if (S.sel >= 0 && S.sel < iptv_list_n()) snprintf(o, cap, "%s  (%d/%d)", iptv_list_name(S.sel), S.sel + 1, iptv_list_n()); else snprintf(o, cap, "%s", store_get("commName", "") [0] ? store_get("commName", "") : T("None")); break;
+   150	    case R_SHIFT: { int ms = iptv_comment_shift(); snprintf(o, cap, "%d.%d s", ms / 1000, (ms % 1000) / 100); break; }
+   151	    case R_ORIG: snprintf(o, cap, "%d %%", num("commOrig", 15)); break; case R_VOL: snprintf(o, cap, "%d %%", num("commVol", 100)); break;
+   152	    case R_ON: { int st = iptv_comment_state(); snprintf(o, cap, "%s", !iptv_comment_on() ? T("Off") : st == 3 ? T("Failed") : st == 1 ? T("Starting…") : T("On")); break; }
+   153	    case R_CONNECT: if (S.connBusy) snprintf(o, cap, "%s", T("Checking…")); else if (iptv_configured()) { int n = iptv_channels_ready(); if (n > 0) snprintf(o, cap, "%s · %d %s", T("Connected"), n, T("categories")); else if (iptv_last_error()[0]) snprintf(o, cap, "%s", iptv_last_error()); else snprintf(o, cap, "%s", T("Connected")); } break;
+   154	    case R_NLIVE: case R_NMOVIE: case R_NSERIES: { int k = r - R_NLIVE, shown = S.cnt[k], all = S.cnt[k + 3];
+   155	      if (shown < 0 && all < 0) snprintf(o, cap, "%s", T("Loading…")); else if (shown < 0) snprintf(o, cap, "%d", all);
+   156	      else if (all > shown) snprintf(o, cap, "%d  (%d %s)", shown, all - shown, T("hidden")); else snprintf(o, cap, "%d", shown); break; }
+   157	    case R_LOAD: if (S.listBusy) snprintf(o, cap, "%s", T("Loading…")); break;
+   158	    case R_FILE: if (S.pickBusy) snprintf(o, cap, "%s", T("Choosing…")); break;
+   159	    default: break; }
+   160	}
+   161	static void draw(void) {
+   162	  int rtl = app_rtl(); gfx_rect(0, 0, SB_W, SB_H, PAGE | 0xff000000u); login_glows_draw();
+   163	  float W = 1280, X = SB_W / 2 - W / 2, y0 = 150 - S.scroll; if (S.editing >= 0) y0 -= 0;
+   164	  gfx_clip_push(0, 120, SB_W, SB_H - 120 - (S.osk.a.v > 0.001f ? 0 : 0));
+   165	  float y = y0; int shown = 0;
+   166	  for (int r = 0; r < R_N; r++) {
+   167	    if (!visible(r)) continue;
+   168	    if (r == R_SERVER || r == R_LIST) { const char *h = r == R_SERVER ? T("IPTV account (Xtream)") : T("Commentary over a channel"); y += shown ? 22 : 0; text_draw(h, rtl ? X + W : X, y, 30, 700, WHITE_A(200), 0, W, rtl ? ALIGN_RIGHT : ALIGN_LEFT); y += 46; }
+   169	    int foc = S.foc == r && S.editing < 0, edit = S.editing == r; char v[320]; value(r, v, sizeof v);
+   170	    float nx = foc ? nudge_x(&S.nudge) : 0, ny = foc ? nudge_y(&S.nudge) : 0; int actionRow = r == R_CONNECT || r == R_LOAD || r == R_FILE || r == R_FORGET;
+   171	    if (y > 100 && y < SB_H) { hit_add(X, y, W, RH - 8, focus_row, click_row, r, 0); }
+   172	    gfx_rrect(X + nx, y + ny, W, RH - 8, 18, WHITE_A(foc || edit ? 44 : 18)); if (foc || edit) gfx_ring(X + nx, y + ny, W, RH - 8, 18, 2.5f, ACC | 0xff000000u);
+   173	    float lw = actionRow ? W - 60 : 470; text_draw(label(r), rtl ? X + W - 28 + nx : X + 28 + nx, y + 13 + ny, 28, actionRow ? 700 : 500, WHITE_A(255), 0, lw, rtl ? ALIGN_RIGHT : ALIGN_LEFT);
+   174	    if (!actionRow || v[0]) { float vx = rtl ? X + 28 + nx : X + 28 + 470 + 20 + nx, vw = W - 56 - 470 - 20; if (actionRow) { vx = rtl ? X + 28 + nx : X + W - 28 - 300 + nx; vw = 300; }
+   175	      text_draw(v[0] ? v : (is_text(r) ? T("Tap OK to type") : ""), vx, y + 13 + ny, 28, 400, WHITE_A(v[0] ? 235 : 110), 0, vw, rtl ? ALIGN_LEFT : (actionRow ? ALIGN_RIGHT : ALIGN_LEFT)); }
+   176	    if (edit && ((int)(app_now() * 2) & 1)) { float cw = text_width(v, 28, 400, 0); float cx = (rtl ? X + 28 : X + 28 + 470 + 20) + cw + 2; gfx_rect(cx, y + 15, 3, text_line_height(28) - 4, WHITE_A(255)); }
+   177	    y += RH; shown++;
+   178	  }
+   179	  y += 14; if (S.err[0]) text_draw(S.err, rtl ? X + W : X, y, 26, 400, RGB(0xff, 0x9a, 0x9a), 0, W, rtl ? ALIGN_RIGHT : ALIGN_LEFT), y += 40;
+   180	  if (S.note[0]) text_draw(S.note, rtl ? X + W : X, y, 26, 400, WHITE_A(190), 0, W, rtl ? ALIGN_RIGHT : ALIGN_LEFT), y += 40;
+   181	  text_draw(T("In a live channel with a commentary on, Left and Right move the time shift"), rtl ? X + W : X, y, 24, 400, WHITE_A(130), 0, W, rtl ? ALIGN_RIGHT : ALIGN_LEFT);
+   182	  gfx_clip_pop();
+   183	  if (S.editing >= 0 && S.osk.a.v > 0.001f) { float kw = 10 * 76 + 9 * 8; gfx_rect(0, SB_H - osk_height() - 60, SB_W, osk_height() + 60, PAGE | 0xf2000000u); osk_draw(&S.osk, SB_W / 2 - kw / 2, SB_H - osk_height() - 30, kw); }
+   184	}
+   185	Screen iptvScreen = { enter, leave, key, tick, draw, NULL, NULL, text };
