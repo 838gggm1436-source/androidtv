@@ -39,7 +39,9 @@ jobs:
           SDK_ROOT="$HOME/origin-build/android/sdk"
           mkdir -p "$SDK_ROOT"
           sdkmanager --sdk_root="$SDK_ROOT" --install "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018"
+          set +o pipefail
           yes | sdkmanager --sdk_root="$SDK_ROOT" --licenses
+          set -o pipefail
 
       - name: Prepare pinned native dependency sources
         shell: bash
