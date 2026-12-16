@@ -1,0 +1,175 @@
+src/core/iptv.c:196:int iptv_comment_on(void) { return !strcmp(store_get("commOn", "false"), "true") && store_get("commUrl", "")[0]; }
+src/core/iptv.c:197:int iptv_comment_state(void) { return iptv_comment_on() ? iptv_plat_comment_state() : 0; }
+src/core/iptv.c:200:  iptv_plat_comment_set(iptv_comment_on() ? store_get("commUrl", "") : "", iptv_comment_shift(), num("commOrig", 15, 0, 100), num("commVol", 100, 0, 100)); }
+src/core/iptv.c:201:void iptv_comment_toggle(void) { store_set("commOn", iptv_comment_on() ? "false" : "true"); iptv_comment_apply(); }
+src/core/iptv.c:204:void iptv_comment_choose(int i) {
+src/core/iptv.c:205:  if (i < 0 || i >= LST.n) { store_set("commOn", "false"); iptv_comment_apply(); return; }
+src/core/iptv.c:206:  store_set("commUrl", LST.url[i]); store_set("commName", LST.name[i]); store_set("commOn", "true"); iptv_comment_apply(); }
+src/core/iptv.h:7:   Settings are in the store: iptvServer, iptvUser, iptvPass, iptvHideAdult, commList, commUrl, commName, commOn, commShift (ms),
+src/core/iptv.h:45:int  iptv_comment_on(void);                     /* switched on and a stream chosen */
+src/core/iptv.h:48:void iptv_comment_toggle(void);
+src/core/iptv.h:52:void iptv_comment_choose(int i);                /* entry i is the commentary, switched on; -1: off */
+src/screens/iptv.c:21:enum { R_SERVER, R_USER, R_PASS, R_KB, R_ADULT, R_HOME, R_CONNECT, R_NLIVE, R_NMOVIE, R_NSERIES, R_UPDATE, R_LIST, R_LOAD, R_FILE, R_LI0, R_LI1, R_LI2, R_LI3, R_LI4, R_LI5, R_LI6, R_LI7, R_FIND, R_PICK, R_SHIFT, R_ORIG, R_VOL, R_ON, R_FORGET, R_N };
+src/screens/iptv.c:49:  if (i < 0 || i >= iptv_list_n()) return; S.sel = i; iptv_comment_choose(i); }
+src/screens/iptv.c:81:    case R_ON: if (!store_get("commUrl", "")[0]) { toast(T("Pick a commentary stream first"), 2200, NULL); break; } iptv_comment_toggle(); break;
+src/screens/iptv.c:93:  else if (r == R_ADULT || r == R_ON || r == R_KB) act(r);
+src/screens/iptv.c:109:  if (k == K_LEFT || k == K_RIGHT) { if (S.foc == R_PICK || S.foc == R_SHIFT || S.foc == R_ORIG || S.foc == R_VOL || S.foc == R_ADULT || S.foc == R_ON || S.foc == R_KB) adjust(S.foc, k == K_RIGHT ? 1 : -1); else nudge_start(&S.nudge, k); return 1; }
+src/screens/iptv.c:139:    case R_SHIFT: return T("Time shift"); case R_ORIG: return T("The channel’s own sound"); case R_VOL: return T("Commentary sound"); case R_ON: return T("Commentary"); case R_UPDATE: return T("Update the lists now"); case R_FORGET: return T("Remove the IPTV account"); }
+src/screens/iptv.c:154:    case R_ON: { int st = iptv_comment_state(); snprintf(o, cap, "%s", !iptv_comment_on() ? T("Off") : st == 3 ? T("Failed") : st == 1 ? T("Starting…") : T("On")); break; }
+src/screens/player.c:2027:  if (!iptv_comment_on()) { toast(T("Pick a commentary stream first"), 2200, NULL); return; }
+src/screens/player.c:2035:  else if (CM.zone == 4) cm_list_step(1); else iptv_comment_choose(CM.row == 0 ? -1 : cm_vis_at(CM.row - 1)); }
+src/screens/player.c:2143:    if (iptv_comment_on()) {
+src/screens/player.c:4146:    int live = iptv_comment_on() && iptv_comment_state() != 0, bf = live ? iptv_comment_buffer_ms() : 0, fl = live ? iptv_comment_fill_ms() : 0, tg = live ? iptv_comment_target_ms() : 0;
+src/screens/player.c:4171:  { int n = cm_vis_n() + 1, cur = !iptv_comment_on() ? 0 : (cm_vis_pos(iptv_comment_selected()) >= 0 ? cm_vis_pos(iptv_comment_selected()) + 1 : -1); float rh = 74, rg = 8; int vis = (int)((Y + H - 24 - y) / (rh + rg)); if (vis < 1) vis = 1;
+---IPTV
+/* ---- the commentary ---- */
+static int num(const char *key, int def, int lo, int hi) { int v = atoi(store_get(key, "")); if (!store_get(key, "")[0]) v = def; return v < lo ? lo : v > hi ? hi : v; }
+int iptv_comment_on(void) { return !strcmp(store_get("commOn", "false"), "true") && store_get("commUrl", "")[0]; }
+int iptv_comment_state(void) { return iptv_comment_on() ? iptv_plat_comment_state() : 0; }
+int iptv_comment_shift(void) { iptv_sync_state(NULL, NULL, 0); return num("commShift", 0, 0, 120000); }   /* (a finished Auto-Sync is kept first) */
+void iptv_comment_apply(void) {
+  iptv_plat_comment_set(iptv_comment_on() ? store_get("commUrl", "") : "", iptv_comment_shift(), num("commOrig", 15, 0, 100), num("commVol", 100, 0, 100)); }
+void iptv_comment_toggle(void) { store_set("commOn", iptv_comment_on() ? "false" : "true"); iptv_comment_apply(); }
+void iptv_comment_set_shift(int ms) { char b[16]; if (ms < 0) ms = 0; if (ms > 120000) ms = 120000; snprintf(b, sizeof b, "%d", ms); store_set("commShift", b); iptv_plat_comment_delay(ms); }
+int iptv_comment_selected(void) { const char *u = store_get("commUrl", ""); if (!u[0]) return -1; for (int i = 0; i < LST.n; i++) if (!strcmp(LST.url[i], u)) return i; return -1; }
+void iptv_comment_choose(int i) {
+  if (i < 0 || i >= LST.n) { store_set("commOn", "false"); iptv_comment_apply(); return; }
+  store_set("commUrl", LST.url[i]); store_set("commName", LST.name[i]); store_set("commOn", "true"); iptv_comment_apply(); }
+/* the live channel's own sound muted: a button of its own (the card's "Channel sound"), working with a commentary on or not; it
+   ends with the channel (VideoPlane). The commentary's own turn-down (commOrig) stays as the Settings row sets it */
+int iptv_comment_muted(void) { return iptv_plat_chan_muted(); }
+void iptv_comment_mute_toggle(void) {
+  int m = !iptv_plat_chan_muted(); iptv_plat_chan_mute(m); toast(T(m ? "Channel sound muted" : "Channel sound on"), 1400, "chmute"); }
+void iptv_comment_attach(void) { iptv_plat_comment_attach(1); }
+int iptv_comment_buffer_ms(void) { return iptv_plat_comment_stat(0); }
+int iptv_comment_fill_ms(void) { return iptv_plat_comment_stat(1); }
+int iptv_comment_target_ms(void) { return iptv_plat_comment_stat(2); }
+static int syncSerial;
+void iptv_sync_start(void) { iptv_plat_sync(0); }
+void iptv_sync_cancel(void) { iptv_plat_sync(1); }
+int iptv_sync_state(int *ms, char *why, size_t cap) {
+  int m = 0, ser = 0, st = iptv_plat_sync_state(&m, &ser, why, cap);
+  if (st == 2 && ser != syncSerial) { syncSerial = ser; char b[16]; snprintf(b, sizeof b, "%d", m); store_set("commShift", b); }
+  if (ms) *ms = m; return st; }
+void iptv_comment_nudge(int d) {
+  iptv_comment_set_shift(iptv_comment_shift() + d); char m[96]; int ms = iptv_comment_shift();
+  snprintf(m, sizeof m, "%s %d.%d s", T("Commentary shift"), ms / 1000, (ms % 1000) / 100); toast(m, 1400, "commshift");
+}
+
+/* ---- Home catalogs: the films/series catalogs the person chose to show on Home ("type|id" per line) ---- */
+int iptv_home_has(const char *t, const char *id) {
+  char k[200]; snprintf(k, sizeof k, "%s|%s", t, id); size_t l = strlen(k);
+  for (const char *p = store_get("iptvHome", ""); *p; ) { size_t n = strcspn(p, "\n"); if (n == l && !strncmp(p, k, l)) return 1; p += n; if (*p == '\n') p++; }
+  return 0; }
+int iptv_home_n(void) { int n = 0; for (const char *p = store_get("iptvHome", ""); *p; ) { size_t l = strcspn(p, "\n"); if (l) n++; p += l; if (*p == '\n') p++; } return n; }
+int iptv_home_toggle(const char *t, const char *id) {
+  char k[200], out[IPTV_HOME_MAX * 200 + 1]; snprintf(k, sizeof k, "%s|%s", t, id); size_t l = strlen(k), o = 0; int n = 0, found = 0; out[0] = 0;
+---SCREEN
+
+enum { R_SERVER, R_USER, R_PASS, R_KB, R_ADULT, R_HOME, R_CONNECT, R_NLIVE, R_NMOVIE, R_NSERIES, R_UPDATE, R_LIST, R_LOAD, R_FILE, R_LI0, R_LI1, R_LI2, R_LI3, R_LI4, R_LI5, R_LI6, R_LI7, R_FIND, R_PICK, R_SHIFT, R_ORIG, R_VOL, R_ON, R_FORGET, R_N };
+#define RH 68.0f
+#define IS_LI(r) ((r) >= R_LI0 && (r) < R_LI0 + IPTV_MAX_LISTS)   /* the rows of the commentary lists kept: OK takes one away */
+static struct {
+  int foc, editing, fromLogin, hideAdult, sel, connBusy, listBusy, pickBusy;
+  char server[200], user[100], pass[100], list[300], find[64], err[200], note[200];
+  int cnt[6]; double cntAt;   /* what the account holds (live, films, series offered; then the panel's own totals), -1 not read yet */
+  float scroll; Osk osk; Nudge nudge;
+} S;
+
+static void choose(int i) {   /* the stream the commentary plays: chosen and switched on, the player told (it starts at once on a live channel) */
+  if (i < 0 || i >= iptv_list_n()) return; S.sel = i; iptv_comment_choose(i); }
+
+static void enter(const void *p) {
+  memset(&S, 0, sizeof S); S.fromLogin = p == IPTV_FROM_LOGIN; S.editing = -1; for (int i = 0; i < 6; i++) S.cnt[i] = -1; load_drafts(); S.foc = R_SERVER;
+  if (iptv_lists_n() && !iptv_list_n()) { iptv_lists_reload(); S.listBusy = 1; }   /* (the kept lists come back by themselves) */
+}
+static void leave(void) { SDL_StopTextInput(); S.editing = -1; store_flush(); }
+
+static void connect_now(void) {
+  if (S.connBusy) return;
+  if (!S.server[0] || !S.user[0] || !S.pass[0]) { snprintf(S.err, sizeof S.err, "%s", T("Enter the server, the user name and the password")); return; }
+  S.err[0] = 0; S.note[0] = 0; S.connBusy = 1; iptv_connect(S.server, S.user, S.pass, S.hideAdult); toast(T("Checking the account…"), 1500, NULL); }
+static void after_connect(void) {
+  toast(T("Connected"), 2000, NULL);
+  if (S.fromLogin) { app_splash_done = 0; splash_start(1, app_now()); topNav.idx = NAV_IPTV; app_go(SCR_IPTVTAB, NULL, 1); }   /* (the first start: on to the channels) */
+  else snprintf(S.note, sizeof S.note, "%s", T("The channels are in the Live TV tab"));
+}
+  float want = (S.foc - 3) * RH; if (want < 0) want = 0; S.scroll += (want - S.scroll) * (dt > 0.05f ? 0.5f : dt * 10);
+}
+static void focus_row(int r, int b) { (void)b; if (S.editing >= 0) return; S.foc = r; }
+static void click_row(int r, int b) { (void)b; if (S.editing >= 0) return; S.foc = r; key(K_OK); }
+
+static const char *label(int r) {
+  switch (r) { case R_SERVER: return T("Server"); case R_USER: return T("User name"); case R_PASS: return T("Password"); case R_KB: return T("Keyboard"); case R_ADULT: return T("Hide adult categories"); case R_CONNECT: return T("Connect");
+    case R_LIST: return T("Add a commentary list (link or file path)"); case R_LOAD: return T("Add the list"); case R_FILE: return T("Choose an M3U file"); case R_FIND: return T("Find in the list"); case R_PICK: return T("Commentary stream");
+    case R_HOME: return T("Home catalogs (movies and series)"); case R_NLIVE: return T("Live channels"); case R_NMOVIE: return T("Movies"); case R_NSERIES: return T("Series");
+    case R_SHIFT: return T("Time shift"); case R_ORIG: return T("The channel’s own sound"); case R_VOL: return T("Commentary sound"); case R_ON: return T("Commentary"); case R_UPDATE: return T("Update the lists now"); case R_FORGET: return T("Remove the IPTV account"); }
+  if (IS_LI(r)) { static char nm[IPTV_MAX_LISTS][110]; char *b = nm[r - R_LI0]; iptv_lists_name(r - R_LI0, b, sizeof nm[0]); return b; }
+  return ""; }
+static void value(int r, char *o, size_t cap) {
+  o[0] = 0;
+  if (IS_LI(r)) { snprintf(o, cap, "%s", T("Remove")); return; }
+  switch (r) {
+---PLAYER
+  close_tray(); P.osd = 0; CM.open = 1; CM.zone = 0; CM.c = CM.mini ? 2 : 3; CM.t0 = now_(); int s = iptv_comment_selected(); if (s >= 0) CM.lst = iptv_list_of(s); if (CM.lst >= cm_lists()) CM.lst = 0; CM.row = s >= 0 && cm_vis_pos(s) >= 0 ? cm_vis_pos(s) + 1 : 0; CM.top = 0;
+  if (!iptv_list_n() && store_get("commList", "")[0]) iptv_list_load(store_get("commList", "")); }
+static void cm_close(void) { CM.open = 0; CM.t1 = now_(); }
+static const int CM_STEP[6] = { -5000, -1000, -500, 500, 1000, 5000 };
+static const int CM_STEP_MINI[4] = { -1000, -500, 500, 1000 }; /* the small card's four steps */
+static void cm_sync_act(void) {   /* Auto-Sync: OK starts it, or cancels it while it runs; after a failure, OK tries again */
+  if (iptv_sync_state(NULL, NULL, 0) == 1) { iptv_sync_cancel(); return; }
+  if (!iptv_comment_on()) { toast(T("Pick a commentary stream first"), 2200, NULL); return; }
+  iptv_sync_start(); }
+static void cm_ok(void) {
+  if (CM.zone == 3) { cm_sync_act(); return; }
+  if (CM.zone == 0) iptv_comment_set_shift(iptv_comment_shift() + (CM.mini ? CM_STEP_MINI[CM.c] : CM_STEP[CM.c]));
+  else if (CM.zone == 1) {
+    if (CM.mini) { if (CM.c == 0) iptv_comment_mute_toggle(); else if (CM.c == 1) cm_set_mini(0, 1); else cm_close(); }
+    else { if (CM.c == 0) iptv_comment_mute_toggle(); else if (CM.c == 1) iptv_comment_set_shift(0); else if (CM.c == 2) cm_set_mini(1, 1); else cm_close(); } }
+  else if (CM.zone == 4) cm_list_step(1); else iptv_comment_choose(CM.row == 0 ? -1 : cm_vis_at(CM.row - 1)); }
+static void cm_key(int k) {
+  int n = cm_vis_n() + 1;
+  if (k == K_BACK) { cm_close(); return; }
+  if (k == K_YELLOW) { cm_set_mini(!CM.mini, 1); return; } /* the yellow key: small <-> full, from anywhere in the card */
+  int keyCap = (CM.mini ? CM_KEYS_MINI : CM_KEYS_FULL) - 1; /* the last key of the keys row (the steps row: 4 keys on the small card, 6 on the full) */
+  if (k == K_LEFT || k == K_RIGHT) { int d = k == K_RIGHT ? 1 : -1, mx = CM.zone == 3 ? 0 : CM.zone == 0 ? (CM.mini ? 3 : 5) : keyCap;
+    if (CM.zone == 4) cm_list_step(d); else if (CM.zone == 2) nudge_start(&P.nudge, k); else if (CM.c + d < 0 || CM.c + d > mx) nudge_start(&P.nudge, k); else CM.c += d; }
+  else if (k == K_UP) { if (CM.zone == 2) { if (CM.row > 0) CM.row--; else if (iptv_lists_n() > 1) CM.zone = 4; else { CM.zone = 1; if (CM.c > keyCap) CM.c = keyCap; } }
+    else if (CM.zone == 1) { CM.zone = 3; CM.c = 0; } else if (CM.zone == 3) { CM.zone = 0; CM.c = CM.mini ? 1 : 2; } else if (CM.zone == 4) { CM.zone = 1; if (CM.c > keyCap) CM.c = keyCap; } else nudge_start(&P.nudge, k); }
+  else if (k == K_DOWN) { if (CM.zone == 0) { CM.zone = 3; CM.c = 0; } else if (CM.zone == 3) { CM.zone = 1; CM.c = 0; }
+    else if (CM.zone == 1) { if (CM.mini) nudge_start(&P.nudge, k); else CM.zone = iptv_lists_n() > 1 ? 4 : 2; } else if (CM.zone == 4) { CM.zone = 2; CM.row = 0; } else if (CM.row < n - 1) CM.row++; else nudge_start(&P.nudge, k); }
+  else if (k == K_OK) cm_ok();
+}
+static void dly_open(void) { close_tray(); P.osd = 0; P.mode = 4; P.dlyF = 0; mo_set(&P.dlyR, 0); mo_to(&P.dlyA, 1, .28f, C_OUT, 0); }
+static void dly_close(void) { P.mode = 0; mo_to(&P.dlyA, 0, .2f, C_EASE, 0); }
+    else if (k == K_LEFT) P.prompt.idx--; else if (k == K_RIGHT) P.prompt.idx++;
+    else if (k == K_OK) prompt_go(P.prompt.idx);
+    else if (k == K_UP || k == K_DOWN) { P.mode = 0; show_osd(0); }
+    return; }
+  if (k == K_YELLOW && live_title() && live_catalogs() > 0 && P.mode != 6 && P.mode != 2) { hub_from_player(); return; } /* the yellow key: the channels over the picture */
+  if (P.mode == 6) { if (k == K_CH_UP || k == K_CH_DOWN) { live_zap(k == K_CH_UP ? 1 : -1); return; } hub_key(k); if (!hub_on()) P.mode = 0; return; } /* the hub has the keys */
+  if (P.mode == 0 && live_title() && P.seekT < 0) { /* the commentary (core/iptv.c): Left / Right move its time shift, Red / Green a little, Blue switches it */
+    if (k == K_BLUE) { cm_open(); return; }
+    if (iptv_comment_on()) {
+      if (k == K_LEFT || k == K_RIGHT) { iptv_comment_nudge(k == K_RIGHT ? 500 : -500); return; }
+      if (k == K_RED || k == K_GREEN) { iptv_comment_nudge(k == K_GREEN ? 100 : -100); return; } } }
+  if (P.mode == 0 && live_title() && P.seekT < 0) { /* a channel: the channel keys switch (the yellow key or the Channels button: the hub), Left / Right bring the controls (nothing to seek); Down as ever */
+    if ((k == K_CH_UP || k == K_CH_DOWN) && live_lineup_n() > 1) { live_zap(k == K_CH_UP ? 1 : -1); return; }
+    if (k == K_OK && live_catalogs() > 0) { hub_from_player(); return; } /* OK: the channels */
+    if (k == K_LEFT || k == K_RIGHT) { show_osd(0); return; } }
+  if (P.mode == 0) {
+    if (k == K_OK) { if (P.seekT >= 0) commit_ok(); else if (P.prompt.k) prompt_go(P.prompt.idx); else { toggle(); show_osd(0); } return; }
+    if (k == K_LEFT) { seek_by(-1); return; } if (k == K_RIGHT) { seek_by(1); return; }
+    if ((k == K_UP || k == K_DOWN) && P.seekT >= 0 && chapters_on()) { chap_jump(k == K_UP ? 1 : -1); return; } /* seeking: from chapter to chapter */
+    if (k == K_UP || k == K_DOWN) { if (P.seekT >= 0) commit_seek(); int was = P.mode; show_osd(0); if (k == K_DOWN && was == 0 && P.nL < P.nbtn && !getenv("SB_PLAY_BTN")) P.bIdx = P.nL; return; } /* (Down: the first of the settings, on the far side; play / pause is OK's) */
+    return; }
+  arm_hide();
+  if (P.row == 1) {
+    if ((k == K_UP || k == K_DOWN) && P.seekT >= 0 && chapters_on()) { chap_jump(k == K_UP ? 1 : -1); return; } /* seeking: from chapter to chapter */
+    if (k == K_LEFT) seek_by(-1); else if (k == K_RIGHT) seek_by(1); else if (k == K_OK) { if (P.seekT >= 0) commit_ok(); else toggle(); }
+    else if (k == K_DOWN) { if (P.seekT >= 0) commit_seek(); P.row = 0; }
+    else if (k == K_UP) { if (P.prompt.k) { P.mode = 3; } else nudge_start(&P.nudge, k); }
+    return; }
+  if ((k == K_LEFT && P.bIdx == 0) || (k == K_RIGHT && P.bIdx == P.nbtn - 1)) nudge_start(&P.nudge, k); /* the row's end */
+  else if (k == K_LEFT) P.bIdx--; else if (k == K_RIGHT) P.bIdx++;
+  else if (k == K_UP) { if (live_title()) nudge_start(&P.nudge, k); else P.row = 1; } else if (k == K_DOWN) hide_osd(); /* (a channel: no bar to seek on) */ else if (k == K_OK) act(P.btns[P.bIdx].id);

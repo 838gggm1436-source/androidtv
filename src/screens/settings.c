@@ -111,9 +111,10 @@ int settings_player_choices(const char *k, const char **v, const char **lb, int 
   for (size_t i = 0; i < sizeof PL / sizeof PL[0]; i++) if (!strcmp(PL[i].k, k)) { int n = PL[i].n < max ? PL[i].n : max; for (int j = 0; j < n; j++) { if (v) v[j] = PL[i].o[j].v; if (lb) lb[j] = PL[i].o[j].lb; } if (def) *def = PL[i].d; return n; }
   if (def) *def = ""; return 0; }
 static int lookList, openLookList; /* Appearance as the plain list (else two rows: Home Studio, All options as a list) */
-#define NCAT 12
+#define NCAT 13
 #define MAXROWS 48
 static Setting profS[PROF_MAX + 2]; /* Profiles: each one (its editor), Add, Ask at start (screens/whos.c) */
+static Setting menuS[8];
 static Setting lookAcc, lookB[4], playBase[17], playS[13], audS[6], lookS[18], themeS[6], langS[44], langOpt, keyS[4], traktS[6], addonS[40], acctS[1], supS[10];
 static Cat cats[NCAT]; static int ncat;
 static int cat_of(const Setting *opts) { for (int i = 0; i < ncat; i++) if (cats[i].opts == opts) return i; return -1; } /* a page by its rows (its place moves as pages come and go) */ /* (Keys leaves when this build carries every key) */
@@ -274,6 +275,17 @@ static void usb_row(void) {
   else { set_s(s, "__usbNone", T("Cache torrents on USB"), usb_unreachable(NULL, 0) ? (usb_blocked() ? T("This TV doesn't give apps its USB drives, even after a restart") : T("USB drive plugged in after the app started: restart the TV to use it")) : T("Plug in a USB drive to keep torrents on it"), NULL, 0, ""); s->raw = 1; s->off = 1; }
 }
 static void caps_known(const TvCaps *c, void *ud) { (void)c; (void)ud; play_layout(); S.dirty = 1; }
+static void nav_rows(void) {
+  static const Opt PO[] = { { "1", "1" }, { "2", "2" }, { "3", "3" }, { "4", "4" } };
+  static const char *const K[4] = { "home", "lib", "files", "iptv" }, *const N[4] = { "Home", "Library", "Files", "IPTV" };
+  for (int i = 0; i < 4; i++) { char k[24], lb[40];
+    snprintf(k, sizeof k, "navShow_%s", K[i]); snprintf(lb, sizeof lb, "Show %s", N[i]); set_s(&menuS[i * 2], k, lb, "", OO, 2, "true");
+    snprintf(k, sizeof k, "navPos_%s", K[i]); snprintf(lb, sizeof lb, "%s position", N[i]); set_s(&menuS[i * 2 + 1], k, lb, "", PO, 4, PO[i].v); menuS[i * 2 + 1].sub = 1; }
+}
+static void nav_swap(const Setting *o, const char *v) { /* two tabs never share a place */
+  char old[4]; snprintf(old, sizeof old, "%s", store_get(o->k, o->d));
+  for (int i = 1; i < 8; i += 2) if (strcmp(menuS[i].k, o->k) && !strcmp(store_get(menuS[i].k, menuS[i].d), v)) store_set(menuS[i].k, old);
+}
 static void build(void) {
   set_s(&playBase[0], "seekStep", "Seek step", "How far Left / Right jumps in the player", SEEK, 5, "10");
   set_s(&playBase[1], "bingeWatch", "Auto-play next episode", "When an episode ends, the next one starts", OO, 2, "true");
@@ -330,7 +342,9 @@ static void build(void) {
   set_act(&acctS[0], "__logout", "Log out", ""); /* (who it is: the card above it) */
   int nab = about_opts();
   /* grouped by task: what you watch, what the screens look like, account and system; Log out on its own, last */
+  nav_rows();
   Cat c[NCAT] = {
+    { "General", "Menus", "set_look", "Show, hide and reorder the tabs", NULL, menuS, 8, 0 },
     { "General", "IPTV", "set_addon", "Xtream account, M3U, commentary", NULL, addonS, na, 0 },
     { "General", "Playback", "set_play", "Best stream, next episode, torrents", NULL, playS, 6, 0 }, /* (the counts: play_layout) */
     { "General", home_rows_only() ? "Arrange rows" : "Home Studio", "pf_edit", "", "hdemo", NULL, 0, 0, 2 }, /* (the tab itself opens it, on Home) */
@@ -416,6 +430,7 @@ static void ab_tick(void) {
   if (strcmp(playBase[4].ds, d)) { snprintf(playBase[4].ds, sizeof playBase[4].ds, "%s", d); playBase[4].raw = 0; play_layout(); S.dirty = 1; }
 }
 static void set_val(Setting *o, const char *v, int dir) {
+  if (!strncmp(o->k, "nav", 3)) { if (!strncmp(o->k, "navPos_", 7)) nav_swap(o, v); topNav.laidOut = 0; S.dirty = 1; }
   if (!strcmp(o->k, "__profAsk")) { int on = !strcmp(v, "true"); if (on != profiles_ask_at_start()) { profiles_set_ask_at_start(on); sound_play(SND_TOGGLE); orbs_pulse(ORB_DONE, 0.45f); } return; } /* (kept in the account's list of profiles, not a setting) */
   if (strcmp(store_get(o->k, o->d ? o->d : ""), v)) { sound_play(SND_TOGGLE); orbs_pulse(ORB_DONE, is_switch(o) ? 0.45f : 0.3f); } /* a switch or a choice: its own tone, and the glows feel it */
   if (!strcmp(o->k, "autoBest") && !strcmp(v, "true") && !best_on()) { if (!best_speed_busy()) { best_caps_probe(NULL, NULL); best_speed_run(on_speed, NULL); } return; }

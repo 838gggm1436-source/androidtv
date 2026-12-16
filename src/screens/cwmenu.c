@@ -63,7 +63,7 @@ static float fx_c(float u) { return ease_apply(EASE_STD, u < 0 ? 0 : u > 1 ? 1 :
 #define FX_FLYD 0.55f  /* and takes this long */
 /* the icon on its way, at u (0 the card, 1 the tab): an arc above the straight line, shrinking as it nears */
 static void fx_icon_at(float u, float a, float fromX, float fromY) {
-  float lx = topNav.chipX[NAV_LIB] + topNav.chipW[NAV_LIB] / 2, ly = 50, e = fx_c(u);
+  float lx = topNav.chipX[NAV_DISC] + topNav.chipW[NAV_DISC] / 2, ly = 50, e = fx_c(u);
   float cx = fromX + (lx - fromX) * e, cy = fromY + (ly - fromY) * e - 110 * sinf(3.14159f * e), sc = 1 - 0.45f * e;
   gfx_opacity_push(a); gfx_scale_push(sc, sc, cx, cy); gfx_shadow(cx - 29, cy - 21, 58, 58, 29, 20, BLACK_A(110)); gfx_circle(cx, cy, 29, RGBA(16, 14, 22, 212)); gfx_circle(cx, cy, 19, ACC); icon_draw(FX.icon, cx - 13, cy - 13, 26, WHITE_A(255)); gfx_scale_pop(); gfx_opacity_pop();
 }
@@ -72,7 +72,7 @@ static void fx_icon_at(float u, float a, float fromX, float fromY) {
    poster inside lagging a little; near the tab the tab reaches for it and swallows it, then jiggles and settles */
 static void fx_glass(float x, float y, float w, float h, float pull, float a) { /* liquid glass over the backdrop, anywhere on the screen */
   float al = 1; GLuint bt = bg_glass_tex(&al); if (bt && al > 0.05f) gfx_liquid(bt, x, y, w, h, h / 2, pull, a * al, x / SB_W, 1 - y / SB_H, (x + w) / SB_W, 1 - (y + h) / SB_H); }
-#define FX_TABX() (topNav.chipX[NAV_LIB] + topNav.chipW[NAV_LIB] / 2)
+#define FX_TABX() (topNav.chipX[NAV_DISC] + topNav.chipW[NAV_DISC] / 2)
 static void fx_bubble(float u, float t, float cw0) {
   float lx = FX_TABX(), ly = 50, e = fx_c(u);
   float cx = FX.px + (lx - FX.px) * e, cy = FX.py + (ly - FX.py) * e - 120 * sinf(3.14159f * e);
@@ -101,7 +101,7 @@ static void fx_bubble(float u, float t, float cw0) {
 }
 /* the Library tab taking it in: it leans and swells towards the bubble as it comes (r 0..1), then jiggles and settles (j: s since) */
 static void fx_tab(float r, float j) {
-  float lx = topNav.chipX[NAV_LIB], lw = topNav.chipW[NAV_LIB], cx = lx + lw / 2, cy = 50;
+  float lx = topNav.chipX[NAV_DISC], lw = topNav.chipW[NAV_DISC], cx = lx + lw / 2, cy = 50;
   float lean = r * (1 - fminf(j * 6, 1)), jig = j > 0 ? expf(-9.0f * j) * sinf(j * 26.0f) : 0, a = fminf(1, r * 1.4f) * (j > 0 ? 1 - fx_e(j / 0.45f) : 1); /* (settled and gone within half a second) */
   if (a <= 0.004f) return;
   float sx = 1 + 0.10f * lean + 0.10f * jig, sy = 1 + 0.16f * lean - 0.10f * jig, ox = (FX.lx - cx) * 0.06f * lean, oy = (FX.ly - cy) * 0.10f * lean; /* reaching for it, then the jiggle */
@@ -115,7 +115,7 @@ static void fx_tab(float r, float j) {
 static void fx_draw(void) {
   if (!FX.kind) return; float t = (float)(app_now() - FX.t0);
   if (t > (FX.kind == 1 ? 1.45f : FX.kind == 2 ? 1.25f : 1.0f)) { FX.kind = 0; return; } /* (added: the tab has settled by then) */
-  float lx = topNav.chipX[NAV_LIB], lw = topNav.chipW[NAV_LIB];
+  float lx = topNav.chipX[NAV_DISC], lw = topNav.chipW[NAV_DISC];
   if (FX.kind == 2) { /* removed: its icon leaves the Library tab and comes down to the card, where it opens into the chip */
     if (t < 0.3f) { float u = t / 0.3f; gfx_ring(lx - 6, 50 - 38 - 6, lw + 12, 76 + 12, 44, 2.5f, col_alpha(ACC2, 0.5f * (1 - u))); fx_icon_at(1 - u, fx_e(t / 0.08f), FX.px, FX.py); return; }
     t -= 0.3f; }

@@ -27,7 +27,7 @@ import java.util.List;
    container. A list is mapped from its file and its records read when asked: 190 000 films never sit in memory. */
 final class XtreamCache {
     private XtreamCache() { }
-    static final long MAX_AGE = 7L * 24 * 3600 * 1000;
+    static final long MAX_AGE = Long.MAX_VALUE;
     private static final String[] NAME = { "live", "films", "series" };
     private static volatile File dir;
     private static final Object[] upd = { new Object(), new Object(), new Object() };

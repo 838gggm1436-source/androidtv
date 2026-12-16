@@ -45,7 +45,7 @@ final class Commentary {
     private static int attempt, gen;
     private static volatile int bufMs; private static volatile long readyAt; private static boolean polling;
     private static volatile boolean lastFull;   /* the last load was a film-style full-screen one (a preview or trailer is not) */
-    private static boolean wanted;   /* a live channel is open and the commentary should be playing with it */
+    private static volatile boolean liveOpen; private static boolean wanted;   /* a live channel is open and the commentary should be playing with it */
     /* The commentary is a stream of its own, not the channel's: the channel reloading (a retry, another audio track, the next
        stream of a failover, a zap) is no reason to start it over, and starting over means a new empty time shift: all that
        silence again, as long as the shift. So when the channel is let go the commentary keeps going, muted, for GRACE_MS; a
@@ -74,7 +74,7 @@ final class Commentary {
 
     /* a preview taken over by the player as it plays: no load, so the commentary is told here */
     static void onAdopt(boolean live) {
-        wanted = live && !url.isEmpty();
+        liveOpen = live; wanted = liveOpen && !url.isEmpty();
         if (wanted) beginOrKeep(); else stop();
     }
     static String error() { return error; }
@@ -84,24 +84,24 @@ final class Commentary {
         final String nu = u == null ? "" : u; delayMs = Math.max(0, Math.min(DelayLine.MAX_MS, delayMs0)); origPct = Math.max(0, Math.min(100, origPct0)); commPct = Math.max(0, Math.min(100, commPct0));
         final boolean changed = !nu.equals(url); url = nu; delay.setDelayMs(delayMs);
         run(() -> { commVolume(); VideoPlane.applyVolume();
-            if (changed || state == 3) { if (nu.isEmpty()) stop(); else if (wanted) begin(); } });
+            if (changed || state == 3) { if (nu.isEmpty()) stop(); else { wanted = liveOpen; if (wanted) begin(); } } });
     }
     static void setDelay(int ms) { delayMs = Math.max(0, Math.min(DelayLine.MAX_MS, ms)); delay.setDelayMs(delayMs); }
 
     /* the channel's own player was loaded: a live one opened full screen starts the commentary with it, anything else ends it */
     static void onVideoLoad(boolean live, boolean fullScreen) {
         lastFull = fullScreen;
-        wanted = live && fullScreen && !url.isEmpty();
+        liveOpen = live && fullScreen; wanted = liveOpen && !url.isEmpty();
         if (wanted) beginOrKeep(); else if (state == 1 || state == 2) { muted = true; commVolume(); VideoPlane.applyVolume(); } else stop();
     }
     /* the source was marked live AFTER its load (video_set_live comes after video_load, so the load itself said "not live") */
     static void onLive(boolean live) {
         run(() -> {
-            wanted = live && lastFull && !url.isEmpty();
+            liveOpen = live && lastFull; wanted = liveOpen && !url.isEmpty();
             if (wanted) { if (state == 0 || state == 3) begin(); else beginOrKeep(); } else if (state == 1 || state == 2) { muted = true; commVolume(); VideoPlane.applyVolume(); }
         });
     }
-    static void onVideoUnload() {
+    static void onVideoUnload() { liveOpen = false;
         wanted = false;
         run(() -> { if (ap != null && (state == 1 || state == 2) && !url.isEmpty()) { muted = true; commVolume(); VideoPlane.applyVolume(); ui.removeCallbacks(graceStop); ui.postDelayed(graceStop, GRACE_MS); }   /* (muted, still going: a channel may come back) */
             else stop(); });
@@ -178,5 +178,5 @@ final class Commentary {
     static void pause() { run(() -> { if (ap != null && state != 0) ap.pause(); }); }
     static void resume() { run(() -> { if (ap != null && state != 0 && wanted) ap.play(); }); }
     /* the app is not seen (or the player is let go): nothing keeps playing behind it */
-    static void release() { AutoSync.cancel(); wanted = false; state = 0; gen++; playingUrl = ""; muted = false; delay.wipeHistory(); ui.removeCallbacks(graceStop); run(() -> { if (ap != null) { ap.release(); ap = null; } }); }
+    static void release() { AutoSync.cancel(); liveOpen = false; wanted = false; state = 0; gen++; playingUrl = ""; muted = false; delay.wipeHistory(); ui.removeCallbacks(graceStop); run(() -> { if (ap != null) { ap.release(); ap = null; } }); }
 }

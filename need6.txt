@@ -1,0 +1,137 @@
+tools:
+androidtv
+build-engine.sh
+build-ffmpeg.sh
+build.sh
+crashrelay
+dovi
+dts
+elfstrip.py
+engine
+gen-awards.py
+gen-waitlines.py
+homebrew
+launcher_art.py
+logs-check.js
+logs-check.sh
+logs-test.c
+package.sh
+release.sh
+relocs-check.py
+scrub_ipk.py
+shot.sh
+tv.sh
+webos-relocs.ld
+
+tools/androidtv:
+apk.sh
+build-deps.sh
+build-prev.sh
+make-banner.swift
+tools/build.sh:13:ORIGIN_BUILD="${ORIGIN_BUILD:-$HOME/origin-build}"   # the private build folder outside the repo: toolchain, SDK, sources, keys
+tools/build.sh:26:    LIBS="$($MACSDL/bin/sdl2-config --static-libs) -Wl,-framework,OpenGL -Wl,-framework,AVFoundation -Wl,-framework,CoreMedia -Wl,-framework,CoreVideo -Wl,-framework,Foundation -Wl,-framework,QuartzCore -lcurl -liconv -lz"   # (AVFoundation: the preview plays the streams)
+tools/build.sh:36:  atv-arm64|atv-armv7)   # Android TV: the NDK's clang, SDL2 and curl from tools/androidtv/build-deps.sh, API 21 and up
+tools/build.sh:76:if crash and not ((crash.startswith('https://') or crash.startswith('http://127.0.0.1:')) and all(c.isalnum() or c in ':/.-_' for c in crash)): crash = ''
+tools/build.sh:178:  if [ -n "$BID" ]; then SYM="${SB_SYMBOLS:-$HOME/origin-build/symbols}/webos/$BID"; mkdir -p "$SYM" && cp "$B/stremioorigin.dbg" "$SYM/stremioorigin.dbg"; fi   # and in the private symbols folder, one per build id (crashlist.js resolves crash records through it; never pruned, never committed)
+tools/dovi/Cargo.lock:8:source = "registry+https://github.com/rust-lang/crates.io-index"
+tools/dovi/Cargo.lock:14:source = "registry+https://github.com/rust-lang/crates.io-index"
+tools/dovi/Cargo.lock:20:source = "registry+https://github.com/rust-lang/crates.io-index"
+tools/dovi/Cargo.lock:32:source = "registry+https://github.com/rust-lang/crates.io-index"
+tools/dovi/Cargo.lock:41:source = "registry+https://github.com/rust-lang/crates.io-index"
+tools/dovi/Cargo.lock:50:source = "registry+https://github.com/rust-lang/crates.io-index"
+tools/dovi/Cargo.lock:56:source = "registry+https://github.com/rust-lang/crates.io-index"
+tools/dovi/Cargo.lock:69:source = "registry+https://github.com/rust-lang/crates.io-index"
+tools/dovi/Cargo.lock:75:source = "registry+https://github.com/rust-lang/crates.io-index"
+tools/dovi/Cargo.lock:88:source = "registry+https://github.com/rust-lang/crates.io-index"
+tools/dovi/Cargo.lock:94:source = "registry+https://github.com/rust-lang/crates.io-index"
+tools/dovi/Cargo.lock:100:source = "registry+https://github.com/rust-lang/crates.io-index"
+tools/crashrelay/README.md:24:It prints the relay's address, `https://stremio-origin-crash.<your-subdomain>.workers.dev`. The app posts to that
+tools/crashrelay/README.md:28:SB_CRASH_URL=https://stremio-origin-crash.<your-subdomain>.workers.dev/r tools/build.sh webos   # or CRASH_URL=... in the private keys file
+tools/crashrelay/README.md:81:curl -s -H "Authorization: Bearer $TOKEN" --data \
+tools/crashrelay/README.md:85:  https://api.cloudflare.com/client/v4/accounts/<account id>/analytics_engine/sql
+tools/build-ffmpeg.sh:13:ORIGIN_BUILD="${ORIGIN_BUILD:-$HOME/origin-build}"   # the private build folder outside the repo: toolchain, SDK, sources, keys
+tools/build-ffmpeg.sh:22:[ -f "$TARBALL" ] || curl -fsSL -o "$TARBALL" "https://ffmpeg.org/releases/ffmpeg-$VERSION.tar.xz"
+tools/build-ffmpeg.sh:24:SRC="$W/ffmpeg-$VERSION"; [ -f "$SRC/configure" ] || tar -xJf "$TARBALL" -C "$W"
+tools/build-ffmpeg.sh:29:  tar -xJf "$TARBALL" -C "$W" "ffmpeg-$VERSION/$HFILE" && patch -s -d "$SRC" -p1 < "$HPATCH" && shasum "$HPATCH" | cut -c1-40 > "$SRC/.sb-hevc-patch"
+tools/build-ffmpeg.sh:82:  echo "and replaced, or relinked against another FFmpeg built the same way. Source: https://ffmpeg.org/releases/ffmpeg-$VERSION.tar.xz"
+tools/build-ffmpeg.sh:106:echo "libdovi (dolby_vision 3.3.2, MIT, https://github.com/quietvoid/dovi_tool) and its dependencies, linked statically into libsbdts; their licenses are here. Exact versions: tools/dovi/Cargo.lock." > "$L/dovi/SOURCE.txt"
+tools/gen-awards.py:8:    u = "https://query.wikidata.org/sparql?format=json&query=" + urllib.parse.quote(q)
+tools/logs-check.js:72:  '[net] GET https://torrentio.strem.fun/realdebrid=ABCDEF1234567890abcdef1234567890/stream/movie/tt0111161.json?x=1#f',
+tools/logs-check.js:75:  'https://user:pw@host.example/path/eyJhbGciOiJIUzI1NiJ9abc/ok/a=b/%20x|y?q=1',
+tools/logs-check.js:76:  'https://a@/x https:///x http://h/ https://h?x=a@b.com/z "https://q.example/x"<b>',
+tools/logs-check.js:79:  'ctl\u0001chars\u001fhere\ttab\rcr  é…😀 https://ü.example/😀😀😀😀😀😀😀😀😀😀/x',
+tools/logs-check.js:86:var ALPHA = ['a', 'Z', '0', '9', '1', '.', ':', '/', '?', '#', '=', '&', '@', '-', '_', '+', '%', '|', ' ', '"', "'", '<', ';', ',', '\t', ' ', '…', '😀', 'é', 'https://', 'http://', 'token', 'Bearer', 'secret', 'abcdef0123456789', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', '192.168.', '255.', '.com', 'x@', '\u0002'];
+tools/release.sh:16:BASE="https://stremio-origin.github.io/webos"
+tools/release.sh:17:SRC="https://github.com/stremio-origin/webos"
+tools/androidtv/apk.sh:19:TOOLS="${ORIGIN_BUILD:-$HOME/origin-build}/android"
+tools/androidtv/apk.sh:61:  for f in "$B/deps/lib/libSDL2.so" "$B/deps/lib/libcurl.so" "$B/libmain.so"; do
+tools/androidtv/apk.sh:126:# symbols folder the crash tools read (~/origin-build/symbols/androidtv/<build>/<abi>/: libmain.so with its line
+tools/androidtv/apk.sh:128:SYMROOT="${ORIGIN_BUILD:-$HOME/origin-build}/symbols/androidtv"
+tools/androidtv/build-prev.sh:13:ORIGIN_BUILD="${ORIGIN_BUILD:-$HOME/origin-build}"
+tools/androidtv/build-deps.sh:3:#   libSDL2.so (from the SDL2 source), libcurl.so (curl on mbedTLS, WebSockets on, the plain resolver: the threaded
+tools/androidtv/build-deps.sh:9:PRIV="${ORIGIN_BUILD:-$HOME/origin-build}"
+tools/androidtv/build-deps.sh:18:# mbedTLS and curl built for speed (-O2: the TLS of every picture, addon and preview; 32-bit boxes do AES in software),
+tools/androidtv/build-deps.sh:23:# locks is made again, curl with it (it links mbedTLS in)
+tools/androidtv/build-deps.sh:24:if [ ! -f "$OUT/.mbedtls-threads" ]; then rm -f "$OUT"/lib/libmbed*.a "$OUT/lib/libcurl.so"; rm -rf "$W/mbedtls-build" "$W/curl-build"; fi
+tools/androidtv/build-deps.sh:27:  [ -d "$W/mbedtls" ] || { mkdir -p "$W/mbedtls"; tar -xjf "$PRIV/src/mbedtls-3.6.2.tar.bz2" -C "$W/mbedtls" --strip-components 1; }
+tools/androidtv/build-deps.sh:33:if [ ! -f "$OUT/lib/libcurl.so" ]; then
+tools/androidtv/build-deps.sh:34:  echo "== curl ($ABI)"
+tools/androidtv/build-deps.sh:35:  [ -d "$W/curl" ] || { mkdir -p "$W/curl"; tar -xJf "$PRIV/src/curl-8.11.1.tar.xz" -C "$W/curl" --strip-components 1; }
+tools/androidtv/build-deps.sh:36:  cmake -S "$W/curl" -B "$W/curl-build" "${TC[@]}" -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON -DBUILD_STATIC_LIBS=OFF -DBUILD_CURL_EXE=OFF -DBUILD_TESTING=OFF -DBUILD_LIBCURL_DOCS=OFF -DBUILD_MISC_DOCS=OFF -DENABLE_CURL_MANUAL=OFF \
+tools/androidtv/build-deps.sh:40:  cmake --build "$W/curl-build" >/dev/null && cmake --install "$W/curl-build" >/dev/null
+tools/androidtv/build-deps.sh:42:[ -f "$OUT/lib/libcurl.so" ] && grep -q "^#define MBEDTLS_THREADING_C" "$W/mbedtls/include/mbedtls/mbedtls_config.h" && touch "$OUT/.mbedtls-threads"
+tools/build-engine.sh:14:ORIGIN_BUILD="${ORIGIN_BUILD:-$HOME/origin-build}"   # the private build folder outside the repo: toolchain, SDK, sources, keys
+tools/build-engine.sh:21:if [ ! -d "$SRC/.git" ]; then git clone -q https://github.com/NuvioMedia/nuvio-engine "$SRC"; fi
+tools/build-engine.sh:26:  curl -fsSL -o "$DEPS/boost.tar.bz2" https://archives.boost.io/release/1.86.0/source/boost_1_86_0.tar.bz2
+tools/build-engine.sh:28:  rm -rf "$DEPS/nuvio_boost-src"; mkdir -p "$DEPS/nuvio_boost-src"; tar -xjf "$DEPS/boost.tar.bz2" -C "$DEPS/nuvio_boost-src" --strip-components 1; rm -f "$DEPS/boost.tar.bz2"
+tools/build-engine.sh:31:  git clone -q https://github.com/arvidn/libtorrent.git "$DEPS/nuvio_libtorrent-src"
+tools/build-engine.sh:44:  NDK="${NDK:-${ORIGIN_BUILD:-$HOME/origin-build}/android/sdk/ndk/27.2.12479018}"; NBIN="$NDK/toolchains/llvm/prebuilt/darwin-x86_64/bin"
+tools/engine/engine.patch:2818:+    creator.add_url_seed("http://127.0.0.1:" + std::to_string(seed.port()) + "/movie.mkv");
+#!/bin/bash
+# Builds the native libraries Android TV needs, with the Android NDK, once per ABI, into build/atv-<abi>/deps:
+#   libSDL2.so (from the SDL2 source), libcurl.so (curl on mbedTLS, WebSockets on, the plain resolver: the threaded
+#   one closes a descriptor twice and Android aborts the app for it; the app links it)
+#   tools/androidtv/build-deps.sh arm64-v8a | armeabi-v7a
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+ABI="${1:-arm64-v8a}"; API="${API:-21}"
+PRIV="${ORIGIN_BUILD:-$HOME/origin-build}"
+NDK="${NDK:-$PRIV/android/sdk/ndk/27.2.12479018}"
+SDLSRC="${SDLSRC:-$PRIV/mac/SDL2-2.30.12}"
+W="$PRIV/android/work-atv/$ABI"; OUT="$ROOT/build/atv-$ABI/deps"; mkdir -p "$W" "$OUT/lib" "$OUT/include"
+TC=(-DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" -DANDROID_ABI="$ABI" -DANDROID_PLATFORM="android-$API" -DCMAKE_BUILD_TYPE=MinSizeRel -G Ninja
+    -DCMAKE_SHARED_LINKER_FLAGS="-Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384")   # 16 KB pages: Android 15+ devices with 16 KB pages refuse a library laid out for 4 KB
+REALPRIV="$(cd "$PRIV" && pwd -P)"   # (the build folder may be a link: CMake records its real path)
+FL="-ffile-prefix-map=$HOME=/src -ffile-prefix-map=$PRIV=/build -ffile-prefix-map=$REALPRIV=/build -ffile-prefix-map=$ROOT=/app"   # no local paths or folder names in the libraries (the last map that fits is the one used)
+
+# mbedTLS and curl built for speed (-O2: the TLS of every picture, addon and preview; 32-bit boxes do AES in software),
+# SDL2 for size
+# mbedTLS with its own locks (MBEDTLS_THREADING_C + _PTHREAD): TLS 1.3 handshakes create and destroy keys in one table for
+# the whole process (PSA key slots), and the app runs many connections at once; without the locks two handshakes raced on a
+# slot and the app aborted in psa_wipe_key_slot (1.2.0 reports, Xiaomi MiTV, Google TV Streamer). A build made before the
+# locks is made again, curl with it (it links mbedTLS in)
+if [ ! -f "$OUT/.mbedtls-threads" ]; then rm -f "$OUT"/lib/libmbed*.a "$OUT/lib/libcurl.so"; rm -rf "$W/mbedtls-build" "$W/curl-build"; fi
+if [ ! -f "$OUT/lib/libmbedtls.a" ]; then
+  echo "== mbedTLS ($ABI)"
+  [ -d "$W/mbedtls" ] || { mkdir -p "$W/mbedtls"; tar -xjf "$PRIV/src/mbedtls-3.6.2.tar.bz2" -C "$W/mbedtls" --strip-components 1; }
+  (cd "$W/mbedtls" && python3 scripts/config.py set MBEDTLS_THREADING_C && python3 scripts/config.py set MBEDTLS_THREADING_PTHREAD) || exit 1
+  cmake -S "$W/mbedtls" -B "$W/mbedtls-build" "${TC[@]}" -DCMAKE_BUILD_TYPE=Release -DENABLE_TESTING=OFF -DENABLE_PROGRAMS=OFF -DMBEDTLS_FATAL_WARNINGS=OFF \
+    -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DCMAKE_C_FLAGS="$FL" -DCMAKE_INSTALL_PREFIX="$OUT" >/dev/null
+  cmake --build "$W/mbedtls-build" >/dev/null && cmake --install "$W/mbedtls-build" >/dev/null
+fi
+if [ ! -f "$OUT/lib/libcurl.so" ]; then
+  echo "== curl ($ABI)"
+  [ -d "$W/curl" ] || { mkdir -p "$W/curl"; tar -xJf "$PRIV/src/curl-8.11.1.tar.xz" -C "$W/curl" --strip-components 1; }
+  cmake -S "$W/curl" -B "$W/curl-build" "${TC[@]}" -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON -DBUILD_STATIC_LIBS=OFF -DBUILD_CURL_EXE=OFF -DBUILD_TESTING=OFF -DBUILD_LIBCURL_DOCS=OFF -DBUILD_MISC_DOCS=OFF -DENABLE_CURL_MANUAL=OFF \
+    -DCURL_USE_MBEDTLS=ON -DCURL_USE_OPENSSL=OFF -DMBEDTLS_INCLUDE_DIR="$OUT/include" -DMBEDTLS_LIBRARY="$OUT/lib/libmbedtls.a" -DMBEDX509_LIBRARY="$OUT/lib/libmbedx509.a" -DMBEDCRYPTO_LIBRARY="$OUT/lib/libmbedcrypto.a" \
+    -DCURL_USE_LIBPSL=OFF -DCURL_USE_LIBSSH2=OFF -DUSE_NGHTTP2=OFF -DCURL_BROTLI=OFF -DCURL_ZSTD=OFF -DUSE_LIBIDN2=OFF -DCURL_DISABLE_LDAP=ON -DENABLE_WEBSOCKETS=ON -DENABLE_THREADED_RESOLVER=OFF \
+    -DCURL_CA_BUNDLE=none -DCURL_CA_PATH=none -DCMAKE_C_FLAGS="$FL" -DCMAKE_SHARED_LINKER_FLAGS="-Wl,--gc-sections -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384" -DCMAKE_INSTALL_PREFIX="$OUT" >/dev/null
+  cmake --build "$W/curl-build" >/dev/null && cmake --install "$W/curl-build" >/dev/null
+fi
+[ -f "$OUT/lib/libcurl.so" ] && grep -q "^#define MBEDTLS_THREADING_C" "$W/mbedtls/include/mbedtls/mbedtls_config.h" && touch "$OUT/.mbedtls-threads"
+if [ ! -f "$OUT/lib/libSDL2.so" ]; then
+  echo "== SDL2 ($ABI)"
+  cmake -S "$SDLSRC" -B "$W/sdl-build" "${TC[@]}" -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TEST=OFF -DCMAKE_C_FLAGS="$FL" -DCMAKE_CXX_FLAGS="$FL" -DCMAKE_INSTALL_PREFIX="$OUT" >/dev/null
+  cmake --build "$W/sdl-build" >/dev/null && cmake --install "$W/sdl-build" >/dev/null
+fi
+ls -l "$OUT/lib/"*.so | awk '{printf "%s  %.1f MB\n", $NF, $5/1048576}'
