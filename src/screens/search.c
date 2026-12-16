@@ -32,19 +32,19 @@
 #define SCOLS 6
 #define SMAX 24
 #define NCAT 16
-#define SGC 4
+#define SGC 6
 #define SROWH 456.0f   /* the scroll step per row (the web's; its rows lie 420 apart) */
 #define SPITCH 420.0f  /* a poster (354) and the space under it (66) */
 #define LEFT_X 72.0f
 #define TOP_Y 132.0f
-#define RIGHT_X (72.0f + 620)
+#define RIGHT_X 72.0f
 #define GRID_W (SB_W - 72 - RIGHT_X)
 static struct {
   int zone; /* 0 kb (kr -1: the bar's keyboard button), 1 sug, 2 res */ int typing; /* the system keyboard types into the field */ int kr, kc, si, ri; char q[48]; unsigned tok; int built;
   ItemList items; char sug[6][128]; int nsug; int loading, final;
   ItemList top, cat[NCAT]; int topDone, ncat, catDone[NCAT], topFail, catFail[NCAT], allFailed; double liveAt, catAt; int livePending, catPending;
-  Tween kfx, kfy, kfw, caretX; double caretAt; int caretSeen; /* (the text cursor's glide and breath) */
-  Tween sugX; Ring ring; Tween gridY; Timer1 in; Nudge nudge; int kfShown;
+  Tween caretX; double caretAt; int caretSeen; /* (the text cursor's glide and breath) */
+  Tween sugX; Ring ring; Tween gridY; Timer1 in; Nudge nudge;
   int drawn;                                  /* a search ran once: the hint line speaks from then on */
   char qrUrl[300]; int qrOk; double qrAt, typedAt; int seq, seqKnown, phone; /* typing on the phone */
   char pu[SMAX][512];                         /* each result's poster address, resolved when the results change */
@@ -57,8 +57,6 @@ static struct {
   struct { float x0, y0; double moveAt, revealAt; } cs[SMAX]; /* each shown card: where it slides from, when its poster shows (in order) */
   struct { Item it; char pu[512]; float x, y; double goneAt; } gh[SMAX]; int ngh; /* titles leaving: a short fade where they were */
 } S;
-static int rows_of(void) { return (NK + SCOLS - 1) / SCOLS; }
-static int key_at(int r, int c) { if (r < rows_of()) return r * SCOLS + c; return NK + (c / 2 < 2 ? c / 2 : 2); } /* the last row: Space, backspace, (clear) */
 static void live(void);
 /* a link instead of words: a stream address or a magnet link, played as it is */
 static int is_link(const char *s) { while (*s == ' ') s++; return !strncasecmp(s, "http://", 7) || !strncasecmp(s, "https://", 8) || !strncasecmp(s, "magnet:", 7); }
@@ -203,7 +201,7 @@ static void phone_tick(void) {
   if (sq > S.seq) { S.seq = sq; S.phone = 1; app_glow_kick(); if (is_link(t)) { link_set(t); return; } S.link[0] = 0; snprintf(S.q, sizeof S.q, "%.40s", t); S.livePending = 0; live(); }
 }
 static void kbd_start(void);
-static void enter(const void *p) { (void)p; S.zone = (S.zone == 2 && S.items.n) ? 2 : 0; if (plat_text_input() && S.zone == 0) kbd_start(); /* (the system keyboard up at once: it is the one the viewer chose) */ timer_start(&S.in, 0.42f); results_draw_state(); S.typedAt = app_now() - 0.8; phone_ask(); }
+static void enter(const void *p) { (void)p; S.zone = (S.zone == 2 && S.items.n) ? 2 : 0; if (S.zone == 0) kbd_start(); /* Search always uses Android's system input method; the in-app keyboard is removed. */ timer_start(&S.in, 0.42f); results_draw_state(); S.typedAt = app_now() - 0.8; phone_ask(); }
 static void kbd_stop(void);
 static void leave(void) { kbd_stop(); } /* Search keeps its query and results for when you come back (the system keyboard put away) */
 static int is_lnk(const Item *it) { return !strcmp(it->type, "link"); }
@@ -224,52 +222,38 @@ void search_typed(const char *u) {
   if (!strcmp(u, " ")) { type_key(NK); return; }
   char q[64]; snprintf(q, sizeof q, "%s", S.q); size_t n = strlen(q);
   for (const char *p = u; *p && n < 40; p++) { unsigned char c = (unsigned char)*p; q[n++] = (c >= 'A' && c <= 'Z') ? (char)(c + 32) : (char)c; } q[n] = 0; set_q(q); }
-static void kbd_tap(int i, int b) { (void)i; (void)b; ptr_off(); if (!S.typing) { S.zone = 0; S.kr = -1; } } /* the pointer on the bar's keyboard button: focused only; the click's OK opens the system keyboard as the remote's does (opened here, the pointer resting on it opened it, and a click opened it and its own OK closed it again) */
 static int key(int k) {
-  int rows = rows_of(), C = SGC; int z0 = S.zone, kr0 = S.kr, kc0 = S.kc, si0 = S.si, ri0 = S.ri;
-  if (S.typing) { /* the system keyboard: Enter to the results, Backspace a letter (none left: done), an arrow done */
+  int z0 = S.zone, si0 = S.si, ri0 = S.ri;
+  if (S.typing) {
     if (k == K_OK) { kbd_stop(); if (S.items.n) { S.zone = 2; S.ri = 0; } return 1; }
     if (k == K_BACK) { if (S.q[0]) { type_key(NK + 1); return 1; } kbd_stop(); return 1; }
-    kbd_stop(); }
-  if (S.zone == 0 && S.kr < 0) { /* the bar's keyboard button */
+    kbd_stop();
+  }
+  if (S.zone == 0) {
     if (k == K_OK) { kbd_start(); return 1; }
-    if (k == K_DOWN) { S.kr = 0; return 1; }
+    if (k == K_DOWN) { if (S.items.n) { S.zone = 2; S.ri = 0; } return 1; }
     if (k == K_UP) { topnav_focus(); return 1; }
     if (k == K_BACK) return 0;
-    nudge_start(&S.nudge, k); return 1; }
-  if (S.zone == 0) {
-    if (k == K_LEFT) { if (S.kr == rows) S.kc = S.kc >= 2 ? S.kc - 2 : 0; else S.kc = S.kc > 0 ? S.kc - 1 : 0; }
-    else if (k == K_RIGHT) { int edge = S.kr == rows ? S.kc >= 4 : S.kc >= SCOLS - 1; if (edge) { if (S.nsug) { S.zone = 1; S.si = 0; } else if (S.items.n) { S.zone = 2; S.ri = 0; } } else S.kc = S.kc + (S.kr == rows ? 2 : 1) < SCOLS ? S.kc + (S.kr == rows ? 2 : 1) : SCOLS - 1; }
-    else if (k == K_UP) { if (S.kr > 0) S.kr--; else S.kr = -1; } /* (the top row: up to the bar's keyboard button) */
-    else if (k == K_DOWN) { if (S.kr < rows) S.kr++; }
-    else if (k == K_OK) type_key(key_at(S.kr, S.kc));
-    else if (k == K_BACK) return 0;
-    if (k != K_OK && z0 == S.zone && kr0 == S.kr && kc0 == S.kc) nudge_start(&S.nudge, k); /* the key with its ring */
+    return 1;
   } else if (S.zone == 1) {
     if (k == K_LEFT) { if (S.si > 0) S.si--; else S.zone = 0; }
     else if (k == K_RIGHT) { if (S.si < S.nsug - 1) S.si++; }
     else if (k == K_DOWN) { if (S.items.n) { S.zone = 2; S.ri = 0; } }
     else if (k == K_UP) { topnav_focus(); return 1; }
-    else if (k == K_OK) { snprintf(S.q, sizeof S.q, "%.40s", S.sug[S.si]); S.livePending = 0; live(); }
+    else if (k == K_OK && S.nsug) { snprintf(S.q, sizeof S.q, "%.40s", S.sug[S.si]); S.livePending = 0; live(); }
     else if (k == K_BACK) { S.zone = 0; return 1; }
     if (k != K_OK && z0 == S.zone && si0 == S.si) nudge_start(&S.nudge, k);
   } else {
-    int r = S.ri / C, c = S.ri % C;
-    if (k == K_LEFT) { if (c > 0) S.ri--; else S.zone = 0; }
-    else if (k == K_RIGHT) { if (c < C - 1 && S.ri < S.items.n - 1) S.ri++; }
-    else if (k == K_UP) { if (r > 0) S.ri -= C; else if (S.nsug) S.zone = 1; }
-    else if (k == K_DOWN) { if (S.ri + C < S.items.n) S.ri += C; else if (r < (S.items.n - 1) / C) S.ri = S.items.n - 1; }
+    int row = S.ri / SGC, col = S.ri % SGC;
+    if (k == K_LEFT) { if (col > 0) S.ri--; else S.zone = 0; }
+    else if (k == K_RIGHT) { if (col < SGC - 1 && S.ri < S.items.n - 1) S.ri++; }
+    else if (k == K_UP) { if (row > 0) S.ri -= SGC; else if (S.nsug) S.zone = 1; else S.zone = 0; }
+    else if (k == K_DOWN) { if (S.ri + SGC < S.items.n) S.ri += SGC; else if (row < (S.items.n - 1) / SGC) S.ri = S.items.n - 1; }
     else if (k == K_OK) { const Item *it = &S.items.items[S.ri]; if (is_lnk(it)) { play_link(); return 1; } if (is_coll(it)) { DetailParams dp; memset(&dp, 0, sizeof dp); dp.it = *it; app_go(SCR_SIM, &dp, 0); } else app_open_item(it); return 1; }
     else if (k == K_BACK) { S.zone = 0; return 1; }
     if (z0 == S.zone && ri0 == S.ri) nudge_start(&S.nudge, k);
   }
   return 1;
-}
-static void key_rect(int ki, float *x, float *y, float *w) {
-  float kx = LEFT_X, ky = TOP_Y + 76 + 18;
-  if (ki < NK) { *x = kx + (ki % SCOLS) * 92; *y = ky + (ki / SCOLS) * 74; *w = 84; }
-  else { *x = kx + (ki - NK) * 184; *y = ky + rows_of() * 74; *w = 176; }
-  if (app_rtl()) *x = SB_W - *x - *w;
 }
 /* the text art of the results around the focus, for their pages (drawn there at 520x175): ready when one opens */
 static void logos_ahead(void) { static double at0; double now = app_now(); if (now - at0 < 0.5 || S.zone != 2) return; at0 = now;
@@ -277,33 +261,27 @@ static void logos_ahead(void) { static double at0; double now = app_now(); if (n
 static void tick(float dt) {
   { static unsigned seen; unsigned h = httpd_hits(); if (h != seen) { if (seen && SCR == SCR_SEARCH) app_glow_kick(); seen = h; } } /* the phone opened the page: the glows feel it */
   logos_ahead();
-  timer_tick(&S.in, dt); nudge_tick(&S.nudge, dt); tween_tick(&S.kfx, dt); tween_tick(&S.caretX, dt); tween_tick(&S.kfy, dt); tween_tick(&S.kfw, dt); tween_tick(&S.sugX, dt); ring_tick(&S.ring, dt); tween_tick(&S.gridY, dt);
+  timer_tick(&S.in, dt); nudge_tick(&S.nudge, dt); tween_tick(&S.caretX, dt); tween_tick(&S.sugX, dt); ring_tick(&S.ring, dt); tween_tick(&S.gridY, dt);
   if (S.livePending && app_now() >= S.liveAt) { S.livePending = 0; live(); }
   if (S.catPending && app_now() >= S.catAt) { S.catPending = 0; cat_go(); }
   if (S.staged && S.topDone && S.firstAt > 0) merge(); /* show the first catalog answer immediately; later catalogs append */
   { int k = 0; for (int i = 0; i < S.ngh; i++) if (app_now() - S.gh[i].goneAt < 0.2) S.gh[k++] = S.gh[i]; S.ngh = k; }
   phone_tick();
   int act = !topNav.active;
-  float x, y, w; key_rect(key_at(S.kr, S.kc), &x, &y, &w);
-  if (!S.kfShown) { tween_set(&S.kfx, x); tween_set(&S.kfy, y); tween_set(&S.kfw, w); S.kfShown = 1; } else { tween_to(&S.kfx, x, 0.14f, EASE_OUT); tween_to(&S.kfy, y, 0.14f, EASE_OUT); tween_to(&S.kfw, w, 0.14f, EASE_OUT); }
   int row = S.ri / SGC; tween_to(&S.gridY, -(row > 1 ? (row - 1) * SROWH : 0), 0.3f, EASE_OUT);
   if (act && S.zone == 2 && S.ri < S.items.n) { float gx = (app_rtl() ? SB_W - RIGHT_X - 236 - (S.ri % SGC) * 272 : RIGHT_X + (S.ri % SGC) * 272), gy = row * SPITCH; ring_to(&S.ring, gx, gy, 0); } else ring_hide(&S.ring);
 }
 static void ptr_off(void) { if (topNav.active) topNav.active = 0; }
-static void key_focus(int ki, int b) { (void)b; int kr = ki < NK ? ki / SCOLS : rows_of(), kc = ki < NK ? ki % SCOLS : (ki - NK) * 2; ptr_off(); if (S.zone != 0 || S.kr != kr || S.kc != kc) { S.zone = 0; S.kr = kr; S.kc = kc; } }
 static void sug_focus(int i, int b) { (void)b; ptr_off(); if (S.zone != 1 || S.si != i) { S.zone = 1; S.si = i; } }
 static void res_focus(int i, int b) { (void)b; ptr_off(); if (S.zone != 2 || S.ri != i) { S.zone = 2; S.ri = i; } }
 static void draw(void) {
   int rtl = app_rtl(); float ia = ease_apply(EASE_CSS_EASE, timer_x(&S.in)), iy = 22 * (1 - ia); int act = !topNav.active;
   gfx_opacity_push(S.in.on ? ia : 1); gfx_offset_push(0, S.in.on ? iy : 0); /* the pieces rise in; the grid only fades (its own scroll stays) */
   /* the query box */
-  const float QW = 552 - 76 - 12; /* the field, then its keyboard button */
+  const float QW = SB_W - 2 * LEFT_X;
   float qx = rtl ? SB_W - LEFT_X - QW : LEFT_X, qy = TOP_Y;
-  gfx_rrect(qx, qy, QW, 76, 20, WHITE_A(S.typing ? 26 : 18)); gfx_ring(qx, qy, QW, 76, 20, S.typing ? 2 : 1, S.typing ? col_alpha(ACC2 | 0xff000000u, 0.85f) : WHITE_A(26)); /* (typed into: its edge lit) */
+  gfx_rrect(qx, qy, QW, 76, 20, WHITE_A(S.typing ? 26 : 18)); gfx_ring(qx, qy, QW, 76, 20, S.typing ? 2 : 1, S.typing ? col_alpha(ACC2 | 0xff000000u, 0.85f) : WHITE_A(26));
   icon_draw("search_box", rtl ? qx + QW - 24 - 32 : qx + 24, qy + 22, 32, WHITE_A(153));
-  { float bx = rtl ? SB_W - LEFT_X - 552 : LEFT_X + QW + 12; int bf = act && S.zone == 0 && S.kr < 0 && !S.typing;
-    if (bf) gfx_rrect(bx, qy, 76, 76, 20, ACC); else { gfx_rrect(bx, qy, 76, 76, 20, WHITE_A(S.typing ? 30 : 18)); gfx_ring(bx, qy, 76, 76, 20, 1, WHITE_A(26)); }
-    icon_draw("kbd", bx + 76 / 2 - 18, qy + 76 / 2 - 18, 36, bf ? ACC_FG : WHITE_A(S.typing ? 255 : 200)); hit_add(bx, qy, 76, 76, kbd_tap, NULL, 0, 0); }
   float tx = rtl ? qx + QW - 24 - 32 - 16 : qx + 24 + 32 + 16, th = text_line_height(32);
   /* the text cursor: rounded, gliding to where the next letter goes, solid while typing, else a soft slow breath */
   float cw = 0;
@@ -312,24 +290,6 @@ static void draw(void) {
   { float want = S.q[0] ? cw + 4 : 0; if (S.caretX.to != want) { if (!S.caretSeen) tween_set(&S.caretX, want); else tween_to(&S.caretX, want, 0.12f, EASE_OUT); S.caretAt = app_now(); } S.caretSeen = 1;
     double since = app_now() - S.caretAt; float ca = S.typing || since < 0.6 ? 1 : 0.35f + 0.65f * (0.5f + 0.5f * cosf((float)((since - 0.6) * 6.2832 / 1.1)));
     float cx = rtl ? tx - S.caretX.v - 3 : tx + S.caretX.v; gfx_rrect(cx, qy + 20, 3, 36, 1.5f, col_alpha(ACC2 | 0xff000000u, ca)); }
-  /* the keyboard: the accent block slides under the focused key */
-  for (int i = 0; i < NK + 3; i++) { float x, y, w; key_rect(i, &x, &y, &w); hit_add(x, y, w, 66, key_focus, NULL, i, 0); gfx_rrect(x, y, w, 66, 14, WHITE_A(15)); } /* every key's plate, under the accent too: no hole where it glides to */
-  if (act && S.zone == 0 && S.kr >= 0 && !S.typing) { gfx_offset_push(nudge_x(&S.nudge), nudge_y(&S.nudge)); gfx_rrect(S.kfx.v, S.kfy.v, S.kfw.v, 66, 14, ACC); gfx_offset_pop(); } /* (not while the bar's button or the system keyboard has it) */
-  for (int i = 0; i < NK + 3; i++) { float x, y, w; key_rect(i, &x, &y, &w); int f = act && S.zone == 0 && key_at(S.kr, S.kc) == i;
-    float nx = f ? nudge_x(&S.nudge) : 0, ny = f ? nudge_y(&S.nudge) : 0;
-    uint32_t fg = f ? ACC_FG : WHITE_A(219);
-    if (i < NK) { char s[2] = { (char)(SKEYS[i] >= 'a' ? SKEYS[i] - 32 : SKEYS[i]), 0 }; text_draw(s, x + w / 2 + nx, y + (66 - text_line_height(28)) / 2 + ny, 28, 700, fg, 0, 0, ALIGN_CENTER); }
-    else if (i == NK + 2) text_draw(T("Clear"), x + w / 2 + nx, y + (66 - text_line_height(24)) / 2 + ny, 24, 700, fg, 0.4f, w - 16, ALIGN_CENTER);
-    else if (i == NK) text_draw(T("Space"), x + w / 2 + nx, y + (66 - text_line_height(24)) / 2 + ny, 24, 700, fg, 0.4f, w - 16, ALIGN_CENTER);
-    else icon_draw("backspace", x + w / 2 - 15 + nx, y + 18 + ny, 30, fg); }
-  /* the QR for typing on the phone, under the keyboard (the code only where the TV has a network address) */
-  if (S.qrOk) { float qy = TOP_Y + 76 + 18 + (rows_of() + 1) * 74 + 30, qx = rtl ? SB_W - LEFT_X - 150 : LEFT_X;
-    if (!qr_draw(S.qrUrl, qx, qy, 150, 14, 8)) gfx_rrect(qx, qy, 150, 150, 14, WHITE_A(20));
-    const char *t1 = T("Type on your phone"), *t2 = T("Scan with your phone's camera, then type there"); float tw = 552 - 150 - 22, lh2 = 31;
-    static int n2; static unsigned n2Lg; if (n2Lg != i18n_gen()) { n2Lg = i18n_gen(); n2 = text_wrap_count(t2, tw, 3, 23, 400, 0); } /* once per language */
-    float th = text_line_height(24) + 6 + n2 * lh2, ty = qy + 75 - th / 2, tx = rtl ? qx - 22 : qx + 150 + 22;
-    text_draw(t1, tx, ty, 24, 700, WHITE_A(255), 0, tw, rtl ? ALIGN_RIGHT : ALIGN_LEFT);
-    text_draw_wrapped(t2, tx, ty + text_line_height(24) + 6 + (lh2 - text_line_height(23)) / 2, tw, 3, 23, 400, WHITE_A(191), 0, rtl ? ALIGN_RIGHT : ALIGN_LEFT, lh2); }
   /* the right side: hint, suggestions, the grid */
   float rx = rtl ? SB_W - RIGHT_X : RIGHT_X, ry = TOP_Y; int al = rtl ? ALIGN_RIGHT : ALIGN_LEFT;
   if (S.q[0] && (S.staged || (!S.items.n && !S.final))) { /* the loading line (a new query gathering: the results shown stay under it) */
