@@ -30,8 +30,8 @@
 #define SKEYS "abcdefghijklmnopqrstuvwxyz1234567890"
 #define NK 36
 #define SCOLS 6
-#define SMAX 24
-#define NCAT 16
+#define SMAX 60
+#define NCAT 24
 #define SGC 4
 #define SROWH 456.0f   /* the scroll step per row (the web's; its rows lie 420 apart) */
 #define SPITCH 420.0f  /* a poster (354) and the space under it (66) */
@@ -84,7 +84,7 @@ static void play_link(void) {
   { char host[96] = ""; if (!st.p2p) { const char *h = strstr(S.link, "://"); h = h ? h + 3 : S.link; size_t hl = strcspn(h, "/?#:"); snprintf(host, sizeof host, "%.*s", (int)(hl < 90 ? hl : 90), h); if (!strncmp(host, "www.", 4)) memmove(host, host + 4, strlen(host + 4) + 1); }
     char sl[140]; if (host[0]) snprintf(sl, sizeof sl, "%s \xc2\xb7 %s", T("Direct link"), host); else snprintf(sl, sizeof sl, "%s", T("Direct link")); if (!st.p2p) player_next_src(sl, 0); } /* (a magnet: the engine's peers say it, as any torrent) */
   player_link_from(linkPhone); player_next_art(T(linkPhone ? "Link from your phone" : "Your link"), "", "", ""); linkPhone = 0; player_play_at(&st, "movie", "link", "link", 0); } /* (its title: what it is; the file's own name stays the stream's, in its details) */
-static void set_q(const char *q) { S.link[0] = 0; snprintf(S.q, sizeof S.q, "%.40s", q); S.liveAt = app_now() + 0.26; S.livePending = 1; }
+static void set_q(const char *q) { S.link[0] = 0; snprintf(S.q, sizeof S.q, "%.40s", q); S.liveAt = app_now() + 0.08; S.livePending = 1; }
 static void type_key(int ki) {
   char q[64]; snprintf(q, sizeof q, "%s", S.q); size_t n = strlen(q);
   if (ki < NK) { if (n < 40) { q[n] = SKEYS[ki]; q[n + 1] = 0; } }
@@ -136,7 +136,7 @@ static void merge(void) {
   Item *out = calloc(SMAX, sizeof(Item)); int n = build(out);
   int all = S.topDone && !S.catPending && S.collDone; for (int c = 0; c < S.ncat; c++) all = all && S.catDone[c];
   if (S.staged) { char pu[512]; for (int i = 0; i < n && i < 12; i++) { sb_poster_of(&out[i], pu, sizeof pu); if (pu[0]) img_prefetch(pu, 236, 354); } /* (the posters on their way in reading order, before they show) */
-    if (!(S.topDone && (all || (S.firstAt > 0 && app_now() - S.firstAt >= 0.9)))) { free(out); S.loading = 1; S.final = 0; return; }
+    if (!(S.topDone && (all || (S.firstAt > 0 && app_now() - S.firstAt >= 0.35)))) { free(out); S.loading = 1; S.final = 0; return; }
     S.staged = 0; show(out, n); }
   else { Item *keep = calloc(SMAX, sizeof(Item)); int m = 0; for (int i = 0; i < S.items.n && m < SMAX; i++) keep[m++] = S.items.items[i]; /* (shown already: late answers only add at the end) */
     for (int i = 0; i < n && m < SMAX; i++) { int dup = 0; for (int d = 0; d < m; d++) if (same_title(&keep[d], &out[i])) dup = 1; if (!dup) keep[m++] = out[i]; }
@@ -179,18 +179,18 @@ static void live(void) {
   S.loading = 1; S.final = 0; S.staged = 1;
   S.topDone = 1; S.nsug = 0; (void)on_sug; (void)on_coll; /* IPTV only: no IMDb suggestions */
   if (0 && strlen(p) >= 3) { char enc[200], path[400]; urlenc(p, enc, sizeof enc); snprintf(path, sizeof path, "/search/collection?query=%s&language=%s&page=1", enc, i18n_lang()); if (tmdb_request(path, on_coll, (void *)(uintptr_t)S.tok)) S.collDone = 0; }
-  S.catAt = app_now() + 0.5; S.catPending = 1;
+  S.catAt = app_now() + 0.05; S.catPending = 1;
 }
 static void cat_go(void) {
   char q[48]; snprintf(q, sizeof q, "%s", S.q); char *e = q + strlen(q); while (e > q && e[-1] == ' ') *--e = 0; const char *p = q; while (*p == ' ') p++;
   static CatalogDef defs[NCAT]; int n = sb_search_defs(p, defs, NCAT); /* (static: each holds its addon's whole address) */
-  { int k = 0; for (int i = 0; i < n; i++) if (strstr(defs[i].path, "/xt_search") || strstr(defs[i].path, "/xtm_search") || strstr(defs[i].path, "/xts_search")) { if (k != i) defs[k] = defs[i]; k++; } n = k; } /* IPTV only: the IPTV account's own searches */
-  if (0 && !n) { char enc[200]; urlenc(p, enc, sizeof enc); const char *ty[2] = { "movie", "series" }; /* no installed catalog searches: Cinemeta's */
+  { int k = 0; for (int i = 0; i < n; i++) { const char *ty = defs[i].type; if (strcmp(ty, "movie") && strcmp(ty, "series")) continue; if (strstr(defs[i].path, "/live") || strstr(defs[i].url, "/live_") || strstr(defs[i].url, "get_live")) continue; if (k != i) defs[k] = defs[i]; k++; } n = k; } /* films and series only, no channels */
+  if (!n) { char enc[200]; urlenc(p, enc, sizeof enc); const char *ty[2] = { "movie", "series" }; /* no installed catalog searches: Cinemeta's */
     for (int i = 0; i < 2; i++) { memset(&defs[n], 0, sizeof defs[n]); snprintf(defs[n].type, sizeof defs[n].type, "%s", ty[i]); snprintf(defs[n].url, sizeof defs[n].url, CINEMETA "/catalog/%s/top/search=%s.json", ty[i], enc); n++; } }
   if (!n) { for (int c = 0; c < S.ncat; c++) itemlist_clear(&S.cat[c]); S.ncat = 0; merge(); return; }
   for (int c = 0; c < S.ncat; c++) itemlist_clear(&S.cat[c]); S.ncat = n; for (int c = 0; c < n; c++) S.catDone[c] = S.catFail[c] = 0;
   fprintf(stderr, "[search] a query of %d character(s) in %d catalog(s)\n", (int)strlen(p), n); /* (never the words typed: the log may be shared) */
-  for (int c = 0; c < n; c++) sb_catalog_url(defs[c].url, defs[c].type, 20, on_cat, (void *)(uintptr_t)(((uintptr_t)(S.tok & 0x7ffffff) << 5) | (uintptr_t)c));
+  for (int c = 0; c < n; c++) sb_catalog_url(defs[c].url, defs[c].type, 60, on_cat, (void *)(uintptr_t)(((uintptr_t)(S.tok & 0x7ffffff) << 5) | (uintptr_t)c));
 }
 /* the QR for typing on the phone, and what arrives from it (asked only while Search is up) */
 static void phone_ask(void) { if (S.qrOk) { httpd_start(); return; } S.qrAt = app_now(); S.qrOk = httpd_url("", S.qrUrl, sizeof S.qrUrl); }
@@ -204,7 +204,7 @@ static void phone_tick(void) {
   if (sq > S.seq) { S.seq = sq; S.phone = 1; app_glow_kick(); if (is_link(t)) { link_set(t); return; } S.link[0] = 0; snprintf(S.q, sizeof S.q, "%.40s", t); S.livePending = 0; live(); }
 }
 static void kbd_start(void);
-static void enter(const void *p) { (void)p; S.zone = (S.zone == 2 && S.items.n) ? 2 : 0; if (plat_text_input() && S.zone == 0) kbd_start(); /* (the system keyboard up at once: it is the one the viewer chose) */ timer_start(&S.in, 0.42f); results_draw_state(); S.typedAt = app_now() - 0.8; phone_ask(); }
+static void enter(const void *p) { (void)p; S.zone = (S.zone == 2 && S.items.n) ? 2 : 0; if (S.zone == 0) kbd_start(); /* (the system keyboard up at once: it is the one the viewer chose) */ timer_start(&S.in, 0.42f); results_draw_state(); S.typedAt = app_now() - 0.8; phone_ask(); }
 static void kbd_stop(void);
 static void leave(void) { kbd_stop(); } /* Search keeps its query and results for when you come back (the system keyboard put away) */
 static int is_lnk(const Item *it) { return !strcmp(it->type, "link"); }
@@ -238,6 +238,7 @@ static int key(int k) {
     if (k == K_UP) { topnav_focus(); return 1; }
     if (k == K_BACK) return 0;
     nudge_start(&S.nudge, k); return 1; }
+  if (S.zone == 0) { kbd_start(); return 1; }
   if (S.zone == 0) {
     if (k == K_LEFT) { if (S.kr == rows) S.kc = S.kc >= 2 ? S.kc - 2 : 0; else S.kc = S.kc > 0 ? S.kc - 1 : 0; }
     else if (k == K_RIGHT) { int edge = S.kr == rows ? S.kc >= 4 : S.kc >= SCOLS - 1; if (edge) { if (S.nsug) { S.zone = 1; S.si = 0; } else if (S.items.n) { S.zone = 2; S.ri = 0; } } else S.kc = S.kc + (S.kr == rows ? 2 : 1) < SCOLS ? S.kc + (S.kr == rows ? 2 : 1) : SCOLS - 1; }
@@ -281,7 +282,7 @@ static void tick(float dt) {
   timer_tick(&S.in, dt); nudge_tick(&S.nudge, dt); tween_tick(&S.kfx, dt); tween_tick(&S.caretX, dt); tween_tick(&S.kfy, dt); tween_tick(&S.kfw, dt); tween_tick(&S.sugX, dt); ring_tick(&S.ring, dt); tween_tick(&S.gridY, dt);
   if (S.livePending && app_now() >= S.liveAt) { S.livePending = 0; live(); }
   if (S.catPending && app_now() >= S.catAt) { S.catPending = 0; cat_go(); }
-  if (S.staged && S.topDone && S.firstAt > 0 && app_now() - S.firstAt >= 0.9) merge(); /* (a slow catalog never holds the rest back) */
+  if (S.staged && S.topDone && S.firstAt > 0 && app_now() - S.firstAt >= 0.35) merge(); /* (a slow catalog never holds the rest back) */
   { int k = 0; for (int i = 0; i < S.ngh; i++) if (app_now() - S.gh[i].goneAt < 0.2) S.gh[k++] = S.gh[i]; S.ngh = k; }
   phone_tick();
   int act = !topNav.active;
@@ -314,9 +315,9 @@ static void draw(void) {
     double since = app_now() - S.caretAt; float ca = S.typing || since < 0.6 ? 1 : 0.35f + 0.65f * (0.5f + 0.5f * cosf((float)((since - 0.6) * 6.2832 / 1.1)));
     float cx = rtl ? tx - S.caretX.v - 3 : tx + S.caretX.v; gfx_rrect(cx, qy + 20, 3, 36, 1.5f, col_alpha(ACC2 | 0xff000000u, ca)); }
   /* the keyboard: the accent block slides under the focused key */
-  for (int i = 0; i < NK + 3; i++) { float x, y, w; key_rect(i, &x, &y, &w); hit_add(x, y, w, 66, key_focus, NULL, i, 0); gfx_rrect(x, y, w, 66, 14, WHITE_A(15)); } /* every key's plate, under the accent too: no hole where it glides to */
+  for (int i = 0; i < 0; i++) { float x, y, w; key_rect(i, &x, &y, &w); hit_add(x, y, w, 66, key_focus, NULL, i, 0); gfx_rrect(x, y, w, 66, 14, WHITE_A(15)); } /* every key's plate, under the accent too: no hole where it glides to */
   if (act && S.zone == 0 && S.kr >= 0 && !S.typing) { gfx_offset_push(nudge_x(&S.nudge), nudge_y(&S.nudge)); gfx_rrect(S.kfx.v, S.kfy.v, S.kfw.v, 66, 14, ACC); gfx_offset_pop(); } /* (not while the bar's button or the system keyboard has it) */
-  for (int i = 0; i < NK + 3; i++) { float x, y, w; key_rect(i, &x, &y, &w); int f = act && S.zone == 0 && key_at(S.kr, S.kc) == i;
+  for (int i = 0; i < 0; i++) { float x, y, w; key_rect(i, &x, &y, &w); int f = act && S.zone == 0 && key_at(S.kr, S.kc) == i;
     float nx = f ? nudge_x(&S.nudge) : 0, ny = f ? nudge_y(&S.nudge) : 0;
     uint32_t fg = f ? ACC_FG : WHITE_A(219);
     if (i < NK) { char s[2] = { (char)(SKEYS[i] >= 'a' ? SKEYS[i] - 32 : SKEYS[i]), 0 }; text_draw(s, x + w / 2 + nx, y + (66 - text_line_height(28)) / 2 + ny, 28, 700, fg, 0, 0, ALIGN_CENTER); }
