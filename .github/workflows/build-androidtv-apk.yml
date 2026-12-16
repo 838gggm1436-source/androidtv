@@ -30,8 +30,11 @@ jobs:
 
       - name: Install Android NDK and SDK packages
         run: |
-          sdkmanager --install "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018"
-          yes | sdkmanager --licenses
+          set -euo pipefail
+          SDK_ROOT="$HOME/origin-build/android/sdk"
+          mkdir -p "$SDK_ROOT"
+          sdkmanager --sdk_root="$SDK_ROOT" --install "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018"
+          yes | sdkmanager --sdk_root="$SDK_ROOT" --licenses
 
       - name: Prepare pinned native dependency sources
         shell: bash
@@ -44,7 +47,7 @@ jobs:
           curl -fL --retry 3 https://github.com/libsdl-org/SDL/releases/download/release-2.30.12/SDL2-2.30.12.tar.gz -o "$RUNNER_TEMP/SDL2-2.30.12.tar.gz"
           tar -xzf "$RUNNER_TEMP/SDL2-2.30.12.tar.gz" -C "$PRIV/mac/SDL2-2.30.12" --strip-components=1
           echo "ORIGIN_BUILD=$PRIV" >> "$GITHUB_ENV"
-          echo "NDK=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          echo "NDK=$PRIV/android/sdk/ndk/27.2.12479018" >> "$GITHUB_ENV"
 
       - name: Build SDL2, mbedTLS and curl for both Android ABIs
         run: |
