@@ -37,6 +37,8 @@ final class AutoSync {
         synchronized long epoch() { return epoch; }
         /* 16-bit PCM, interleaved; n bytes at b[off] */
         synchronized void feed(byte[] b, int off, int n, int r, int c) {
+            /* Auto-Sync is optional: do not run its per-sample filters during normal playback. Capture starts only when requested. */
+            if (state != 1) return;
             if (r != rate || c != ch) { rate = r; ch = c; frameLen = Math.max(1, r * HOP_MS / 1000); lpA = 1 - Math.exp(-2 * Math.PI * 100.0 / r); double w0 = 2 * Math.PI * Math.min(3800.0, r * 0.4) / r, al = Math.sin(w0) / 8, a0 = 1 + al; b0 = al / a0; a1 = -2 * Math.cos(w0) / a0; a2 = (1 - al) / a0; reset(); }
             long now = android.os.SystemClock.elapsedRealtime(); if (lastFeed != 0 && now - lastFeed > 700) stalls++; lastFeed = now;
             int step = c * 2, end = off + n - n % step;
@@ -78,6 +80,8 @@ final class AutoSync {
 
     static synchronized void start() {
         if (state == 1) return;
+        /* Discard old rolling samples: the 40-second capture window begins when the viewer starts Auto-Sync. */
+        chan.reset(); comm.reset();
         gen++; final int g = gen; state = 1; reason = "";
         Thread t = new Thread(() -> run(g), "autosync"); t.setPriority(Thread.MIN_PRIORITY); t.setDaemon(true); t.start();
     }
