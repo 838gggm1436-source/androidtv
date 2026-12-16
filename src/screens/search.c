@@ -49,9 +49,8 @@ static struct {
   char qrUrl[300]; int qrOk; double qrAt, typedAt; int seq, seqKnown, phone; /* typing on the phone */
   char pu[SMAX][512];                         /* each result's poster address, resolved when the results change */
   double born[SMAX];                          /* when each result first showed: it fades in once, never again as more sources answer */
-  /* a new query's answers gather out of sight while the results shown stay; they come in together (the top answer and
-     every catalog, 0.9 s after the first at most): titles staying slide to their new places, titles going fade out,
-     new ones fade in from the first; late catalogs only add at the end, never reorder */
+  /* a new query's answers gather while the results shown stay; the first catalog answer is shown immediately,
+     then late catalogs add at the end without reordering the titles already visible */
   int staged; double firstAt, swapAt; char shownQ[48];
   char link[2100];                              /* a link typed or pasted (http(s), magnet): played from its card, no search */
   ItemList coll; int collDone;                 /* TMDB's collections for the query (Harry Potter, Dune...) */
@@ -136,7 +135,7 @@ static void merge(void) {
   Item *out = calloc(SMAX, sizeof(Item)); int n = build(out);
   int all = S.topDone && !S.catPending && S.collDone; for (int c = 0; c < S.ncat; c++) all = all && S.catDone[c];
   if (S.staged) { char pu[512]; for (int i = 0; i < n && i < 12; i++) { sb_poster_of(&out[i], pu, sizeof pu); if (pu[0]) img_prefetch(pu, 236, 354); } /* (the posters on their way in reading order, before they show) */
-    if (!(S.topDone && (all || (S.firstAt > 0 && app_now() - S.firstAt >= 0.9)))) { free(out); S.loading = 1; S.final = 0; return; }
+    if (!(S.topDone && (all || S.firstAt > 0))) { free(out); S.loading = 1; S.final = 0; return; }
     S.staged = 0; show(out, n); }
   else { Item *keep = calloc(SMAX, sizeof(Item)); int m = 0; for (int i = 0; i < S.items.n && m < SMAX; i++) keep[m++] = S.items.items[i]; /* (shown already: late answers only add at the end) */
     for (int i = 0; i < n && m < SMAX; i++) { int dup = 0; for (int d = 0; d < m; d++) if (same_title(&keep[d], &out[i])) dup = 1; if (!dup) keep[m++] = out[i]; }
@@ -179,7 +178,7 @@ static void live(void) {
   S.loading = 1; S.final = 0; S.staged = 1;
   S.topDone = 1; S.nsug = 0; (void)on_sug; (void)on_coll; /* IPTV only: no IMDb suggestions */
   if (0 && strlen(p) >= 3) { char enc[200], path[400]; urlenc(p, enc, sizeof enc); snprintf(path, sizeof path, "/search/collection?query=%s&language=%s&page=1", enc, i18n_lang()); if (tmdb_request(path, on_coll, (void *)(uintptr_t)S.tok)) S.collDone = 0; }
-  S.catAt = app_now() + 0.5; S.catPending = 1;
+  S.catAt = app_now(); S.catPending = 1;
 }
 static void cat_go(void) {
   char q[48]; snprintf(q, sizeof q, "%s", S.q); char *e = q + strlen(q); while (e > q && e[-1] == ' ') *--e = 0; const char *p = q; while (*p == ' ') p++;
@@ -281,7 +280,7 @@ static void tick(float dt) {
   timer_tick(&S.in, dt); nudge_tick(&S.nudge, dt); tween_tick(&S.kfx, dt); tween_tick(&S.caretX, dt); tween_tick(&S.kfy, dt); tween_tick(&S.kfw, dt); tween_tick(&S.sugX, dt); ring_tick(&S.ring, dt); tween_tick(&S.gridY, dt);
   if (S.livePending && app_now() >= S.liveAt) { S.livePending = 0; live(); }
   if (S.catPending && app_now() >= S.catAt) { S.catPending = 0; cat_go(); }
-  if (S.staged && S.topDone && S.firstAt > 0 && app_now() - S.firstAt >= 0.9) merge(); /* (a slow catalog never holds the rest back) */
+  if (S.staged && S.topDone && S.firstAt > 0) merge(); /* show the first catalog answer immediately; later catalogs append */
   { int k = 0; for (int i = 0; i < S.ngh; i++) if (app_now() - S.gh[i].goneAt < 0.2) S.gh[k++] = S.gh[i]; S.ngh = k; }
   phone_tick();
   int act = !topNav.active;
