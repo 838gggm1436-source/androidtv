@@ -115,6 +115,18 @@ static void text(const char *s) {
   if (!strcmp(s, "\b")) { size_t n = strlen(f); while (n && ((unsigned char)f[n - 1] & 0xc0) == 0x80) n--; if (n) n--; f[n] = 0; return; }
   size_t n = strlen(f), l = strlen(s); if (n + l + 1 < cap) memcpy(f + n, s, l + 1);
 }
+/* where a row sits in the scrolled content: the same walk draw() makes (visible rows only, the two headings), so the scroll follows the real place */
+static float row_top(int target, float *end) {
+  float y = 0, found = 0; int shown = 0;
+  for (int r = 0; r < R_N; r++) {
+    if (!visible(r)) continue;
+    if (r == R_SERVER || r == R_LIST) { y += shown ? 22 : 0; y += 46; }
+    if (r == target) found = y;
+    y += RH; shown++;
+  }
+  if (end) *end = y + 160;   /* (room for the message, the note and the hint under the rows) */
+  return found;
+}
 static void tick(float dt) {
   nudge_tick(&S.nudge, dt); osk_tick(&S.osk, dt);
   if (iptv_configured() && app_now() - S.cntAt > 1.0) { int c[6]; S.cntAt = app_now(); if (iptv_plat_counts(c)) for (int i = 0; i < 6; i++) S.cnt[i] = c[i]; }   /* (the lists are read in the background: asked again each second) */
@@ -126,8 +138,13 @@ static void tick(float dt) {
     if (st == 2) { S.listBusy = 0; for (int i = 0; i < iptv_list_n(); i++) if (!strcmp(iptv_list_url(i), store_get("commUrl", ""))) S.sel = i;
       char m[96]; snprintf(m, sizeof m, "%d %s", iptv_list_n(), T("streams in the list")); toast(m, 2000, NULL); }
     else if (st < 0) { S.listBusy = 0; snprintf(S.err, sizeof S.err, "%s", T(why)); } else if (st == 0) S.listBusy = 0; }
-  /* the focused row kept in view */
-  float want = (S.foc - 3) * RH; if (want < 0) want = 0; S.scroll += (want - S.scroll) * (dt > 0.05f ? 0.5f : dt * 10);
+  /* the focused row kept in view (its real place, the scroll never past either end) */
+  float end, top = row_top(S.foc, &end), viewH = SB_H - 150 - 40, want = S.scroll;
+  if (top < S.scroll + RH) want = top - RH * 1.5f;
+  else if (top + RH > S.scroll + viewH - RH) want = top + RH * 2.5f - viewH;
+  float maxS = end - viewH; if (maxS < 0) maxS = 0;
+  if (want > maxS) want = maxS; if (want < 0) want = 0;
+  S.scroll += (want - S.scroll) * (dt > 0.05f ? 0.5f : dt * 10);
 }
 static void focus_row(int r, int b) { (void)b; if (S.editing >= 0) return; S.foc = r; }
 static void click_row(int r, int b) { (void)b; if (S.editing >= 0) return; S.foc = r; key(K_OK); }
