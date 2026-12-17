@@ -97,5 +97,6 @@
         <receiver android:name="app.stremioorigin.tv.UpdatedReceiver" android:exported="false">
             <intent-filter><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter>
         </receiver>
-    </application>
+  <activity android:name="app.stremioorigin.tv.LicenseActivity" android:exported="false"/> 
+   </application>
 </manifest>

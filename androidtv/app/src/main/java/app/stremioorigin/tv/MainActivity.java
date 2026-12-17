@@ -43,6 +43,14 @@ public class MainActivity extends SDLActivity {
     private static boolean nativeRan;
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        if (!getIntent().getBooleanExtra("lic_ok", false)) {
+            super.onCreate(savedInstanceState);
+            android.content.Intent g = new android.content.Intent(this, LicenseActivity.class);
+            g.putExtra("next", new android.content.Intent(getIntent()));
+            startActivity(g);
+            finish();
+            return;
+        }
         if (nativeRan) {
             android.util.Log.i("StremioOrigin", "[life] opened again in a process that already ran the app: a fresh process");
             super.onCreate(savedInstanceState);
