@@ -1,0 +1,76 @@
+=== qr in src
+src/screens/search.c
+src/screens/welcome.c
+src/screens/logcard.c
+src/screens/login.c
+src/ui/qrcard.c
+src/ui/support.c
+src/ui/qr.h
+src/ui/qr.c
+=== qr in java
+=== gradle deps
+79:    implementation "androidx.media3:media3-exoplayer:$media3"
+80:    implementation "androidx.media3:media3-exoplayer-hls:$media3"
+81:    implementation "androidx.media3:media3-exoplayer-dash:$media3"
+82:    implementation "androidx.media3:media3-ui:$media3"
+84:    implementation "org.jellyfin.media3:media3-ffmpeg-decoder:$media3+1"
+=== phone pairing
+src/core/castlink.h:7:void castlink_draw(void);          /* the pairing code, over everything */
+src/core/httpd.c:43:  "then Save and copy the Client ID.", "Client ID", "Trakt didn\xe2\x80\x99t accept this id.", "This code has changed. Scan the code on your TV again.",
+src/core/httpd.c:101:  head(b, pt("Search on TV")); b_s(b, "<h1>"); hx(b, pt("This code has changed. Scan the code on your TV again.")); b_s(b, "</h1></body></html>"); }
+src/core/traktwatch.h:24:/* by hand (tw_on and tracking on): a film, or a show's episodes (season, number pairs), watched or not */
+src/core/seekprev.c:690:   quarter: keyframes that meet, read from both and decoded small, each pair compared by the brightness of a 24 x 12
+src/core/seekprev.c:692:   correlation: in each quarter a pair at 0.8 or more, none anywhere under 0.6, flat or dark pictures skipped.
+src/core/seekprev.c:704:  long pairs = 0; int i0 = 0;
+src/core/seekprev.c:705:  for (int j = 0; j < nb; j++) { double s = tb[j]; while (i0 < na && ta[i0] < s - win) i0++; for (int i = i0; i < na && ta[i] <= s + win; i++) { int bi = (int)lround((ta[i] - s) / 0.005) + mid; if (bi >= 0 && bi < NB) { hist[bi]++; pairs++; } } }
+src/core/seekprev.c:707:  r->best = best; r->chance = pairs * 3.0 / NB; double c0 = (at - mid) * 0.005; r->off = c0;
+src/core/seekprev.c:723:/* the pictures, quarter by quarter: pair(u, i, j) compares film keyframe i with copy keyframe j (the correlation; -1
+src/core/seekprev.c:724:   unreadable, -2 too flat to tell); has(u, j): the copy (and the film where it meets) can give that pair (NULL: any) */
+src/core/seekprev.c:725:static int pics_fit(const double *ta, int na, const double *tb, int nb, double off, double (*pair)(void *, int, int), int (*has)(void *, int), void *u, volatile int *gone, const char **why) {
+src/core/seekprev.c:732:      if (bj < 0) continue; used[bj] = 1; double r = pair(u, bi, bj); if (r == -1) continue; att++; tried++;
+src/core/seekprev.c:752:static double vfy_pair(void *x, int i, int j) { Vfy *v = x; double ga[288], gb[288], sa, sb;
+src/core/seekprev.c:765:  if (pics_fit(ta, na, tb, nb, v->off, vfy_pair, NULL, v, &v->gone, &why)) res = 1;
+=== xtream ui
+src/screens/iptv.c:1:/* IPTV and commentary: the Xtream account (server, user name, password), a commentary list (an M3U address), the stream chosen from it,
+src/screens/iptv.c:187:    if (r == R_SERVER || r == R_LIST) { const char *h = r == R_SERVER ? T("IPTV account (Xtream)") : T("Commentary over a channel"); y += shown ? 22 : 0; text_draw(h, rtl ? X + W : X, y, 30, 700, WHITE_A(200), 0, W, rtl ? ALIGN_RIGHT : ALIGN_LEFT); y += 46; }
+src/screens/settings.c:155:  set_act(&addonS[n++], "__iptv", "IPTV and commentary", "Xtream account, commentary list, time shift");
+src/screens/settings.c:347:    { "General", "IPTV", "set_addon", "Xtream account, M3U, commentary", NULL, addonS, na, 0 },
+=== m3u
+src/core/hproxy.c:54:static int looks_playlist(const char *url) { const char *q = strpbrk(url, "?#"); size_t n = q ? (size_t)(q - url) : strlen(url); return (n > 5 && !strncasecmp(url + n - 5, ".m3u8", 5)) || (n > 4 && !strncasecmp(url + n - 4, ".m3u", 4)); }
+src/core/hproxy.c:56:static int m3u_start(const unsigned char *b, size_t n) { size_t o = n >= 3 && b[0] == 0xEF && b[1] == 0xBB && b[2] == 0xBF ? 3 : 0;
+src/core/hproxy.c:57:  if (n - o < 7) return n && memcmp(b + o, "#EXTM3U", n - o) ? 0 : -1; return !memcmp(b + o, "#EXTM3U", 7); }
+src/core/hproxy.c:90:  if (c->sniff) { if (!buf_add(c, p, n)) { c->failed = 1; return 0; } int m = m3u_start(c->buf, c->bl); if (m < 0) return 1;
+src/core/hproxy.c:265:  if (c && st > 0) { if (c->info.indexed) snprintf(url, cap, "http://127.0.0.1:%d/h/%u/index.m3u8", port, c->id); else snprintf(url, cap, "http://127.0.0.1:%d/h/%u/all.ts", port, c->id);
+src/core/hproxy.c:282:  if (!strncmp(nm, "index.m3u8", 10)) { /* the keyframe index as a VOD playlist */
+src/core/hproxy.c:285:    k += snprintf(pl + k, cap - k, "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:%d\n#EXT-X-MEDIA-SEQUENCE:0\n#EXT-X-PLAYLIST-TYPE:VOD\n", (int)ceil(mx));
+src/core/hproxy.c:346:      if (c.pl && c.sent && !c.failed && c.bl && !strncmp((const char *)c.buf, "#EXTM3U", 7)) send_playlist(&c, id);
+src/core/live.c:220:  if (!strncmp(b, "#EXTM3U", 7)) {
+src/core/trailer.c:468:      cJSON *o = cJSON_CreateObject(); int hls = strstr(u, ".m3u8") != NULL;
+src/platform/webos/video_webos.c:402:/* an HLS playlist's address: .m3u8 / .m3u at the end of its path, or .m3u8 anywhere in it (as the player tells HLS);
+src/platform/webos/video_webos.c:407:  return (n > 5 && !strncasecmp(u + n - 5, ".m3u8", 5)) || (n > 4 && !strncasecmp(u + n - 4, ".m3u", 4)) || strstr(u, ".m3u8") != NULL;
+src/platform/androidtv/iptv_atv.c:54:/* the commentary's RAM panel, the live channel's mute, the preview taken over by the player, the M3U file picker */
+src/screens/iptv.c:1:/* IPTV and commentary: the Xtream account (server, user name, password), a commentary list (an M3U address), the stream chosen from it,
+src/screens/iptv.c:154:    case R_LIST: return T("Add a commentary list (link or file path)"); case R_LOAD: return T("Add the list"); case R_FILE: return T("Choose an M3U file"); case R_FIND: return T("Find in the list"); case R_PICK: return T("Commentary stream");
+=== java files
+ApkProvider.java
+AutoSync.java
+CardActivity.java
+Commentary.java
+Commentary.java.bak
+DelayAudioProcessor.java
+DelayLine.java
+HomeRows.java
+HomeRowsReceiver.java
+Iptv.java
+LicenseActivity.java
+LicenseManager.java
+M3u.java
+MainActivity.java
+MkvSeekHead.java
+StartReport.java
+UpdatedReceiver.java
+VideoPlane.java
+XtreamAddon.java
+XtreamCache.java
+XtreamClient.java
+XtreamParse.java

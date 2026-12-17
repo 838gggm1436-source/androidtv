@@ -1,0 +1,56 @@
+=== qr.h
+/* QR codes drawn on screen (sign-in with the phone, the phone keyboard, the settings' links). */
+#ifndef SB_QR_H
+#define SB_QR_H
+/* a white rounded card of `size` with the code inside; 0 when the text cannot be encoded */
+int qr_draw(const char *text, float x, float y, float size, float radius, float pad);
+#endif
+=== qrcard funcs
+26:static Screen *under; /* the overlay it opened over (the streams sheet) */
+34:static float quint(float x) { return 1 - powf(1 - x, 5); } /* cubic-bezier(.23,1,.32,1) */
+35:static float p_lh(void) { return 24 * 1.45f; }
+36:static void layout(void) { /* heights once per state: never measured per frame */
+46:static void finish(void) {
+50:void qrcard_close(void) { if (!Q.open || Q.closing) return; Q.closing = 1; timer_start(&Q.out, 0.22f); } /* fades away, a little quicker than it came */
+51:static int key(int k) { (void)k; if (Q.closing) finish(); else qrcard_close(); return 1; } /* any key, Back too */
+52:static void tick(float dt) {
+61:static void outside(int a, int b) { (void)a; (void)b; qrcard_close(); } /* a click anywhere closes it too */
+62:static void draw(void) {
+100:void qrcard_show(const QrCardOpts *o) {
+113:static struct { void (*cb)(int, void *); void *ud; unsigned gen; } tm;
+116:static int tmdb_check(void *ud) { (void)ud; return tmdb_has_key() && tmdb_generation() != tm.gen; }
+117:static void tmdb_closed(void *ud) { (void)ud; void (*cb)(int, void *) = tm.cb; tm.cb = NULL; if (cb) cb(tmdb_has_key(), tm.ud); }
+118:void qrcard_show_tmdb(void (*onClose)(int hasKey, void *ud), void *ud) {
+129:static unsigned tsGen0; static int ts_check(void *ud) { (void)ud; return p2p_server_gen() != tsGen0; }
+130:void qrcard_show_tserver(void (*onClose)(void *ud), void *ud) {
+135:static struct { void (*cb)(int, void *); void *ud; unsigned gen; } tk;
+136:static int trakt_check(void *ud) { (void)ud; return trakt_has_key() && trakt_generation() != tk.gen; }
+137:static void trakt_closed(void *ud) { (void)ud; void (*cb)(int, void *) = tk.cb; tk.cb = NULL; if (cb) cb(trakt_has_key(), tk.ud); }
+=== httpd routes
+64:static const char *pt(const char *k) { for (int i = 0; i < NPK; i++) if (!strcmp(PK[i], k)) return str.t[i] && *str.t[i] ? str.t[i] : k; return k; }
+148:    if ((size_t)(end - q) > nl && !strncmp(q, name, nl) && q[nl] == '=') {
+192:  if (!sp1 || !sp2 || strncmp(req, "GET ", 4)) { reply(fd, 404, NULL, NULL, 0); return; }
+196:  if (!strncmp(target, "/t/", 3) && strlen(target) >= 19 && !strncmp(target + 3, tok, 16)) {
+198:    if (*rest && strcmp(rest, "/q") && strcmp(rest, "/p") && strcmp(rest, "/tmdb") && strcmp(rest, "/tmdb/set") && strcmp(rest, "/trakt") && strcmp(rest, "/
+199:  if (!rest) { if (!strncmp(target, "/t/", 3) || !strcmp(target, "/")) { Buf b = { 0 }; pthread_mutex_lock(&mu); stale_page(&b); pthread_mutex_unlock(&mu); 
+200:  if (strcmp(rest, "/q") && strcmp(rest, "/p") && strcmp(rest, "/tmdb/set") && strcmp(rest, "/trakt/set") && strcmp(rest, "/ts/set") && strcmp(rest, "/note/
+201:  if (!strcmp(rest, "/ts/set")) { char key[1024]; qparam(q, "key", key, sizeof key); pthread_mutex_lock(&mu); int (*fn)(const char *) = tsFn; pthread_mutex_
+202:  if (!strcmp(rest, "/tmdb/set") || !strcmp(rest, "/trakt/set")) {
+206:  if (!strcmp(rest, "/p")) { /* a playback link: kept for the app to play (only a link: an address or a magnet) */
+211:  if (!strcmp(rest, "/note/set")) { char raw[2400], t[600]; qparam(q, "text", raw, sizeof raw); clean_text_n(raw, t, sizeof t, 140);
+213:  if (!strcmp(rest, "/q")) {
+217:  if (!strcmp(rest, "/log")) { /* debugging: the app's own log, only the subtitle / player lines, the last 100 KB */
+230:  pthread_mutex_lock(&mu); if (!strcmp(rest, "/tmdb")) tmdb_page(&b); else if (!strcmp(rest, "/trakt")) trakt_page(&b); else if (!strcmp(rest, "/ts")) ts_pa
+=== httpd iptv
+=== iptv screen phone
+=== login qr
+13:#include "ui/qr.h"
+28:  char code[16], link[256], stat[128]; int qrOk, started, renewing; double pollAt, codeAt; unsigned pollReq;
+50:  if (!code || !*code) { if (L.renewing) { L.renewing = 0; L.codeAt = app_now() - 200; cJSON_Delete(j); return; } /* (a new code not had: the shown one stays, asked again in a minute) */ snprintf(L
+52:  L.stat[0] = 0; L.qrOk = 1; /* (no status under the code: it simply works) */ L.pollAt = app_now() + 2.5; reveal(); /* everything comes in once the code is drawn */
+58:static void start_qr(void) { if (L.started) return; L.started = 1; L.stat[0] = 0; net_get("https://link.stremio.com/api/create", on_create, NULL); }
+78:  L.zone = 0; L.editing = 0; L.t0 = app_now(); if (!L.revealed) L.revealAt = app_now() + 1.6; /* the halves wait for the QR code (1.6 s at most), then rise in together */
+79:  start_qr();
+103:  if (L.qrOk && !L.done && !L.renewing && app_now() - L.codeAt > 240) renew("4 minutes old");
+104:  if (L.qrOk && !L.done && !L.pollReq && app_now() >= L.pollAt) { char u[320]; snprintf(u, sizeof u, "https://link.stremio.com/api/read?code=%s", L.code); L.pollReq = net_get(u, on_read, NULL); L.
+145:  /* the box: QR half | divider | form half, centred */

@@ -16,11 +16,26 @@ public class LicenseManager {
     return Settings.Secure.getString(c.getContentResolver(), Settings.Secure.ANDROID_ID);
   }
 
+  static Context appCtx;
+  static String iptvExp = "";
+  static synchronized void writeInfo() {
+    try {
+      Context c = appCtx; if (c == null) return;
+      long exp = c.getSharedPreferences("lic", 0).getLong("exp", 0);
+      java.io.File d = new java.io.File(c.getFilesDir(), "data"); d.mkdirs();
+      try (java.io.FileOutputStream o = new java.io.FileOutputStream(new java.io.File(d, "license.txt"))) {
+        o.write((exp + "\n" + iptvExp + "\n").getBytes("UTF-8"));
+      }
+    } catch (Exception e) { }
+  }
+  public static void setIptv(String e) { iptvExp = e == null ? "" : e; writeInfo(); }
+
   public static String saved(Context c) {
     return c.getSharedPreferences("lic", 0).getString("code", null);
   }
 
   public static void check(Context c, String code, Callback cb) {
+    appCtx = c.getApplicationContext();
     new Thread(() -> {
       boolean ok = false; String err = "network";
       try {
@@ -45,6 +60,7 @@ public class LicenseManager {
           ok = true; err = "";
         }
       }
+      writeInfo();
       final boolean fo = ok; final String fe = err;
       new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> cb.done(fo, fe));
     }).start();

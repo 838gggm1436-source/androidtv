@@ -966,26 +966,46 @@ static void preview_look(float x, float y, float w, float h) {
 }
 /* About: the app's icon, name, version and update state, then what the new version brings */
 #define AB_ICO 140.0f
-static float about_hd(void) { float b = text_line_height(46) + 4 + text_line_height(28) + 14 + 16 + text_line_height(26); return b > AB_ICO ? b : AB_ICO; } /* the head: icon and words, centred */
+static float about_hd(void) { float b = text_line_height(46) + 4 + text_line_height(28) + 14 + 16 + text_line_height(26) + 14 + 2 * text_line_height(24) + 8; return b > AB_ICO ? b : AB_ICO; } /* the head: icon and words, centred */
 static float about_h(void) {
   static float h; static unsigned ser = ~0u; static const char *lang; if (ser == update_serial() && lang == i18n_lang()) return h; /* measured once per change, not per frame */
   ser = update_serial(); lang = i18n_lang(); int n = update_note_count(); h = 28 + about_hd() + 28; if (n) { h += 22 + 20 + text_line_height(26) + 12; for (int i = 0; i < n; i++) h += text_wrap_count(update_note(i), CLW - 60 - 24, 3, 26, 400, 0) * 34 + 8; } return h; }
 static void wn_focus(int a, int b) { (void)a; (void)b; S.zone = 1; wnBtn = 1; }
 static void wn_act(int a, int b) { (void)a; (void)b; welcome_show_whatsnew(); }
+#include <time.h>
+#include <stdio.h>
+#include <stdlib.h>
+extern const char *store_dir(void);
+/* license info for About: <data>/license.txt, line 1 = app expiry (ms), line 2 = IPTV expiry (unix s) */
+static void lic_line(char *out, size_t n, const char *label, long long sec) {
+  long long now = (long long)time(NULL);
+  if (sec <= 0) snprintf(out, n, "%s: -", label);
+  else if (sec < now) snprintf(out, n, "%s: expired", label);
+  else snprintf(out, n, "%s: %lld days left", label, (sec - now) / 86400);
+}
+static void lic_read(char *a, char *b, size_t n) {
+  char p[1200]; snprintf(p, sizeof p, "%s/license.txt", store_dir());
+  long long e1 = 0, e2 = 0; FILE *f = fopen(p, "r");
+  if (f) { char l1[64] = "", l2[64] = ""; if (fgets(l1, sizeof l1, f)) e1 = atoll(l1) / 1000; if (fgets(l2, sizeof l2, f)) e2 = atoll(l2); fclose(f); }
+  lic_line(a, n, "App subscription", e1); lic_line(b, n, "IPTV subscription", e2);
+}
 static void preview_about(float x, float y, float w) {
   int rtl = app_rtl(), al = rtl ? ALIGN_RIGHT : ALIGN_LEFT; float h = about_h(); const char *av = update_avail(); int st = update_state();
   gfx_rrect(x, y, w, h, 18, RGB(0x1c, 0x1a, 0x24));
   static char icon[1100]; if (!icon[0]) snprintf(icon, sizeof icon, "file://%s/icon.png", plat_asset_dir());
   float ix = rtl ? x + w - 30 - AB_ICO : x + 30, asp; GLuint t = img_get(icon, 256, 256, &asp); if (t) gfx_image(t, ix, y + 28 + (about_hd() - AB_ICO) / 2, AB_ICO, AB_ICO, 0, WHITE_A(255), 0, 0, 1, 1);
   const char *stt = av ? T1("Version {v} is available", "v", av) : st == UPD_CHECKING ? T("Checking for updates…") : st == UPD_ERROR ? T("Could not check for updates") : T("Up to date");
-  float sh = 16 + text_line_height(26), bh = text_line_height(46) + 4 + text_line_height(28) + 14 + sh, hd = about_hd(), ty = y + 28 + hd / 2 - bh / 2, tx = rtl ? ix - 30 : ix + AB_ICO + 30;
-  text_draw("F1", tx, ty, 46, 800, WHITE_A(255), -0.8f, 0, al); ty += text_line_height(46) + 4;
+  float sh = 16 + text_line_height(26), bh = text_line_height(46) + 4 + text_line_height(28) + 14 + sh + 14 + 2 * text_line_height(24) + 8, hd = about_hd(), ty = y + 28 + hd / 2 - bh / 2, tx = rtl ? ix - 30 : ix + AB_ICO + 30;
+  text_draw("F1 | Mustafa Hassan", tx, ty, 46, 800, WHITE_A(255), -0.8f, 0, al); ty += text_line_height(46) + 4;
   text_draw(T1("Version {v}", "v", update_current()[0] ? update_current() : "…"), tx, ty, 28, 500, WHITE_A(200), 0, 0, al); ty += text_line_height(28) + 14;
   float sw = 40 + text_width(stt, 26, 700, 0), sx = rtl ? tx - sw : tx; gfx_rrect(sx, ty, sw, sh, sh / 2, av ? ACC : WHITE_A(24)); text_draw(stt, sx + 20, ty + sh / 2 - text_line_height(26) / 2.0f, 26, 700, av ? ACC_FG : WHITE_A(230), 0, 0, ALIGN_LEFT);
   { const char *wl = T("What\xe2\x80\x99s new"); float ww = 40 + 26 + 10 + text_width(wl, 26, 700, 0), wx = rtl ? sx - 14 - ww : sx + sw + 14; int f = wnBtn; /* the version's page again */
     if (f) { lglass_accent(wx, ty, ww, sh, sh / 2, 1); } else { gfx_rrect(wx, ty, ww, sh, sh / 2, WHITE_A(14)); gfx_ring(wx, ty, ww, sh, sh / 2, 1, WHITE_A(46)); }
     icon_draw("g_spark", wx + 18, ty + sh / 2 - 13, 26, f ? ACC_FG : ACC2); text_draw(wl, wx + 18 + 26 + 10, ty + sh / 2 - text_line_height(26) / 2.0f, 26, 700, f ? ACC_FG : WHITE_A(240), 0, 0, ALIGN_LEFT);
     hit_add(wx, ty, ww, sh, wn_focus, wn_act, 0, 0); }
+  { char la[96], lb[96]; lic_read(la, lb, sizeof la); ty += sh + 14;
+    text_draw(la, tx, ty, 24, 500, WHITE_A(200), 0, 0, al); ty += text_line_height(24) + 8;
+    text_draw(lb, tx, ty, 24, 500, WHITE_A(200), 0, 0, al); }
   int n = update_note_count(); if (!n) return;
   float ny = y + 28 + about_hd() + 22; gfx_rect(x + 30, ny, w - 60, 1, WHITE_A(20)); ny += 20;
   text_draw(T1("What’s new in {v}", "v", av), rtl ? x + w - 30 : x + 30, ny, 26, 600, WHITE_A(230), 0, w - 60, al); ny += text_line_height(26) + 12;

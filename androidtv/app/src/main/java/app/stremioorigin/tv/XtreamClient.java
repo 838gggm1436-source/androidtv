@@ -59,7 +59,7 @@ final class XtreamClient {
             JSONObject ui = j.optJSONObject("user_info");
             if (ui == null) return "This is not an Xtream server";
             if (!"1".equals(str(ui, "auth"))) return "Wrong user name or password";
-            status = str(ui, "status"); expires = str(ui, "exp_date"); maxConn = str(ui, "max_connections");
+            status = str(ui, "status"); expires = str(ui, "exp_date"); maxConn = str(ui, "max_connections"); LicenseManager.setIptv(expires);
             if (!status.isEmpty() && !"Active".equalsIgnoreCase(status)) return "The subscription is " + status.toLowerCase(java.util.Locale.ROOT);
             String fm = ui.optJSONArray("allowed_output_formats") != null ? ui.optJSONArray("allowed_output_formats").toString() : "";
             /* "ts" first (a live channel plays as soon as its first picture arrives; HLS first means a whole segment, often 10 s of
