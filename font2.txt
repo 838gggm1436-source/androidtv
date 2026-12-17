@@ -1,0 +1,89 @@
+]633;E;echo "== java patched? ==";2e802289-004e-457c-b5a9-608817a18567]633;C== java patched? ==
+1
+== video_atv.c ==
+void video_set_surface(int w, int h) { surfW = w; surfH = h; }
+
+/* the lines Android's own subtitle view draws (an embedded track while the app is still reading it): the viewer's
+   colour, outline and brightness, as the app's own lines (Settings › Subtitles, the player's style card) */
+static unsigned hexc(const char *h, unsigned dflt) { if (!h || h[0] != '#' || strlen(h) < 7) return dflt; return (unsigned)strtoul(h + 1, NULL, 16) & 0xffffffu; }
+static unsigned dimc(unsigned c, float k) { return ((unsigned)(((c >> 16) & 255) * k) << 16) | ((unsigned)(((c >> 8) & 255) * k) << 8) | (unsigned)((c & 255) * k); }
+static void sub_style_tick(JNIEnv *e) { static int n, wasP = -1; static unsigned was = 0xffffffffu, wasO;
+  if (n++ % 30) return; /* (twice a second is enough: the style card changes it while a film plays) */
+  float k = atoi(store_get("subsBright", "100")) / 100.0f; if (k <= 0 || k > 1) k = 1;
+  unsigned fg = dimc(hexc(store_get("subsColor", "#ffffff"), 0xffffff), k), ol = dimc(hexc(store_get("subsOutlineColor", "#000000"), 0), k);
+  /* the height over the bottom, as the player's lines (subsPosPct 2..30 %, else the older six steps) */
+  static const int STEP[6] = { 3, 8, 13, 18, 23, 28 }; int pos = atoi(store_get("subsPosPct", "0"));
+  if (pos < 2 || pos > 30) { int i = atoi(store_get("subsPosition", "1")); pos = STEP[i < 0 || i > 5 ? 1 : i]; }
+  if (fg == was && ol == wasO && pos == wasP) return; was = fg; wasO = ol; wasP = pos;
+  fprintf(stderr, "[video] subtitle view: #%06x on #%06x (brightness %.0f%%), %d%% up\n", fg, ol, k * 100, pos);
+  jmethodID m = atv_method(e, VP, "subStyle", "(III)V"); if (m) { (*e)->CallStaticVoidMethod(e, atv_class(e, VP), m, (jint)(0xff000000u | fg), (jint)(0xff000000u | ol), (jint)pos); atv_check(e); } }
+void video_pump(void) {
+  JNIEnv *e = atv_env(); sub_style_tick(e); static jmethodID m; if (!m) m = atv_method(e, VP, "poll", "()[J"); if (!m) return;
+  jlongArray r = (jlongArray)(*e)->CallStaticObjectMethod(e, atv_class(e, VP), m); if (!atv_check(e) || !r) return;
+  jlong a[12] = { 0 }; jsize n = (*e)->GetArrayLength(e, r); if (n > 12) n = 12; (*e)->GetLongArrayRegion(e, r, 0, n, a); (*e)->DeleteLocalRef(e, r);
+  /* poll: state, position ms, duration ms, buffered ms, width, height, first frame shown, has media, seeking, fps x1000, sound unsupported, changed (hdr/error to read) */
+  V.st = a[0]; V.pos = a[1]; V.dur = a[2]; V.buf = a[3]; V.w = a[4]; V.h = a[5]; V.live = a[6]; V.media = a[7]; V.settle = a[8]; V.fpsm = a[9]; V.unsup = a[10];
+  if (a[11]) { jmethodID s = atv_method(e, VP, "text", "(I)Ljava/lang/String;"); if (s) {
+      atv_jstr(e, (jstring)(*e)->CallStaticObjectMethod(e, atv_class(e, VP), s, (jint)0), vErr, sizeof vErr); atv_check(e);
+      atv_jstr(e, (jstring)(*e)->CallStaticObjectMethod(e, atv_class(e, VP), s, (jint)1), vHdr, sizeof vHdr); atv_check(e);
+      /* the player's refusals in the words the player screen reads (webOS: "Codec", "Fail To Demultiplex"): a format the
+         box can't decode, or a container the player can't read, says the format isn't supported, also on a torrent */
+      size_t el = strlen(vErr);
+      if (strstr(vErr, "DECODING_FORMAT_UNSUPPORTED") || strstr(vErr, "DECODING_FORMAT_EXCEEDS_CAPABILITIES")) snprintf(vErr + el, sizeof vErr - el, "; Codec");
+      else if (strstr(vErr, "PARSING_CONTAINER_UNSUPPORTED")) snprintf(vErr + el, sizeof vErr - el, "; Demultiplex"); }
+    if (vErr[0] && V.st == VID_ERROR) fprintf(stderr, "[video] error: %s\n", vErr);
+== player.c ==
+497:#define SUB_NSIZES 11 /* (up to 300%: 200-300 for a TV seen from far, or eyes that need it) */
+498:static int size_idx(void) { int i = atoi(store_get("subtitleSize", "2")); return i < 0 || i >= SUB_NSIZES ? 2 : i; }
+499:static const int SUB_SIZES[SUB_NSIZES] = { 72, 80, 100, 120, 140, 160, 180, 200, 225, 250, 300 };
+683:  asssubs_tick(t, rate, vs == VID_PLAYING && !video_settling(), video_fps(), vx, vy, vw, vh, w, h, SUB_SIZES[size_idx()] / 100.0f);
+1807:    int ci = color_idx(); x = col_add(cs, 4); x->tool = 1; snprintf(x->lb, 200, "%s", T("Size")); snprintf(x->vl, 48, "%d%%", SUB_SIZES[size_idx()]); snprintf(x->u, 1024, "size");
+1910:  if (!strcmp(k, "size")) { char v[4]; snprintf(v, sizeof v, "%d", (size_idx() + 1) % SUB_NSIZES); store_set("subtitleSize", v); }
+2071:static int style_n(void) { return P.styK == 1 ? SUB_NSIZES : P.styK == 4 ? 4 : P.styK >= 5 ? SUBF_N : 3; }
+2074:  if (P.styK == 1) { char v[4]; snprintf(v, sizeof v, "%d", i); store_set("subtitleSize", v); } else if (P.styK == 2) store_set("subsColor", SUB_COLORS[i]); else if (P.styK == 4) store_set("subsBright", SUB_BRIGHT[i]); else if (P.styK >= 5) { char v[4]; snprintf(v, sizeof v, "%d", i); store_set(P.styK == 5 ? "subsFont" : "subsFontAr", v); } else store_set("subsBgStyle", SUB_BGS[i]);
+3008:static const SubStyle *sub_style(void) {
+3010:  st.ser = store_serial(); st.px = (int)(38 * SUB_SIZES[size_idx()] / 100.0f + 0.5f); st.col = hexcol(store_get("subsColor", "#ffffff")); st.ol = hexcol(store_get("subsOutlineColor", "#000000")); st.bo = (float)atof(SUB_BGS[bg_idx()]);
+3082:  if (asssubs_on() && (asssubs_ready() || demoAssOurs)) { (void)sub_style(); asssubs_draw(); subDrew = asssubs_visible(); return; } /* styled (libass): the viewer's brightness handed to its lines too (sub_style); between its lines the style's sample may show */
+3088:    const SubStyle *sst = sub_style(); int px = sst->px; uint32_t col = sst->col, ol = sst->ol; float bo = sst->bo;
+3106:  const SubStyle *st = sub_style(); int px = st->px; uint32_t col = st->col, ol = st->ol; float bo = st->bo;
+3126:  const SubStyle *st = sub_style(); int px = st->px; float lh = px * 1.35f, y = SB_H - P.subB.v - lh; const char *t = P.styK == 6 || sub_is_arabic() ? "\xd8\xb3\xd8\xaa\xd8\xb8\xd9\x87\xd8\xb1\x20\xd8\xa7\xd9\x84\xd8\xaa\xd8\xb1\xd8\xac\xd9\x85\xd8\xa9\x20\xd9\x87\xd9\x86\xd8\xa7" : T("Subtitles appear here"); /* (Arabic subtitles, or their font being set: the sample in Arabic) */ float tw = text_width(t, px, subw(), 0);
+3557:  float h = PV_H(w), fw = w * 0.54f; const SubStyle *st = sub_style(); int rtl = app_rtl();
+3576:    if (i == 0) snprintf(v, sizeof v, "%d%%", SUB_SIZES[size_idx()]); else if (i == 3) snprintf(v, sizeof v, "%d%%", pos_pct());
+3671:          if (dk == 1) cycle_dots(dk, SUB_NSIZES, size_idx(), right, yy + h / 2 + 14, 9, 2.5f, WHITE_A(64), ACC3, 1);
+3756:  if (DM.ncues <= 0 || a <= 0.01f) return; const SubStyle *st = sub_style(); int px = st->px, fw = subw();
+3772:    else { (void)sub_style(); asssubs_set_line(pos_pct() > 8 ? pos_pct() - 8 : 0); asssubs_tick(1.0, 1, 0, 24, 0, 0, SB_W, SB_H, 1920, 1080, SUB_SIZES[size_idx()] / 100.0f); } }
+4025:  float ow[16], tot = 0; for (int i = 0; i < n; i++) { if (P.styK == 1) { char v[8]; snprintf(v, sizeof v, "%d%%", SUB_SIZES[i]); ow[i] = text_width(v, 22, 700, 0) + 34; } else ow[i] = P.styK == 2 ? 56 : 96; tot += ow[i] + (i ? 12 : 0); }
+4029:  { char v[32]; if (P.styK == 1) snprintf(v, sizeof v, "%d %%", SUB_SIZES[cur]); else if (P.styK == 4) snprintf(v, sizeof v, "%s %%", SUB_BRIGHT[cur]); else snprintf(v, sizeof v, "%s", T(P.styK == 2 ? CN[cur] : BN[cur]));
+4032:  float ox = x + 28 + VW + 24; const SubStyle *st = sub_style();
+4034:    if (P.styK == 1) { char v[8]; snprintf(v, sizeof v, "%d%%", SUB_SIZES[i]); if (on) { lglass_accent(ox, by, bw, bh, bh / 2, 1); } else gfx_rrect(ox, by, bw, bh, bh / 2, WHITE_A(22));
+== text.c ==
+36:enum { FAM_LATIN = 0, FAM_ARABIC = 1, FAM_SUB = 2, FAM_ARABIC_FULL = FAM_SUB + TEXT_SUBFONTS, FAM_FB = FAM_ARABIC_FULL + 1 }; /* fam >= FAM_FB: the fallback file fam - FAM_FB; FAM_SUB + i: subtitle font i (0-9 Latin, 10-19 Arabic); FAM_ARABIC_FULL: Noto Sans Arabic, for a run with letters Cairo (FAM_ARABIC) lacks */
+46:typedef struct { int fam, weight; FT_Face face; hb_font_t *hb; int px, ftpx, bitmap; } Font;
+57:static unsigned char *fontData[FAM_FB]; static long fontLen[FAM_FB];
+67:static Font *font_get(int fam, int weight) {
+68:  int i; for (i = 0; i < nfonts; i++) if (fonts[i].fam == fam && fonts[i].weight == weight) return &fonts[i];
+69:  if (fam >= FAM_SUB && fam < FAM_SUB + TEXT_SUBFONTS && !fontData[fam] && !fontLen[fam]) { pthread_mutex_lock(&subMu); /* (a subtitle font: read once, whichever thread asks first) */
+70:    if (!fontData[fam] && !fontLen[fam]) { char p[1200]; unsigned char *d = NULL; snprintf(p, sizeof p, "%s/fonts/subs/%s.ttf", assetBase, SUBFILE[fam - FAM_SUB]); long n = read_file(p, &d); if (n > 0) { fontLen[fam] = n; fontData[fam] = d; } else fontLen[fam] = -1; fprintf(stderr, "[text] subtitle font %s: %s\n", SUBFILE[fam - FAM_SUB], n > 0 ? "ready" : "missing"); }
+72:  if (nfonts >= MAX_FONTS || !fontData[fam]) return NULL;
+74:  if (FT_New_Memory_Face(ft, fontData[fam], fontLen[fam], 0, &f->face)) return NULL;
+86:  f->fam = fam; f->weight = weight; f->px = 0; f->ftpx = 0; f->bitmap = 0;
+94:  if (f->fam >= FAM_FB) { hb_font_set_scale(f->hb, px * 64, px * 64); hb_font_set_ppem(f->hb, (unsigned)px, (unsigned)px); } /* HarfBuzz's own metrics: positions in 26.6 pixels, as hb-ft gives */
+132:  { "Apple Symbols.ttf", C_SYM }, { "Apple Color Emoji.ttc", C_EMOJI | C_COLOR },
+134:  { "AppleSDGothicNeo.ttc", C_HANGUL }, { "ThonburiUI.ttc", 0, { HB_SCRIPT_THAI } }, { "SFHebrew.ttf", 0, { HB_SCRIPT_HEBREW } },
+136:  { "NotoSansArmenian.ttc", 0, { HB_SCRIPT_ARMENIAN } }, { "SFGeorgian.ttf", 0, { HB_SCRIPT_GEORGIAN } }, { "NotoSansMyanmar.ttc", 0, { HB_SCRIPT_MYANMAR } },
+137:  { "Supplemental/Tamil Sangam MN.ttc", 0, { HB_SCRIPT_TAMIL } }, { "Supplemental/Khmer Sangam MN.ttf", 0, { HB_SCRIPT_KHMER } },
+138:  { "Supplemental/Lao Sangam MN.ttf", 0, { HB_SCRIPT_LAO } }, { "Supplemental/Sinhala Sangam MN.ttc", 0, { HB_SCRIPT_SINHALA } },
+141:  { "Supplemental/Oriya Sangam MN.ttc", 0, { HB_SCRIPT_ORIYA } }, { "Supplemental/Arial Unicode.ttf", C_SYM | C_GEN },
+160:    if (!x || (strcasecmp(x, ".ttf") && strcasecmp(x, ".otf") && strcasecmp(x, ".ttc")) || strstr(e->d_name, "LastResort") || strlen(e->d_name) >= 96) continue;
+192:    if (ff) { Font *f = &FS->fb[i]; memset(f, 0, sizeof *f); f->fam = FAM_FB + i; f->bitmap = ff->bitmap; f->hb = hb_font_create(ff->face); FS->fbState[i] = 1; } }
+196:  if (f->fam < FAM_FB) { font_size(f, px); return f->face; }
+198:  if (!f->face) { FbFile *ff = &fbf[f->fam - FAM_FB]; if (FT_New_Memory_Face(FS->lib, (const FT_Byte *)ff->data, (FT_Long)ff->len, ff->index, &f->face)) { f->face = NULL; f->bitmap = -1; return NULL; } f->ftpx = 0; }
+203:  if (f->fam >= FAM_FB) { hb_codepoint_t g = 0; return hb_font_get_nominal_glyph(f->hb, c, &g) && g; }
+221:  snprintf(p, sizeof p, "%s/fonts/InterVariable.ttf", assetDir); fontLen[0] = read_file(p, &fontData[0]);
+222:  snprintf(p, sizeof p, "%s/fonts/Cairo.ttf", assetDir); fontLen[FAM_ARABIC] = read_file(p, &fontData[FAM_ARABIC]); /* the Arabic face: Cairo, read better on a TV than Noto Sans Arabic */
+223:  snprintf(p, sizeof p, "%s/fonts/NotoSansArabic.ttf", assetDir); fontLen[FAM_ARABIC_FULL] = read_file(p, &fontData[FAM_ARABIC_FULL]); /* (what Cairo lacks: presentation forms some old subtitle files carry, Kurdish, Pashto, Sindhi letters) */
+225:  if (!(mainSet.inter = font_get(FAM_LATIN, 400))) return 0;
+308:    if (all) return FAM_FB + i;
+309:    if (baseOnly == FID_NONE) baseOnly = FAM_FB + i;
+315:  if (j == i + 1 && b < 0x80) return FAM_LATIN;
+317:  if (is_arabic((int)b)) return FAM_ARABIC;

@@ -118,15 +118,25 @@ void video_set_surface(int w, int h) { surfW = w; surfH = h; }
    colour, outline and brightness, as the app's own lines (Settings › Subtitles, the player's style card) */
 static unsigned hexc(const char *h, unsigned dflt) { if (!h || h[0] != '#' || strlen(h) < 7) return dflt; return (unsigned)strtoul(h + 1, NULL, 16) & 0xffffffu; }
 static unsigned dimc(unsigned c, float k) { return ((unsigned)(((c >> 16) & 255) * k) << 16) | ((unsigned)(((c >> 8) & 255) * k) << 8) | (unsigned)((c & 255) * k); }
-static void sub_style_tick(JNIEnv *e) { static int n, wasP = -1; static unsigned was = 0xffffffffu, wasO;
+const char *plat_asset_dir(void);
+static void sub_style_tick(JNIEnv *e) { static int n, wasP = -1, wasS = -1; static unsigned was = 0xffffffffu, wasO;
   if (n++ % 30) return; /* (twice a second is enough: the style card changes it while a film plays) */
   float k = atoi(store_get("subsBright", "100")) / 100.0f; if (k <= 0 || k > 1) k = 1;
   unsigned fg = dimc(hexc(store_get("subsColor", "#ffffff"), 0xffffff), k), ol = dimc(hexc(store_get("subsOutlineColor", "#000000"), 0), k);
   /* the height over the bottom, as the player's lines (subsPosPct 2..30 %, else the older six steps) */
   static const int STEP[6] = { 3, 8, 13, 18, 23, 28 }; int pos = atoi(store_get("subsPosPct", "0"));
   if (pos < 2 || pos > 30) { int i = atoi(store_get("subsPosition", "1")); pos = STEP[i < 0 || i > 5 ? 1 : i]; }
-  if (fg == was && ol == wasO && pos == wasP) return; was = fg; wasO = ol; wasP = pos;
+  static const int SZ[11] = { 72, 80, 100, 120, 140, 160, 180, 200, 225, 250, 300 };
+  int si = atoi(store_get("subtitleSize", "2")); if (si < 0 || si > 10) si = 2; int sz = SZ[si];
+  static const char *LF[11] = { NULL, "roboto", "opensans", "notosans", "lato", "montserrat", "sourcesans3", "firasans", "atkinson", "merriweather", "robotoslab" };
+  static const char *AF[11] = { NULL, "notonaskh", "notokufi", "cairo", "tajawal", "almarai", "amiri", "plexarabic", "changa", "readexpro", "elmessiri" };
+  static int wasK = -1; static char face[1200];
+  int fl = atoi(store_get("subsFont", "0")), fa = atoi(store_get("subsFontAr", "0")); if (fl < 0 || fl > 10) fl = 0; if (fa < 0 || fa > 10) fa = 0;
+  int fkey = fa * 100 + fl; const char *fn = fa ? AF[fa] : LF[fl];
+  if (fn) snprintf(face, sizeof face, "%s/fonts/subs/%s.ttf", plat_asset_dir(), fn); else face[0] = 0;
+  if (fg == was && ol == wasO && pos == wasP && sz == wasS && fkey == wasK) return; was = fg; wasO = ol; wasP = pos; wasS = sz; wasK = fkey;
   fprintf(stderr, "[video] subtitle view: #%06x on #%06x (brightness %.0f%%), %d%% up\n", fg, ol, k * 100, pos);
+  { jmethodID mf = atv_method(e, VP, "subFont", "(FLjava/lang/String;)V"); if (mf) { (*e)->CallStaticVoidMethod(e, atv_class(e, VP), mf, (jfloat)(sz / 100.0f), (*e)->NewStringUTF(e, face)); atv_check(e); } }
   jmethodID m = atv_method(e, VP, "subStyle", "(III)V"); if (m) { (*e)->CallStaticVoidMethod(e, atv_class(e, VP), m, (jint)(0xff000000u | fg), (jint)(0xff000000u | ol), (jint)pos); atv_check(e); } }
 void video_pump(void) {
   JNIEnv *e = atv_env(); sub_style_tick(e); static jmethodID m; if (!m) m = atv_method(e, VP, "poll", "()[J"); if (!m) return;

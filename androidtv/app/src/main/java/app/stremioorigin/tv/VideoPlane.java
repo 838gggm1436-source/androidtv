@@ -47,6 +47,7 @@ public final class VideoPlane {
     private static FrameLayout box;      /* clips the picture to its window (a crop shows part of a larger picture) */
     private static SurfaceView view;
     private static SubtitleView subs;
+    private static float subScale = 1f; private static android.graphics.Typeface subFace = null;
     private static final Handler ui = new Handler(Looper.getMainLooper());
     /* for the native side: 0 idle, 1 loading, 2 playing, 3 paused, 4 buffering, 5 ended, 6 error (VidState) */
     private static volatile long state, pos, dur, buf, vw, vh, firstFrame, hasMedia, seeking, fpsm, unsup, changed;
@@ -71,8 +72,15 @@ public final class VideoPlane {
     private static int subFg = android.graphics.Color.WHITE, subEdge = android.graphics.Color.BLACK;
     private static androidx.media3.ui.CaptionStyleCompat subStyleOf(int fg, int edge) {
         return new androidx.media3.ui.CaptionStyleCompat(fg, android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT,
-            androidx.media3.ui.CaptionStyleCompat.EDGE_TYPE_OUTLINE, edge, null); }
+            androidx.media3.ui.CaptionStyleCompat.EDGE_TYPE_OUTLINE, edge, subFace); }
     private static float subUp = 0.09f;   /* the lines' height over the bottom (the viewer's Position) */
+    public static void subFont(final float scale, final String face) { run(() -> {
+        subScale = scale > 0 ? scale : 1f;
+        try { if (face == null || face.isEmpty()) subFace = null;
+              else if (face.startsWith("/") && new java.io.File(face).exists()) subFace = android.graphics.Typeface.createFromFile(face);
+              else subFace = android.graphics.Typeface.create(face, android.graphics.Typeface.NORMAL);
+        } catch (Throwable t) { subFace = null; }
+        if (subs != null) { subs.setStyle(subStyleOf(subFg, subEdge)); subs.setFractionalTextSize(0.0533f * 1.2f * subScale); } }); }
     public static void subStyle(final int fg, final int edge, final int posPct) { run(() -> { subFg = fg; subEdge = edge; subUp = posPct / 100f;
         if (subs != null) { subs.setStyle(subStyleOf(fg, edge)); subs.setBottomPaddingFraction(subUp); } }); }
 
@@ -94,7 +102,7 @@ public final class VideoPlane {
         root.addView(box, 0, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));   /* under SDL's surface */
         subs = new SubtitleView(a);   /* (only while the app is still reading a track itself) drawn like the app's own lines: white, outlined, no box */
         subs.setStyle(subStyleOf(subFg, subEdge));
-        subs.setApplyEmbeddedStyles(false); subs.setApplyEmbeddedFontSizes(false); subs.setFractionalTextSize(0.0533f * 1.2f); subs.setBottomPaddingFraction(subUp);
+        subs.setApplyEmbeddedStyles(false); subs.setApplyEmbeddedFontSizes(false); subs.setFractionalTextSize(0.0533f * 1.2f * subScale); subs.setBottomPaddingFraction(subUp);
         subs.setVisibility(android.view.View.INVISIBLE);   /* (shown only while it has lines: see cues()) */
         root.addView(subs, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         root.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> applyPlace());

@@ -1,0 +1,54 @@
+]633;E;echo "== subs folder ==";9656fdfc-1406-4cea-b7db-3b141f30095f]633;C== subs folder ==
+total 3848
+drwxrwxrwx+ 2 codespace root   4096 Dec 16 12:28 .
+drwxrwxrwx+ 3 codespace root   4096 Dec 16 12:28 ..
+-rw-rw-rw-  1 codespace root   4551 Dec 16 12:28 LICENSE-OFL.txt
+-rw-rw-rw-  1 codespace root 152188 Dec 16 12:28 almarai.ttf
+-rw-rw-rw-  1 codespace root 368616 Dec 16 12:28 amiri.ttf
+-rw-rw-rw-  1 codespace root  53416 Dec 16 12:28 atkinson.ttf
+-rw-rw-rw-  1 codespace root  91724 Dec 16 12:28 cairo.ttf
+-rw-rw-rw-  1 codespace root  64956 Dec 16 12:28 changa.ttf
+-rw-rw-rw-  1 codespace root  84268 Dec 16 12:28 elmessiri.ttf
+-rw-rw-rw-  1 codespace root 334332 Dec 16 12:28 firasans.ttf
+-rw-rw-rw-  1 codespace root  70576 Dec 16 12:28 lato.ttf
+-rw-rw-rw-  1 codespace root 586020 Dec 16 12:28 merriweather.ttf
+-rw-rw-rw-  1 codespace root 180584 Dec 16 12:28 montserrat.ttf
+-rw-rw-rw-  1 codespace root 178760 Dec 16 12:28 notokufi.ttf
+-rw-rw-rw-  1 codespace root 197852 Dec 16 12:28 notonaskh.ttf
+-rw-rw-rw-  1 codespace root 558412 Dec 16 12:28 notosans.ttf
+-rw-rw-rw-  1 codespace root 122060 Dec 16 12:28 opensans.ttf
+-rw-rw-rw-  1 codespace root 227276 Dec 16 12:28 plexarabic.ttf
+-rw-rw-rw-  1 codespace root  92448 Dec 16 12:28 readexpro.ttf
+-rw-rw-rw-  1 codespace root 124288 Dec 16 12:28 roboto.ttf
+-rw-rw-rw-  1 codespace root 102384 Dec 16 12:28 robotoslab.ttf
+-rw-rw-rw-  1 codespace root 234680 Dec 16 12:28 sourcesans3.ttf
+-rw-rw-rw-  1 codespace root  55520 Dec 16 12:28 tajawal.ttf
+== SUBF defs ==
+src/screens/pstudio.c:71:  if (!strcmp(key, "subsFont") || !strcmp(key, "subsFontAr")) { static char fv[SUBF_N][4]; int ar = key[8] != 0; if (!fv[0][0]) for (int i = 0; i < SUBF_N; i++) snprintf(fv[i], 4, "%d", i);
+src/screens/pstudio.c:72:    for (int i = 0; i < SUBF_N; i++) { c->v[i] = fv[i]; c->lb[i] = ar ? SUBF_AR[i] : SUBF_LAT[i]; } c->n = SUBF_N; c->raw = 2; c->def = "0"; return; }
+src/screens/pstudio.c:76:static int font_wt(const char *key, int i, int w) { if (!strcmp(key, "subsFont")) return text_sub_weight(w, i, 0); if (!strcmp(key, "subsFontAr")) return text_sub_weight(w, 0, i); return w; } /* a font's name in that font */
+src/screens/player.c:1808:    { int fl = subfont_lat(), fa = subfont_ar(); x = col_add(cs, 4); x->tool = 1; snprintf(x->lb, 200, "%s", T("Font")); snprintf(x->vl, 48, "%s", fl ? SUBF_LAT[fl] : T("Default")); x->vwt = text_sub_weight(700, fl, 0); snprintf(x->u, 1024, "font");
+src/screens/player.c:1809:      if (sub_is_arabic()) { x = col_add(cs, 4); x->tool = 1; snprintf(x->lb, 200, "%s", T("Arabic font")); snprintf(x->vl, 48, "%s  \xd9\x85\xd8\xb1\xd8\xad\xd8\xa8\xd8\xa7", fa ? SUBF_AR[fa] : T("Default")); x->vwt = text_sub_weight(700, 0, fa); snprintf(x->u, 1024, "fontar"); } } /* (the Arabic font only while Arabic subtitles are on) */ /* (each in its own font; the Arabic one with a sample beside its name) */
+src/screens/player.c:2071:static int style_n(void) { return P.styK == 1 ? SUB_NSIZES : P.styK == 4 ? 4 : P.styK >= 5 ? SUBF_N : 3; }
+src/screens/player.c:4004:  int ar = P.styK == 6, n = SUBF_N, cur = style_idx(); const float h = 120, VW = 330, B = 76, CW = 104; static TMemo dW; const char *dn = T("Done"); float dw = tm_width(&dW, dn, 26, 700, 0) + 64;
+src/screens/player.c:4009:  { const char *nm = cur ? (ar ? SUBF_AR[cur] : SUBF_LAT[cur]) : T("Default"); float e = (float)((now_() - P.posAt) / 0.22); e = e < 0 ? 0 : e > 1 ? 1 : e; float lift = 6 * (1 - ease_apply(EASE_OUT, e)), vx = x + 28;
+src/screens/player.c:4010:    char nb[96]; snprintf(nb, sizeof nb, ar ? "%s  \xd9\x85\xd8\xb1\xd8\xad\xd8\xa8\xd8\xa7" : "%s", nm); text_draw(nb, vx + VW / 2, cy - 30 - lift, 32, text_sub_weight(600, ar ? 0 : cur, ar ? cur : 0), WHITE_A(255), 0, VW, ALIGN_CENTER); text_draw(T(ar ? "Arabic subtitle font" : "Subtitle font"), vx + VW / 2, cy + 18, 20, 600, WHITE_A(160), 0.3f, VW, ALIGN_CENTER); }
+src/screens/player.c:4012:  for (int k = 0; k < 5; k++) { int i = lo + k, on = i == cur; float bh = 58, by = cy - bh / 2; int fw = text_sub_weight(600, ar ? 0 : i, ar ? i : 0);
+src/screens/settings.c:363:static int font_wt(const Setting *o, const char *v, int w) { if (!strcmp(o->k, "subsFont")) return text_sub_weight(w, atoi(v), 0); if (!strcmp(o->k, "subsFontAr")) return text_sub_weight(w, 0, atoi(v)); return w; } /* a font's own name drawn in it */
+src/ui/subfonts.h:5:#define SUBF_N 11
+src/ui/subfonts.h:6:extern const char *const SUBF_LAT[SUBF_N], *const SUBF_AR[SUBF_N]; /* [0] "Default" (translated where shown) */
+src/ui/subfonts.c:6:const char *const SUBF_LAT[SUBF_N] = { "Default", "Roboto", "Open Sans", "Noto Sans", "Lato", "Montserrat", "Source Sans 3", "Fira Sans", "Atkinson Hyperlegible", "Merriweather", "Roboto Slab" };
+src/ui/subfonts.c:7:const char *const SUBF_AR[SUBF_N] = { "Default", "Noto Naskh", "Noto Kufi", "Cairo", "Tajawal", "Almarai", "Amiri", "IBM Plex Arabic", "Changa", "Readex Pro", "El Messiri" };
+src/ui/subfonts.c:8:static int pick(const char *k) { int i = atoi(store_get(k, "0")); return i < 0 || i >= SUBF_N ? 0 : i; }
+src/ui/subfonts.c:11:int subfont_w(int weight) { return text_sub_weight(weight, subfont_lat(), subfont_ar()); }
+src/ui/text.c:37:/* the subtitle fonts (assets/fonts/subs, one weight each), read on first use; a weight carries the choice: bits 12-16
+src/ui/text.c:38:   the Latin one (1-10, 0 none), bits 17-21 the Arabic one (text_sub_weight) */
+src/ui/text.c:42:int text_sub_weight(int weight, int latin, int arabic) { if (latin < 0 || latin > 10) latin = 0; if (arabic < 0 || arabic > 10) arabic = 0; return (weight & 0xfff) | latin << 12 | arabic << 17; }
+src/ui/text.c:70:    if (!fontData[fam] && !fontLen[fam]) { char p[1200]; unsigned char *d = NULL; snprintf(p, sizeof p, "%s/fonts/subs/%s.ttf", assetBase, SUBFILE[fam - FAM_SUB]); long n = read_file(p, &d); if (n > 0) { fontLen[fam] = n; fontData[fam] = d; } else fontLen[fam] = -1; fprintf(stderr, "[text] subtitle font %s: %s\n", SUBFILE[fam - FAM_SUB], n > 0 ? "ready" : "missing"); }
+src/ui/text.h:34:int  text_sub_weight(int weight, int latin, int arabic);
+== assetDir on android ==
+src/platform/androidtv/plat_atv.c:33:static char assetDir[1024], dataDir[1024], devName[200], lastExit[160];
+src/platform/androidtv/plat_atv.c:181:  snprintf(assetDir, sizeof assetDir, "%s/assets", files); snprintf(dataDir, sizeof dataDir, "%s/data", files);
+src/platform/androidtv/plat_atv.c:206:  fprintf(stderr, "[start] %s, assets %s, data %s\n", devName, assetDir, dataDir);
+src/platform/androidtv/plat_atv.c:211:const char *plat_asset_dir(void) { return assetDir; }
+== settings font opts ==
