@@ -195,9 +195,9 @@ static void handle(int fd) {
   const char *rest = NULL;
   if (!strncmp(target, "/t/", 3) && strlen(target) >= 19 && !strncmp(target + 3, tok, 16)) {
     rest = target + 19;
-    if (*rest && strcmp(rest, "/q") && strcmp(rest, "/p") && strcmp(rest, "/tmdb") && strcmp(rest, "/tmdb/set") && strcmp(rest, "/trakt") && strcmp(rest, "/trakt/set") && strcmp(rest, "/ts") && strcmp(rest, "/ts/set") && strcmp(rest, "/note") && strcmp(rest, "/note/set")) rest = NULL; }
+    if (*rest && strcmp(rest, "/q") && strcmp(rest, "/p") && strcmp(rest, "/tmdb") && strcmp(rest, "/tmdb/set") && strcmp(rest, "/trakt") && strcmp(rest, "/trakt/set") && strcmp(rest, "/ts") && strcmp(rest, "/ts/set") && strcmp(rest, "/note") && strcmp(rest, "/note/set") && strcmp(rest, "/log")) rest = NULL; }
   if (!rest) { if (!strncmp(target, "/t/", 3) || !strcmp(target, "/")) { Buf b = { 0 }; pthread_mutex_lock(&mu); stale_page(&b); pthread_mutex_unlock(&mu); reply(fd, 404, "Content-Type: text/html; charset=utf-8\r\n", b.p, b.n); free(b.p); } else reply(fd, 404, NULL, NULL, 0); return; }
-  if (strcmp(rest, "/q") && strcmp(rest, "/p") && strcmp(rest, "/tmdb/set") && strcmp(rest, "/trakt/set") && strcmp(rest, "/ts/set") && strcmp(rest, "/note/set")) { pthread_mutex_lock(&mu); hits++; pthread_mutex_unlock(&mu); } /* a code was opened */
+  if (strcmp(rest, "/q") && strcmp(rest, "/p") && strcmp(rest, "/tmdb/set") && strcmp(rest, "/trakt/set") && strcmp(rest, "/ts/set") && strcmp(rest, "/note/set") && strcmp(rest, "/log")) { pthread_mutex_lock(&mu); hits++; pthread_mutex_unlock(&mu); } /* a code was opened */
   if (!strcmp(rest, "/ts/set")) { char key[1024]; qparam(q, "key", key, sizeof key); pthread_mutex_lock(&mu); int (*fn)(const char *) = tsFn; pthread_mutex_unlock(&mu); reply(fd, fn && fn(key) ? 204 : 400, NULL, NULL, 0); return; }
   if (!strcmp(rest, "/tmdb/set") || !strcmp(rest, "/trakt/set")) {
     char key[1024]; qparam(q, "key", key, sizeof key);
@@ -214,6 +214,18 @@ static void handle(int fd) {
     char raw[4200], t[2100]; qparam(q, "text", raw, sizeof raw); clean_text(raw, t, sizeof t);
     pthread_mutex_lock(&mu); typed.seq++; snprintf(typed.text, sizeof typed.text, "%s", t); pthread_mutex_unlock(&mu);
     reply(fd, 204, NULL, NULL, 0); return; }
+  if (!strcmp(rest, "/log")) { /* debugging: the app's own log, only the subtitle / player lines, the last 100 KB */
+    extern const char *applog_file_path(void);
+    FILE *lf = fopen(applog_file_path(), "rb"); char *out = malloc(131072); size_t on = 0; out[0] = 0;
+    if (lf) { fseek(lf, 0, SEEK_END); long sz = ftell(lf); long from = sz > (2L << 20) ? sz - (2L << 20) : 0; fseek(lf, from, SEEK_SET);
+      char *buf = malloc((size_t)(sz - from) + 1); size_t g = fread(buf, 1, (size_t)(sz - from), lf); buf[g] = 0; fclose(lf);
+      for (char *ln = buf; ln && *ln; ) { char *nl = strchr(ln, '\n'); if (nl) *nl = 0;
+        if (strstr(ln, "[mkv]") || strstr(ln, "[subs]") || strstr(ln, "[player]") || strstr(ln, "[video]") || strstr(ln, "[net]")) { size_t l = strlen(ln); if (l > 400) l = 400;
+          if (on + l + 2 > 100000) { size_t cut = on / 2; char *nx = memchr(out + cut, '\n', on - cut); cut = nx ? (size_t)(nx - out) + 1 : cut; memmove(out, out + cut, on - cut); on -= cut; }
+          memcpy(out + on, ln, l); on += l; out[on++] = '\n'; }
+        ln = nl ? nl + 1 : NULL; }
+      free(buf); }
+    reply(fd, 200, "Content-Type: text/plain; charset=utf-8\r\n", out, on); free(out); return; }
   Buf b = { 0 };
   pthread_mutex_lock(&mu); if (!strcmp(rest, "/tmdb")) tmdb_page(&b); else if (!strcmp(rest, "/trakt")) trakt_page(&b); else if (!strcmp(rest, "/ts")) ts_page(&b); else if (!strcmp(rest, "/note")) note_page(&b); else search_page(&b); pthread_mutex_unlock(&mu);
   reply(fd, 200, "Content-Type: text/html; charset=utf-8\r\n", b.p, b.n); free(b.p);

@@ -81,7 +81,9 @@ public final class VideoPlane {
        (one full screen of composition for nothing: on a box drawing it in software, a large part of each frame) */
     private static void cues(java.util.List<androidx.media3.common.text.Cue> c) {
         if (subs == null) return; subs.setCues(c);
-        int v = c == null || c.isEmpty() ? android.view.View.INVISIBLE : android.view.View.VISIBLE; if (subs.getVisibility() != v) subs.setVisibility(v); }
+        int v = c == null || c.isEmpty() ? android.view.View.INVISIBLE : android.view.View.VISIBLE; if (subs.getVisibility() != v) { subs.setVisibility(v);
+            if (v == android.view.View.VISIBLE) { subs.requestLayout(); if (subs.getParent() != null) subs.getParent().requestTransparentRegion(subs); } }
+        subs.invalidate(); }
 
     private static void ensure() {
         MainActivity a = MainActivity.self; if (a == null || player != null) return;

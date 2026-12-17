@@ -507,3 +507,5 @@ int applog_share_start(void) {
 int applog_share_state(char *out, size_t cap) {
   pthread_mutex_lock(&mu); int st = SH.state; if (out) snprintf(out, cap, "%s", SH.out); pthread_mutex_unlock(&mu); return st;
 }
+
+const char *applog_file_path(void) { return filePath; }
