@@ -144,3 +144,47 @@ void qrcard_show_trakt(void (*onClose)(int hasKey, void *ud), void *ud) {
   o.onClose = trakt_closed;
   qrcard_show(&o); tk.cb = onClose; tk.ud = ud; tk.gen = trakt_generation();
 }
+
+/* IPTV account typed on the phone (the server thread saves it here; the main thread takes it when the card closes) */
+#include <pthread.h>
+static pthread_mutex_t ipMu = PTHREAD_MUTEX_INITIALIZER;
+static struct { char s[200], u[100], p[100]; unsigned gen; } ipv; static unsigned ipGen0;
+static int ip_save(const char *s, const char *u, const char *p) {
+  if (!s[0] || !u[0] || !p[0]) return 0;
+  pthread_mutex_lock(&ipMu); snprintf(ipv.s, sizeof ipv.s, "%s", s); snprintf(ipv.u, sizeof ipv.u, "%s", u); snprintf(ipv.p, sizeof ipv.p, "%s", p); ipv.gen++; pthread_mutex_unlock(&ipMu); return 1; }
+static int ip_check(void *ud) { (void)ud; pthread_mutex_lock(&ipMu); int r = ipv.gen != ipGen0; pthread_mutex_unlock(&ipMu); return r; }
+int qrcard_iptv_result(char *s, size_t sc, char *u, size_t uc, char *p, size_t pc) {
+  pthread_mutex_lock(&ipMu); int ok = ipv.gen != ipGen0;
+  if (ok) { snprintf(s, sc, "%s", ipv.s); snprintf(u, uc, "%s", ipv.u); snprintf(p, pc, "%s", ipv.p); }
+  pthread_mutex_unlock(&ipMu); return ok; }
+void qrcard_show_iptv(void (*onClose)(void *ud), void *ud) {
+  httpd_set_iptv_handler(ip_save);
+  char url[600]; httpd_url("/iptv", url, sizeof url);
+  pthread_mutex_lock(&ipMu); ipGen0 = ipv.gen; pthread_mutex_unlock(&ipMu);
+  QrCardOpts o; memset(&o, 0, sizeof o);
+  o.title = T("Type on your phone"); o.sub = T("Scan with your phone's camera, then type there"); o.url = url;
+  o.check = ip_check; o.doneTitle = T("Saved"); o.doneSub = NULL; o.doneHold = 1.2f; o.onClose = onClose; o.ud = ud;
+  qrcard_show(&o); }
+
+/* the commentary list typed on the phone: its address and its token (the token goes on the address as ?token=...) */
+#include <strings.h>
+static pthread_mutex_t m3Mu = PTHREAD_MUTEX_INITIALIZER;
+static struct { char u[2100], t[300]; unsigned gen; } m3; static unsigned m3Gen0;
+static int m3_save(const char *u, const char *t) {
+  if (strncasecmp(u, "http://", 7) && strncasecmp(u, "https://", 8)) return 0;
+  pthread_mutex_lock(&m3Mu); snprintf(m3.u, sizeof m3.u, "%s", u); snprintf(m3.t, sizeof m3.t, "%s", t); m3.gen++; pthread_mutex_unlock(&m3Mu); return 1; }
+static int m3_check(void *ud) { (void)ud; pthread_mutex_lock(&m3Mu); int r = m3.gen != m3Gen0; pthread_mutex_unlock(&m3Mu); return r; }
+int qrcard_m3u_result(char *out, size_t cap) {
+  pthread_mutex_lock(&m3Mu); int ok = m3.gen != m3Gen0;
+  if (ok) { m3Gen0 = m3.gen;
+    if (m3.t[0]) snprintf(out, cap, "%s%s%s%s", m3.u, strchr(m3.u, '?') ? "&" : "?", strchr(m3.t, '=') ? "" : "token=", m3.t);
+    else snprintf(out, cap, "%s", m3.u); }
+  pthread_mutex_unlock(&m3Mu); return ok; }
+void qrcard_show_m3u(void (*onClose)(void *ud), void *ud) {
+  httpd_set_m3u_handler(m3_save);
+  char url[600]; httpd_url("/m3u", url, sizeof url);
+  pthread_mutex_lock(&m3Mu); m3Gen0 = m3.gen; pthread_mutex_unlock(&m3Mu);
+  QrCardOpts o; memset(&o, 0, sizeof o);
+  o.title = T("Type on your phone"); o.sub = T("Scan with your phone's camera, then type there"); o.url = url;
+  o.check = m3_check; o.doneTitle = T("Saved"); o.doneSub = NULL; o.doneHold = 1.2f; o.onClose = onClose; o.ud = ud;
+  qrcard_show(&o); }

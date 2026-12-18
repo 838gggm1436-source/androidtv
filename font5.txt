@@ -1,9 +1,0 @@
-]633;E;echo "== SB_H / SB_W / sub px ==";26ba8811-4ed5-4a93-af5a-2e58176f5a2b]633;C== SB_H / SB_W / sub px ==
-3008:static const SubStyle *sub_style(void) {
-3009-  static SubStyle st; if (st.ser == store_serial() && st.ser) return &st;
-3010-  st.ser = store_serial(); st.px = (int)(38 * SUB_SIZES[size_idx()] / 100.0f + 0.5f); st.col = hexcol(store_get("subsColor", "#ffffff")); st.ol = hexcol(store_get("subsOutlineColor", "#000000")); st.bo = (float)atof(SUB_BGS[bg_idx()]);
-3011-  { float k = atoi(SUB_BRIGHT[bright_idx()]) / 100.0f; st.col = col_dim(st.col, k); st.ol = col_dim(st.ol, k); asssubs_brightness(k); } /* (the brightness: plain, embedded and styled lines alike) */
-3012-  return &st;
-== video height used by java view ==
-83:        if (subs != null) { subs.setStyle(subStyleOf(subFg, subEdge)); subs.setFractionalTextSize(0.0533f * 1.2f * subScale); } }); }
-105:        subs.setApplyEmbeddedStyles(false); subs.setApplyEmbeddedFontSizes(false); subs.setFractionalTextSize(0.0533f * 1.2f * subScale); subs.setBottomPaddingFraction(subUp);

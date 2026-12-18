@@ -36,8 +36,13 @@
         android:icon="@mipmap/ic_launcher"
         android:banner="@drawable/banner"
         android:usesCleartextTraffic="true"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:hardwareAccelerated="true"
         android:theme="@style/Theme.OriginTV">
+        <!-- usesCleartextTraffic stays true (user-supplied IPTV/Xtream panels are commonly plain
+             HTTP and the app doesn't control them); network_security_config.xml above pins the
+             app's own first-party endpoint(s) to HTTPS specifically, which is what actually needed
+             tightening per the audit. -->
 
         <activity
             android:name="app.stremioorigin.tv.MainActivity"

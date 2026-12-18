@@ -13,6 +13,37 @@ if (hasKeys) {
     keyPropsFile.withInputStream { keyProps.load(it) }
 }
 
+/* TamperCheck.java compares the running app's signing cert against this at startup (release builds
+   only; skipped whenever dev_hooks is set, same as every other test-build escape hatch here). It is
+   computed from the same keystore `signingConfigs.release` already points at, so there is nothing
+   new to keep in sync by hand. Builds without the real keys (CI, other contributors' own builds)
+   get an empty string, and TamperCheck treats "not configured" as "don't enforce" rather than
+   locking people out of their own non-release builds -- see the comment in TamperCheck.java. */
+def releaseCertSha256 = ''
+if (hasKeys) {
+    try {
+        def ksFile = file(keyProps.getProperty('storeFile'))
+        def ksPass = keyProps.getProperty('storePassword').toCharArray()
+        def alias = keyProps.getProperty('keyAlias')
+        def ks = null
+        for (type in [java.security.KeyStore.getDefaultType(), 'PKCS12', 'JKS']) {
+            try {
+                def candidate = java.security.KeyStore.getInstance(type)
+                ksFile.withInputStream { candidate.load(it, ksPass) }
+                ks = candidate
+                break
+            } catch (ignored) { /* try next keystore type */ }
+        }
+        def cert = ks?.getCertificate(alias)
+        if (cert != null) {
+            def digest = java.security.MessageDigest.getInstance('SHA-256').digest(cert.getEncoded())
+            releaseCertSha256 = digest.collect { String.format('%02x', it) }.join()
+        }
+    } catch (Exception e) {
+        logger.warn("could not read the signing cert to pin for TamperCheck: $e.message")
+    }
+}
+
 android {
     namespace 'app.stremioorigin.tv'
     compileSdk 36
@@ -44,11 +75,17 @@ android {
         }
     }
 
+    buildFeatures { buildConfig true }
+
     buildTypes {
-        debug { resValue 'bool', 'dev_hooks', 'true' }
+        debug {
+            resValue 'bool', 'dev_hooks', 'true'
+            buildConfigField 'String', 'EXPECTED_CERT_SHA256', '""'
+        }
         release {
             minifyEnabled false
             resValue 'bool', 'dev_hooks', System.getenv('SB_DEVHOOKS') == '1' ? 'true' : 'false'   /* SB_DEVHOOKS=1: a release-signed TEST build that takes test settings (never published) */
+            buildConfigField 'String', 'EXPECTED_CERT_SHA256', "\"${releaseCertSha256}\""
             if (hasKeys) {
                 signingConfig signingConfigs.release
             }
@@ -82,4 +119,8 @@ dependencies {
     implementation "androidx.media3:media3-ui:$media3"
     /* DTS, TrueHD, AC-3/E-AC-3 and more decoded in the app when the box cannot pass them through (FFmpeg, built by Jellyfin) */
     implementation "org.jellyfin.media3:media3-ffmpeg-decoder:$media3+1"
+    implementation 'com.google.zxing:core:3.5.3'   /* the QR on the activation page */
+    /* EncryptedSharedPreferences, used (API 23+) to store the cached license instead of a plain
+       XML file anyone with root or backup access could read or edit directly */
+    implementation 'androidx.security:security-crypto:1.1.0-alpha06'
 }

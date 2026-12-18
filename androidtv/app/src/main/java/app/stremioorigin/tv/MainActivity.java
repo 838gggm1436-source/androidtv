@@ -43,7 +43,10 @@ public class MainActivity extends SDLActivity {
     private static boolean nativeRan;
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        if (!getIntent().getBooleanExtra("lic_ok", false)) {
+        if (!LicenseManager.hasValidLocalSession(this)) {
+            /* the caller may still pass lic_ok=true (kept so LicenseActivity's own "next()" doesn't
+               need changing), but it is no longer trusted on its own: hasValidLocalSession() is the
+               actual gate, checked against the tamper-evident store, not the Intent. */
             super.onCreate(savedInstanceState);
             android.content.Intent g = new android.content.Intent(this, LicenseActivity.class);
             g.putExtra("next", new android.content.Intent(getIntent()));
@@ -85,6 +88,13 @@ public class MainActivity extends SDLActivity {
         /* only in a debug build or a test build made with SB_DEVHOOKS=1: a published APK takes no settings from whoever
            opens it (the update source and the log address among them) */
         boolean hooks = (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0 || getResources().getBoolean(R.bool.dev_hooks);
+        /* same hooks gate as the env-var block right below: a real release build (not debuggable,
+           dev_hooks false) that was repackaged and re-signed with a different key is refused here.
+           See TamperCheck.java for exactly what this does and does not protect against. */
+        if (!hooks && !TamperCheck.signatureMatchesExpected(this)) {
+            startLog("[java] signing certificate does not match the expected release key; refusing to start");
+            finish(); android.os.Process.killProcess(android.os.Process.myPid()); return;
+        }
         String env = hooks && getIntent() != null ? getIntent().getStringExtra("env") : null;
         if (env != null) for (String kv : env.split(";")) { int i = kv.indexOf('='); if (i > 0) try { android.system.Os.setenv(kv.substring(0, i).trim(), kv.substring(i + 1), true); } catch (Throwable e) { } }
         /* test builds only (the same gate): a Java crash, or Android's own thread held 14 s, 20 s after the start, for the

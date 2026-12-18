@@ -16,6 +16,16 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.graphics.Bitmap;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.net.URLDecoder;
+import com.google.zxing.BarcodeFormat;
+import com.google.zxing.common.BitMatrix;
+import com.google.zxing.qrcode.QRCodeWriter;
 
 public class LicenseActivity extends Activity {
     static final int ACC = 0xFF8E73F2, ACC2 = 0xFFB39DFF, WHITE = 0xFFFFFFFF,
@@ -130,6 +140,22 @@ public class LicenseActivity extends Activity {
         mp.topMargin = dp(20);
         card.addView(msg, mp);
 
+        qrHint = label("امسح الباركود واكتب الكود من هاتفك", 16, DIM, false);
+        FrameLayout.LayoutParams fh = new FrameLayout.LayoutParams(
+                dp(190), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.LEFT);
+        fh.leftMargin = dp(28);
+        fh.topMargin = dp(28) + dp(170);
+        root.addView(qrHint, fh);
+        qrView = new ImageView(this);
+        FrameLayout.LayoutParams qp;
+        qp = new FrameLayout.LayoutParams(dp(170), dp(170), Gravity.TOP | Gravity.LEFT);
+        qp.leftMargin = dp(28);
+        qp.topMargin = dp(28);
+        root.addView(qrView, qp);
+        qrHint.setVisibility(View.GONE);
+        qrView.setVisibility(View.GONE);
+        startPhone();
+
         setContentView(root);
 
         String s = LicenseManager.saved(this);
@@ -141,6 +167,103 @@ public class LicenseActivity extends Activity {
         } else {
             box.requestFocus();
         }
+    }
+
+    ImageView qrView;
+    TextView qrHint;
+    ServerSocket srv;
+    String tok;
+
+    static final String PAGE = "<!doctype html><html dir='rtl'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
+        + "<style>body{margin:0;padding:52px 20px;background:#0c0b11;color:#fff;font:18px sans-serif;text-align:center}"
+        + "input{width:100%;max-width:420px;box-sizing:border-box;font-size:22px;padding:16px;border-radius:14px;border:2px solid #8e73f2;background:#16131f;color:#fff;text-align:center;letter-spacing:2px}"
+        + "button{margin-top:16px;font-size:20px;font-weight:700;padding:14px 40px;border:0;border-radius:14px;background:#8e73f2;color:#fff}</style></head><body>"
+        + "<h2>تفعيل الاشتراك</h2><input id='c' dir='ltr' autocomplete='off' autocapitalize='characters' placeholder='XXXX-XXXX-XXXX'><br>"
+        + "<button onclick='go()'>تفعيل</button><p id='m'></p><script>var m=document.getElementById('m');"
+        + "function go(){var x=new XMLHttpRequest();x.open('GET',location.pathname+'/set?code='+encodeURIComponent(document.getElementById('c').value.trim()));"
+        + "x.onload=function(){m.textContent=x.status==204?'تم الإرسال إلى التلفاز':'الكود غير مكتمل'};"
+        + "x.onerror=function(){m.textContent='تعذّر الاتصال بالتلفاز'};x.send()}</script></body></html>";
+
+    String lanIp() {
+        try {
+            for (java.util.Enumeration<java.net.NetworkInterface> en = java.net.NetworkInterface.getNetworkInterfaces(); en.hasMoreElements();) {
+                java.net.NetworkInterface ni = en.nextElement();
+                if (!ni.isUp() || ni.isLoopback()) continue;
+                for (java.util.Enumeration<java.net.InetAddress> ad = ni.getInetAddresses(); ad.hasMoreElements();) {
+                    java.net.InetAddress ia = ad.nextElement();
+                    if (!(ia instanceof java.net.Inet4Address) || ia.isLoopbackAddress()) continue;
+                    String h = ia.getHostAddress();
+                    if (h.startsWith("169.254.") || h.startsWith("192.168.49.")) continue;
+                    return h;
+                }
+            }
+        } catch (Exception e) { }
+        return null;
+    }
+
+    void startPhone() {
+        final String ip = lanIp();
+        if (ip == null) return;
+        tok = Long.toHexString(new java.security.SecureRandom().nextLong() & Long.MAX_VALUE);
+        new Thread(new Runnable() {
+            public void run() {
+                try {
+                    srv = new ServerSocket(0);
+                    String url = "http://" + ip + ":" + srv.getLocalPort() + "/t/" + tok;
+                    BitMatrix m = new QRCodeWriter().encode(url, BarcodeFormat.QR_CODE, 300, 300);
+                    final Bitmap bm = Bitmap.createBitmap(300, 300, Bitmap.Config.ARGB_8888);
+                    for (int x = 0; x < 300; x++) for (int y = 0; y < 300; y++) bm.setPixel(x, y, m.get(x, y) ? 0xFF000000 : 0xFFFFFFFF);
+                    runOnUiThread(new Runnable() {
+                        public void run() {
+                            qrView.setImageBitmap(bm);
+                            qrView.setVisibility(View.VISIBLE);
+                            qrHint.setVisibility(View.VISIBLE);
+                        }
+                    });
+                    while (!srv.isClosed()) { Socket c = srv.accept(); serve(c); }
+                } catch (Exception e) { }
+            }
+        }).start();
+    }
+
+    void serve(Socket c) {
+        try {
+            c.setSoTimeout(3000);
+            BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"));
+            String line = r.readLine();
+            String body = "";
+            int status = 404;
+            String base = "GET /t/" + tok;
+            if (line != null && line.startsWith(base + "/set?code=")) {
+                String raw = line.substring((base + "/set?code=").length());
+                int sp = raw.indexOf(' ');
+                if (sp >= 0) raw = raw.substring(0, sp);
+                final String code = URLDecoder.decode(raw, "UTF-8").trim().toUpperCase();
+                if (code.length() >= 12 && code.length() <= 24) {
+                    status = 204;
+                    runOnUiThread(new Runnable() {
+                        public void run() { box.setText(code); go(code); }
+                    });
+                } else status = 400;
+            } else if (line != null && line.startsWith(base + " ")) {
+                status = 200;
+                body = PAGE;
+            }
+            byte[] bd = body.getBytes("UTF-8");
+            OutputStream o = c.getOutputStream();
+            o.write(("HTTP/1.1 " + status + " X\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: " + bd.length + "\r\nConnection: close\r\n\r\n").getBytes("UTF-8"));
+            o.write(bd);
+            o.flush();
+        } catch (Exception e) {
+        } finally {
+            try { c.close(); } catch (Exception e) { }
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        try { if (srv != null) srv.close(); } catch (Exception e) { }
     }
 
     void show(String s, int color) {

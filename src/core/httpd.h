@@ -33,4 +33,8 @@ void httpd_set_key_handler(int (*fn)(const char *key));
 void httpd_set_trakt_handler(int (*fn)(const char *key));
 /* the torrent server page's Save (core/p2p.c): 1 = an address it takes ("" clears it) */
 void httpd_set_ts_handler(int (*fn)(const char *key));
+/* the IPTV account page's Save: server, user name, password; 1 = taken */
+void httpd_set_iptv_handler(int (*fn)(const char *s, const char *u, const char *p));
+/* the commentary list page's Save: the list's address and its token ("" none); 1 = taken */
+void httpd_set_m3u_handler(int (*fn)(const char *url, const char *token));
 #endif

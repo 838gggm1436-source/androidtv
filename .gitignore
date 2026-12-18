@@ -17,3 +17,5 @@ tools/crashrelay/.wrangler/
 *.log
 *.zip
 fb-debug/
+project.bundle
+project.bundle

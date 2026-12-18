@@ -18,7 +18,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { R_SERVER, R_USER, R_PASS, R_KB, R_ADULT, R_HOME, R_CONNECT, R_NLIVE, R_NMOVIE, R_NSERIES, R_UPDATE, R_LIST, R_LOAD, R_FILE, R_LI0, R_LI1, R_LI2, R_LI3, R_LI4, R_LI5, R_LI6, R_LI7, R_FIND, R_PICK, R_SHIFT, R_ORIG, R_VOL, R_ON, R_FORGET, R_N };
+enum { R_SERVER, R_USER, R_PASS, R_PHONE, R_KB, R_ADULT, R_HOME, R_CONNECT, R_NLIVE, R_NMOVIE, R_NSERIES, R_UPDATE, R_LIST, R_LOAD, R_FILE, R_LPHONE, R_LI0, R_LI1, R_LI2, R_LI3, R_LI4, R_LI5, R_LI6, R_LI7, R_FIND, R_PICK, R_SHIFT, R_ORIG, R_VOL, R_ON, R_FORGET, R_N };
 #define RH 68.0f
 #define IS_LI(r) ((r) >= R_LI0 && (r) < R_LI0 + IPTV_MAX_LISTS)   /* the rows of the commentary lists kept: OK takes one away */
 static struct {
@@ -70,8 +70,16 @@ static void add_list(const char *src) {   /* one more list kept (core/iptv.c rea
   else if (r < 0) snprintf(S.err, sizeof S.err, "%s", T("As many lists as can be kept are added: remove one first"));
   else snprintf(S.err, sizeof S.err, "%s", T("Enter the address or the file path of the commentary list"));
 }
+void qrcard_show_iptv(void (*onClose)(void *), void *ud);
+int qrcard_iptv_result(char *s, size_t sc, char *u, size_t uc, char *p, size_t pc);
+static void phone_done(void *ud) { (void)ud; if (qrcard_iptv_result(S.server, sizeof S.server, S.user, sizeof S.user, S.pass, sizeof S.pass)) { S.foc = R_CONNECT; connect_now(); } }
+void qrcard_show_m3u(void (*onClose)(void *), void *ud);
+int qrcard_m3u_result(char *out, size_t cap);
+static void lphone_done(void *ud) { (void)ud; char u[2100]; if (qrcard_m3u_result(u, sizeof u)) add_list(u); }
 static void act(int r) {
   switch (r) {
+    case R_PHONE: qrcard_show_iptv(phone_done, NULL); break;
+    case R_LPHONE: qrcard_show_m3u(lphone_done, NULL); break;
     case R_KB: store_set("kbSystem", strcmp(store_get("kbSystem", "true"), "false") ? "false" : "true"); break;
     case R_ADULT: S.hideAdult = !S.hideAdult; store_set("iptvHideAdult", S.hideAdult ? "true" : "false"); break;
     case R_HOME: app_go(SCR_IPTVHOME, NULL, 0); break; case R_CONNECT: connect_now(); break;
@@ -150,8 +158,8 @@ static void focus_row(int r, int b) { (void)b; if (S.editing >= 0) return; S.foc
 static void click_row(int r, int b) { (void)b; if (S.editing >= 0) return; S.foc = r; key(K_OK); }
 
 static const char *label(int r) {
-  switch (r) { case R_SERVER: return T("Server"); case R_USER: return T("User name"); case R_PASS: return T("Password"); case R_KB: return T("Keyboard"); case R_ADULT: return T("Hide adult categories"); case R_CONNECT: return T("Connect");
-    case R_LIST: return T("Add a commentary list (link or file path)"); case R_LOAD: return T("Add the list"); case R_FILE: return T("Choose an M3U file"); case R_FIND: return T("Find in the list"); case R_PICK: return T("Commentary stream");
+  switch (r) { case R_SERVER: return T("Server"); case R_USER: return T("User name"); case R_PASS: return T("Password"); case R_PHONE: return T("Type on your phone"); case R_KB: return T("Keyboard"); case R_ADULT: return T("Hide adult categories"); case R_CONNECT: return T("Connect");
+    case R_LIST: return T("Add a commentary list (link or file path)"); case R_LOAD: return T("Add the list"); case R_FILE: return T("Choose an M3U file"); case R_LPHONE: return T("Type on your phone"); case R_FIND: return T("Find in the list"); case R_PICK: return T("Commentary stream");
     case R_HOME: return T("Home catalogs (movies and series)"); case R_NLIVE: return T("Live channels"); case R_NMOVIE: return T("Movies"); case R_NSERIES: return T("Series");
     case R_SHIFT: return T("Time shift"); case R_ORIG: return T("The channel’s own sound"); case R_VOL: return T("Commentary sound"); case R_ON: return T("Commentary"); case R_UPDATE: return T("Update the lists now"); case R_FORGET: return T("Remove the IPTV account"); }
   if (IS_LI(r)) { static char nm[IPTV_MAX_LISTS][110]; char *b = nm[r - R_LI0]; iptv_lists_name(r - R_LI0, b, sizeof nm[0]); return b; }
@@ -186,7 +194,7 @@ static void draw(void) {
     if (!visible(r)) continue;
     if (r == R_SERVER || r == R_LIST) { const char *h = r == R_SERVER ? T("IPTV account (Xtream)") : T("Commentary over a channel"); y += shown ? 22 : 0; text_draw(h, rtl ? X + W : X, y, 30, 700, WHITE_A(200), 0, W, rtl ? ALIGN_RIGHT : ALIGN_LEFT); y += 46; }
     int foc = S.foc == r && S.editing < 0, edit = S.editing == r; char v[320]; value(r, v, sizeof v);
-    float nx = foc ? nudge_x(&S.nudge) : 0, ny = foc ? nudge_y(&S.nudge) : 0; int actionRow = r == R_CONNECT || r == R_LOAD || r == R_FILE || r == R_FORGET || r == R_UPDATE;
+    float nx = foc ? nudge_x(&S.nudge) : 0, ny = foc ? nudge_y(&S.nudge) : 0; int actionRow = r == R_PHONE || r == R_LPHONE || r == R_CONNECT || r == R_LOAD || r == R_FILE || r == R_FORGET || r == R_UPDATE;
     if (y > 100 && y < SB_H) { hit_add(X, y, W, RH - 8, focus_row, click_row, r, 0); }
     gfx_rrect(X + nx, y + ny, W, RH - 8, 18, WHITE_A(foc || edit ? 44 : 18)); if (foc || edit) gfx_ring(X + nx, y + ny, W, RH - 8, 18, 2.5f, ACC | 0xff000000u);
     float lw = actionRow ? W - 60 : 470; text_draw(label(r), rtl ? X + W - 28 + nx : X + 28 + nx, y + 13 + ny, 28, actionRow ? 700 : 500, WHITE_A(255), 0, lw, rtl ? ALIGN_RIGHT : ALIGN_LEFT);

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  See the security audit: usesCleartextTraffic="true" was set app-wide, which also covers traffic
+  the app itself originates (license verification). We can't turn cleartext off everywhere, because
+  Xtream/IPTV panels are user-supplied servers that very commonly run on plain HTTP with no TLS at
+  all; that is outside this app's control and breaking it is not something a security patch
+  should do silently. What we CAN safely tighten is the app's own first-party endpoint(s), where we
+  pick the scheme ourselves.
+-->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">gggm1436.workers.dev</domain>
+    </domain-config>
+
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>
